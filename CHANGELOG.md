@@ -1,5 +1,10 @@
 # Changelog
 
+## Fase 7 — Agendador e chat do RH (2026-11-24)
+- Jobs com Executar agora testados (os que chamam agentes aparecem no tráfego; a rotina do A3 gera avisos, alertas e trata `prazo_legal` e `alerta.sem_resposta`).
+- Chat de dados do RH: intenções por palavra-chave (LLM se ambíguo), tabelas do A3, normas do A2, ações com confirmação, rastro em cada resposta.
+- Resultado assíncrono no chat do RH (modo manual) publicado na conversa.
+
 ## Fase 6 — Painéis (2026-11-24)
 - RH: início com os números do dia, casos (linha do tempo, baixa do original, retomar acompanhamento), alertas, médicos e clínicas
   (incluir, editar, desativar, importar CSV), modelos de mensagem (editor com pré-visualização), colaboradores (busca e ficha).

@@ -425,6 +425,14 @@ def aplicar_fora_do_grafo(t: dict, resultado: dict) -> None:
     if not conv:
         processador.aplicar(t, resultado)
         return
+    if conv["tipo"] == "RH":  # chat de dados do RH: tabela, alertas ou texto
+        from ..chat_rh import servico as chat_rh
+
+        processador.aplicar(t, resultado, chat={"id_conversa": conv["id_conversa"], "perfil": "RH"})
+        mensagens.concluir_espera(conv["id_conversa"], str(t["id_mensagem"]), f"Resposta do {t['destino']} recebida.")
+        chat_rh.publicar_resultado(conv["id_conversa"], t["acao"], resultado, {"agentes": [
+            {"agente": t["destino"], "acao": t["acao"], "modo": "ASSINCRONO", "status": "RESPONDIDA", "id_tarefa": str(t["id_mensagem"])}]})
+        return
     ctx = (t.get("tarefa") or {}).get("contexto") or {}
     resumo = processador.aplicar(t, resultado, chat={"id_conversa": conv["id_conversa"], "id_colaborador": ctx.get("id_colaborador"),
                                                      "perfil": ctx.get("perfil")})

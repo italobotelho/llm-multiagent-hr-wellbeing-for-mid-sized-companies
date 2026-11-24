@@ -1,1 +1,1 @@
-<div id="sentinela" hx-get="/chat/novas?depois={{ depois }}&esperando_ids={{ esperando|join(',') }}" hx-trigger="every 2s, novas from:body" hx-swap="outerHTML"></div>
+<div id="sentinela" hx-get="{{ base_chat or "/chat" }}/novas?depois={{ depois }}&esperando_ids={{ esperando|join(',') }}" hx-trigger="every 2s, novas from:body" hx-swap="outerHTML"></div>
