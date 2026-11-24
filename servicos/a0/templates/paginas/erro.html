@@ -1,0 +1,10 @@
+{% extends "base.html" if usuario else "simples.html" %}
+{% block titulo %}{{ titulo_erro }}{% endblock %}
+{% block conteudo %}
+<div class="cartao mx-auto max-w-lg p-8 text-center">
+  <p class="font-marca text-5xl font-extrabold texto-gradiente">{{ codigo }}</p>
+  <h1 class="titulo mt-2">{{ titulo_erro }}</h1>
+  <p class="mt-2 text-slate-500">{{ mensagem }}</p>
+  <a href="/" class="btn-primario mt-6">Voltar ao início</a>
+</div>
+{% endblock %}

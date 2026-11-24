@@ -1,0 +1,22 @@
+{% extends "simples.html" %}
+{% block titulo %}Privacidade{% endblock %}
+{% block conteudo %}
+<div class="cartao space-y-4 p-6 text-sm leading-relaxed sm:p-8">
+  <h1 class="titulo text-center">Antes de começar</h1>
+  <p>O SinergIA ajuda você a registrar ausências, tirar dúvidas e receber avisos da empresa. Para isso, guardamos:</p>
+  <ul class="list-disc space-y-1 pl-5">
+    <li><strong>Seus atestados e declarações</strong> (datas, profissional, clínica e a foto do documento), para o RH conferir e a folha de ponto ficar certa.</li>
+    <li><strong>As conversas com o SinergIA e com o RH</strong>, para dar continuidade ao atendimento.</li>
+    <li><strong>Seus dados de contato</strong> (e-mail e telefone), para enviar avisos do jeito que você preferir.</li>
+  </ul>
+  <p><strong>Nunca pedimos o motivo de saúde nem o CID.</strong> Números de CPF e senhas digitados no chat são apagados automaticamente.
+     Relatórios para gestores só mostram números de grupos (nunca menos de 5 pessoas).</p>
+  <p>Você pode pedir ao RH para ver, corrigir ou apagar seus dados a qualquer momento.</p>
+  {% if not ja_aceitou %}
+  <form method="post" action="/privacidade">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn-primario w-full py-3 text-base">Entendi e quero continuar</button>
+  </form>
+  {% else %}<a href="/" class="btn-secundario w-full">Voltar</a>{% endif %}
+</div>
+{% endblock %}

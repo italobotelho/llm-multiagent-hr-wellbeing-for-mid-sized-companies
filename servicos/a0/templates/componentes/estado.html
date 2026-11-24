@@ -1,0 +1,38 @@
+{# Etiqueta colorida por estado do caso — a mesma cor em todas as telas (seção 11.1). #}
+{% set CORES_ESTADO = {
+  "NOVO": ("Novo", "bg-slate-100 text-slate-700 ring-slate-300 dark:bg-slate-700 dark:text-slate-100"),
+  "RECEBIDO": ("Recebido", "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-900/40 dark:text-sky-200"),
+  "VALIDADO": ("Validado", "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-200"),
+  "EM_VALIDACAO_RH": ("Em validação no RH", "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-900/40 dark:text-amber-200"),
+  "SEM_PENDENCIAS": ("Sem pendências", "bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-900/40 dark:text-teal-200"),
+  "DIVERGENCIA": ("Divergência", "bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-900/40 dark:text-orange-200"),
+  "ESCALADO": ("Escalado ao RH", "bg-red-50 text-red-700 ring-red-200 dark:bg-red-900/40 dark:text-red-200"),
+  "EM_ACOMPANHAMENTO": ("Em acompanhamento", "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-900/40 dark:text-violet-200"),
+  "ENCERRADO": ("Encerrado", "bg-gray-100 text-gray-600 ring-gray-300 dark:bg-gray-700 dark:text-gray-200"),
+} %}
+{% set CORES_STATUS = {
+  "ENVIADA": "bg-sky-50 text-sky-700 ring-sky-200", "AGUARDANDO": "bg-amber-50 text-amber-800 ring-amber-200",
+  "RESPONDIDA": "bg-emerald-50 text-emerald-700 ring-emerald-200", "ERRO": "bg-red-50 text-red-700 ring-red-200",
+  "EXPIRADA": "bg-gray-100 text-gray-600 ring-gray-300", "ENFILEIRADA": "bg-amber-50 text-amber-800 ring-amber-200",
+  "ENTREGUE": "bg-sky-50 text-sky-700 ring-sky-200", "LIDA": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "ABERTA": "bg-amber-50 text-amber-800 ring-amber-200", "RESPONDIDA_H": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "FECHADA": "bg-gray-100 text-gray-600 ring-gray-300", "ABERTO": "bg-red-50 text-red-700 ring-red-200",
+  "EM_ANALISE": "bg-amber-50 text-amber-800 ring-amber-200", "RESOLVIDO": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "DESCARTADO": "bg-gray-100 text-gray-600 ring-gray-300", "OK": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "PRECISA_HUMANO": "bg-amber-50 text-amber-800 ring-amber-200",
+} %}
+{% set CORES_AGENTE = {
+  "A0": "bg-violet-100 text-violet-800 ring-violet-300", "A1": "bg-blue-100 text-blue-800 ring-blue-300",
+  "A2": "bg-emerald-100 text-emerald-800 ring-emerald-300", "A3": "bg-orange-100 text-orange-800 ring-orange-300",
+  "RH": "bg-pink-100 text-pink-800 ring-pink-300", "AGENDADOR": "bg-slate-100 text-slate-700 ring-slate-300",
+} %}
+{% macro etiqueta_estado(estado) -%}
+{%- set e = CORES_ESTADO.get(estado, (estado, "bg-slate-100 text-slate-700 ring-slate-300")) -%}
+<span class="etiqueta {{ e[1] }}"><span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ e[0] }}</span>
+{%- endmacro %}
+{% macro etiqueta_status(status) -%}
+<span class="etiqueta {{ CORES_STATUS.get(status, 'bg-slate-100 text-slate-700 ring-slate-300') }}">{{ status|replace("_", " ")|lower }}</span>
+{%- endmacro %}
+{% macro etiqueta_agente(agente) -%}
+<span class="etiqueta {{ CORES_AGENTE.get(agente, 'bg-slate-100 text-slate-700 ring-slate-300') }} font-mono">{{ agente }}</span>
+{%- endmacro %}

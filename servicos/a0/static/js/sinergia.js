@@ -30,7 +30,18 @@
     var escuro = document.documentElement.classList.toggle("dark");
     try { localStorage.setItem("sinergia-tema", escuro ? "escuro" : "claro"); } catch (e) {}
   };
+  function lateral(abrir) {
+    var l = document.querySelector("[data-lateral]"), f = document.querySelector("[data-fundo-lateral]");
+    if (!l) return;
+    l.classList.toggle("hidden", !abrir); l.classList.toggle("flex", abrir); if (f) f.classList.toggle("hidden", !abrir);
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("template[data-toast]").forEach(function (t) { toast(t.getAttribute("data-toast"), t.content.textContent.trim()); });
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") lateral(false); });
   document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-abrir-lateral]")) lateral(true);
+    if (e.target.closest("[data-fundo-lateral]")) lateral(false);
     var b = e.target.closest("[data-copiar]");
     if (b) { navigator.clipboard && navigator.clipboard.writeText(b.getAttribute("data-copiar")); toast("ok", "Copiado"); }
     var t = e.target.closest("[data-tema]");

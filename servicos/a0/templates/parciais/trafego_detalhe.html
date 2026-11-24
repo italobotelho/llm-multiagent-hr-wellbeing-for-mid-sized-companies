@@ -1,0 +1,15 @@
+{% from "componentes/estado.html" import etiqueta_status, etiqueta_agente %}
+<div class="cartao p-4">
+  <div class="mb-3 flex flex-wrap items-center gap-2">
+    <span class="etiqueta bg-violet-100 text-violet-800 ring-violet-300 font-mono">A0</span><span aria-hidden="true">→</span>{{ etiqueta_agente(t.destino) }}
+    <h2 class="font-mono text-sm font-bold">{{ t.acao }}</h2>{{ etiqueta_status(t.status) }}
+    <span class="text-xs text-slate-500">{{ t.enviada_em|data_hora_br }} · {{ (t.modo or "—")|lower }}{% if t.duracao_ms is not none %} · {{ t.duracao_ms }} ms{% endif %}{% if t.id_caso %} · caso {{ t.id_caso }}{% endif %}</span>
+  </div>
+  {% if t.erro %}<p class="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{{ t.erro }}</p>{% endif %}
+  <div class="grid gap-3 lg:grid-cols-2">
+    <div><p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">TAREFA</p><pre class="json max-h-[60vh]">{{ t.tarefa|json_colorido|safe }}</pre></div>
+    <div><p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">RESULTADO</p>
+      {% if t.resultado %}<pre class="json max-h-[60vh]">{{ t.resultado|json_colorido|safe }}</pre>
+      {% else %}<div class="json flex h-32 items-center justify-center text-slate-400">{{ "aguardando o agente…" if t.status == "AGUARDANDO" else "sem resultado" }}</div>{% endif %}</div>
+  </div>
+</div>

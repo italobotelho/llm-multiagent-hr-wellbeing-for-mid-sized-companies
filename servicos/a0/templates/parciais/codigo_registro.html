@@ -1,0 +1,8 @@
+<div class="rounded-xl bg-violet-50 p-4 ring-1 ring-violet-200 dark:bg-violet-900/30 dark:ring-violet-700">
+  <p class="text-sm">Código para {{ agente or "qualquer agente" }}, válido por {{ validade_h }} h e uma única vez:</p>
+  <div class="mt-2 flex items-center gap-2">
+    <code class="rounded-lg bg-white px-3 py-2 font-mono text-lg font-bold text-primaria dark:bg-slate-800">{{ codigo }}</code>
+    <button type="button" class="btn-secundario text-xs" data-copiar="{{ codigo }}">Copiar</button>
+  </div>
+  <p class="mt-2 text-xs text-slate-500">Coloque em <code>CODIGO_REGISTRO</code> no <code>.env</code> do agente. Ele não será mostrado de novo.</p>
+</div>

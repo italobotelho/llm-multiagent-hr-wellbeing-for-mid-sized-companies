@@ -1,0 +1,87 @@
+{% from "componentes/icones.html" import icone %}
+{%- set borda = {"A1": "border-agente-a1", "A2": "border-agente-a2", "A3": "border-agente-a3"}[a.agente] -%}
+{%- set texto = {"A1": "text-agente-a1", "A2": "text-agente-a2", "A3": "text-agente-a3"}[a.agente] -%}
+{%- set sit = {"APROVADO": ("Aprovado", "bg-emerald-50 text-emerald-700 ring-emerald-200"),
+               "AGUARDANDO_APROVACAO": ("Aguardando aprovação", "bg-amber-50 text-amber-800 ring-amber-200"),
+               "DESATIVADO": ("Desativado", "bg-gray-100 text-gray-600 ring-gray-300")}[a.situacao] -%}
+<article id="agente-{{ a.agente }}" class="cartao overflow-hidden border-t-4 {{ borda }}">
+  <div class="p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="font-marca text-2xl font-extrabold {{ texto }}">{{ a.agente }}</p>
+        <p class="text-sm font-medium">{{ a.nome }}</p>
+      </div>
+      <div id="status-{{ a.agente }}" class="flex flex-col items-end gap-1" hx-get="/admin/agentes/{{ a.agente }}/cartao" hx-trigger="every 10s" hx-select="#status-{{ a.agente }}" hx-swap="outerHTML">
+        <span class="etiqueta {{ sit[1] }}">{{ sit[0] }}</span>
+        {% if a.host %}
+        <span class="etiqueta {{ 'bg-emerald-50 text-emerald-700 ring-emerald-200' if a.online else 'bg-red-50 text-red-700 ring-red-200' }}">
+          <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ "online" if a.online else "offline" }}</span>
+        {% endif %}
+        <span class="text-xs text-slate-500">sinal {{ a.ultimo_sinal|relativo }}</span>
+        {% if a.cartao and a.cartao.modo %}<span class="text-xs font-semibold {{ 'text-amber-600' if a.cartao.modo == 'manual' else 'text-slate-500' }}">modo {{ a.cartao.modo }}</span>{% endif %}
+      </div>
+    </div>
+    {% if not a.host %}
+    <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+      Ainda não se cadastrou. Suba os agentes simulados com <code>make agentes</code>; ele aparece aqui em até 10 s.
+    </div>
+    {% else %}
+    <dl class="mt-4 grid grid-cols-2 gap-2 text-xs">
+      <div><dt class="text-slate-500">Endereço</dt><dd class="font-mono">{{ a.esquema }}://{{ a.host }}:{{ a.porta }}</dd></div>
+      <div><dt class="text-slate-500">Versão</dt><dd class="font-mono">{{ a.versao_agente or "—" }}</dd></div>
+      <div><dt class="text-slate-500">Cadastrado</dt><dd>{{ a.cadastrado_em|data_hora_br }}</dd></div>
+      <div><dt class="text-slate-500">Aprovado</dt><dd>{{ a.aprovado_em|data_hora_br }}{% if a.aprovado_por %} por {{ a.aprovado_por }}{% endif %}</dd></div>
+    </dl>
+    <div class="mt-4 flex flex-wrap gap-2">
+      {% if a.situacao == "AGUARDANDO_APROVACAO" %}
+      <button class="btn-sucesso" hx-post="/admin/agentes/{{ a.agente }}/aprovar" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML">{{ icone("ok", "h-4 w-4") }} Aprovar</button>
+      {% endif %}
+      <button class="btn-secundario" hx-post="/admin/agentes/{{ a.agente }}/testar" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML">{{ icone("tomada", "h-4 w-4") }} Testar conexão</button>
+      {% if a.situacao == "DESATIVADO" %}
+      <button class="btn-secundario" hx-post="/admin/agentes/{{ a.agente }}/reativar" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML">Reativar</button>
+      {% else %}
+      <button class="btn-secundario text-red-600" hx-post="/admin/agentes/{{ a.agente }}/desativar" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML" hx-confirm="Desativar o {{ a.agente }}? O A0 deixa de enviar tarefas para ele.">Desativar</button>
+      {% endif %}
+    </div>
+    {% if teste and teste.ok %}
+    <p class="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200">{{ teste.mensagem }}</p>
+    {% elif teste %}<p class="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 ring-1 ring-red-200">{{ teste.mensagem }}</p>{% endif %}
+
+    <details class="mt-4 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+      <summary class="cursor-pointer text-sm font-semibold">Enviar TAREFA de teste</summary>
+      <form class="mt-3 flex flex-wrap items-end gap-2" hx-post="/admin/agentes/{{ a.agente }}/tarefa-teste" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML">
+        <select name="acao" class="campo flex-1 font-mono text-xs" aria-label="Ação de teste">
+          {% for acao, info in acoes.items() if info[0] == a.agente %}<option value="{{ acao }}">{{ acao }}</option>{% endfor %}
+        </select>
+        <button class="btn-primario">{{ icone("enviar", "h-4 w-4") }} Enviar</button>
+      </form>
+      <p class="mt-2 text-xs text-slate-500">Usa o payload de exemplo do catálogo. Antes da aprovação, vai sem token (cabeçalho de teste). O resultado aparece no tráfego e não altera casos.</p>
+    </details>
+
+    <details class="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+      <summary class="cursor-pointer text-sm font-semibold">Ações do cartão ({{ (a.cartao.acoes or [])|length }})</summary>
+      <ul class="mt-2 space-y-1 text-xs">
+        {% for ac in a.cartao.acoes or [] %}<li><code class="font-semibold">{{ ac.acao }}</code> — {{ ac.descricao }}</li>{% endfor %}
+      </ul>
+    </details>
+
+    <details class="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+      <summary class="cursor-pointer text-sm font-semibold">Conexão</summary>
+      <form class="mt-3 grid grid-cols-2 gap-3 text-sm" hx-post="/admin/agentes/{{ a.agente }}/editar" hx-target="#agente-{{ a.agente }}" hx-swap="outerHTML">
+        <div><label class="rotulo" for="m-{{ a.agente }}">Modo</label>
+          <select id="m-{{ a.agente }}" name="modo" class="campo"><option value="DOCKER_LOCAL" {% if a.modo == 'DOCKER_LOCAL' %}selected{% endif %}>Docker local</option><option value="REDE" {% if a.modo == 'REDE' %}selected{% endif %}>Rede</option></select></div>
+        <div><label class="rotulo" for="e-{{ a.agente }}">Esquema</label>
+          <select id="e-{{ a.agente }}" name="esquema" class="campo"><option {% if a.esquema == 'http' %}selected{% endif %}>http</option><option {% if a.esquema == 'https' %}selected{% endif %}>https</option></select></div>
+        <div><label class="rotulo" for="h-{{ a.agente }}">Host</label><input id="h-{{ a.agente }}" name="host" value="{{ a.host }}" class="campo font-mono"></div>
+        <div><label class="rotulo" for="p-{{ a.agente }}">Porta</label><input id="p-{{ a.agente }}" name="porta" type="number" value="{{ a.porta }}" class="campo"></div>
+        <div><label class="rotulo" for="t-{{ a.agente }}">Tempo limite síncrono (s)</label><input id="t-{{ a.agente }}" name="tempo_limite_s" type="number" value="{{ a.tempo_limite_s }}" class="campo"></div>
+        <div><label class="rotulo" for="ta-{{ a.agente }}">Tempo limite assíncrono (min)</label><input id="ta-{{ a.agente }}" name="tempo_limite_assincrono_min" type="number" value="{{ a.tempo_limite_assincrono_min }}" class="campo"></div>
+        <div><label class="rotulo" for="r-{{ a.agente }}">Repetições em erro de rede</label><input id="r-{{ a.agente }}" name="tentativas" type="number" min="0" max="5" value="{{ a.tentativas }}" class="campo"></div>
+        <div class="flex items-end gap-2 pb-2"><input id="v-{{ a.agente }}" name="verificar_certificado" type="checkbox" value="true" {% if a.verificar_certificado %}checked{% endif %} class="h-4 w-4 rounded accent-primaria"><label for="v-{{ a.agente }}" class="text-sm">Verificar certificado (https)</label></div>
+        <div class="col-span-2"><label class="rotulo" for="c-{{ a.agente }}">Caminho do certificado da CA interna (opcional)</label><input id="c-{{ a.agente }}" name="caminho_certificado" value="{{ a.caminho_certificado or '' }}" placeholder="/certs/ca-interna.pem" class="campo font-mono"></div>
+        <div class="col-span-2"><button class="btn-primario">Salvar conexão</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</article>

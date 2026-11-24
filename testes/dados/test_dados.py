@@ -35,10 +35,11 @@ def todos(sql: str, **p):
     ("SELECT count(*) FROM cadastro.beneficio", 15),
     ("SELECT count(*) FROM cadastro.profissional_saude", 40),
     ("SELECT count(*) FROM cadastro.clinica", 15),
-    ("SELECT count(*) FROM orquestracao.caso", 30),
-    ("SELECT count(*) FROM orquestracao.caso WHERE estado = 'EM_VALIDACAO_RH'", 5),
-    ("SELECT count(*) FROM orquestracao.caso WHERE estado = 'ESCALADO'", 3),
-    ("SELECT count(*) FROM orquestracao.conversa_humana", 10),
+    # histórico do A0 gerado pelo seed (os testes de integração criam mais casos depois)
+    ("SELECT count(*) FROM orquestracao.caso WHERE id_caso <= 30", 30),
+    ("SELECT count(*) FROM orquestracao.caso WHERE id_caso <= 30 AND estado = 'EM_VALIDACAO_RH'", 5),
+    ("SELECT count(*) FROM orquestracao.caso WHERE id_caso <= 30 AND estado = 'ESCALADO'", 3),
+    ("SELECT count(*) FROM orquestracao.conversa_humana WHERE id_conversa_humana <= 10", 10),
     ("SELECT count(*) FROM configuracao.assunto WHERE fixo", 4),
     ("SELECT count(*) FROM configuracao.agente", 3),
 ])
@@ -49,7 +50,7 @@ def test_contagens(sql, esperado):
 def test_volumes_aproximados():
     assert 1500 <= um("SELECT count(*) FROM afastamento.atestado") <= 3500
     assert um("SELECT count(*) FROM cadastro.registro_ponto") > 30000
-    assert 150 <= um("SELECT count(*) FROM orquestracao.entrega") <= 300
+    assert 150 <= um("SELECT count(*) FROM orquestracao.entrega WHERE id_saida_origem LIKE 'seed%' OR id_entrega <= 200")
     assert um("SELECT count(*) FROM orquestracao.conversa_humana WHERE NOT lida_rh") >= 3
     assert um("SELECT count(DISTINCT tipo) FROM afastamento.atestado") == 4
 
@@ -114,13 +115,13 @@ def test_datas_coerentes(sql):
 
 def test_caso_bate_com_o_ultimo_estado_da_linha_do_tempo():
     assert um("""SELECT count(*) FROM orquestracao.caso c JOIN LATERAL (
-                   SELECT para FROM orquestracao.caso_transicao t WHERE t.id_caso = c.id_caso
+                   SELECT para FROM orquestracao.caso_transicao t WHERE t.id_caso = c.id_caso AND t.aceita
                    ORDER BY ocorrido_em DESC, id_transicao DESC LIMIT 1) u ON true WHERE u.para <> c.estado""") == 0
 
 
 def test_fila_do_rh_tem_divergencias_diferentes():
     tipos = [r[0] for r in todos("""SELECT DISTINCT d ->> 'tipo' FROM orquestracao.caso,
-                                    jsonb_array_elements(divergencias) d WHERE estado = 'EM_VALIDACAO_RH'""")]
+                                    jsonb_array_elements(divergencias) d WHERE estado = 'EM_VALIDACAO_RH' AND id_caso <= 30""")]
     assert len(tipos) == 5
     esperados = {d for _, e, _, d in CASOS_A0 if e == "EM_VALIDACAO_RH"}
     assert set(tipos) == esperados
@@ -206,10 +207,11 @@ def test_alerta_historico_so_insercao():
 
 
 def test_funcionario_do_roteiro_esta_limpo():
-    assert um("SELECT count(*) FROM orquestracao.caso WHERE id_colaborador = 2") == 0
+    assert um("SELECT count(*) FROM orquestracao.caso WHERE id_colaborador = 2 AND id_caso <= 30") == 0
     assert um("SELECT s.nome FROM cadastro.colaborador c JOIN cadastro.setor s USING (id_setor) WHERE id_colaborador = 2") == "Montagem e Pintura"
     assert um("SELECT preferencia_aviso FROM cadastro.colaborador WHERE id_colaborador = 2") == "PAINEL_EMAIL"
-    assert um("""SELECT count(*) FROM afastamento.atestado WHERE id_colaborador = 2 AND fim >= public.hoje_sistema() - 60""") == 0
+    assert um("""SELECT count(*) FROM afastamento.atestado WHERE id_colaborador = 2 AND fim >= public.hoje_sistema() - 60
+                 AND origem_registro = 'CARGA'""") == 0
 
 
 def test_configuracao_inicial():

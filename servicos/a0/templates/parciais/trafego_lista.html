@@ -1,0 +1,20 @@
+{% from "componentes/estado.html" import etiqueta_status, etiqueta_agente %}
+{% if not linhas %}
+<p class="p-8 text-center text-sm text-slate-500">Nenhuma tarefa com esses filtros. Gere uma pelo chat, pelo formulário ou por "Enviar TAREFA de teste" em Agentes.</p>
+{% else %}
+<ul class="divide-y divide-slate-100 dark:divide-slate-700">
+  {% for t in linhas %}
+  <li>
+    <button class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/admin/trafego/{{ t.id_tarefa_agente }}" hx-target="#detalhe-trafego">
+      <span class="w-16 shrink-0 font-mono text-xs text-slate-500">{{ t.enviada_em|hora }}</span>
+      {{ etiqueta_agente(t.destino) }}
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-mono text-xs font-semibold">{{ t.acao }}</span>
+        <span class="block text-xs text-slate-500">{% if t.id_caso %}caso {{ t.id_caso }} · {% endif %}{{ (t.modo or "—")|lower }}{% if t.duracao_ms is not none %} · {{ t.duracao_ms }} ms{% endif %}{% if (t.thread_id or '').startswith('teste:') %} · teste{% endif %}</span>
+      </span>
+      {{ etiqueta_status(t.status) }}
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

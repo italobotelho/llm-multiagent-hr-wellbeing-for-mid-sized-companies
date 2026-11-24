@@ -1,0 +1,10 @@
+"""Rotas das páginas (HTMX) por perfil."""
+
+import importlib
+
+MODULOS = ["inicio", "admin_agentes"]
+
+
+def rotas_registradas():
+    for nome in MODULOS:
+        yield importlib.import_module(f"{__name__}.{nome}").rotas

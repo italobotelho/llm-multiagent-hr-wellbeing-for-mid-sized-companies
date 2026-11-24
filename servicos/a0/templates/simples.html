@@ -1,0 +1,22 @@
+{# Páginas sem menu: login, privacidade, troca de senha, erros. #}
+{% from "componentes/marca.html" import logotipo %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>{% block titulo %}{% endblock %} · SinergIA</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/sinergia.js"></script>
+</head>
+<body class="min-h-screen bg-fundo font-sans text-texto antialiased dark:bg-slate-900 dark:text-slate-100">
+  <div class="gradiente-marca h-1.5 w-full"></div>
+  <main class="mx-auto flex min-h-[calc(100vh-6px)] max-w-md flex-col justify-center px-4 py-10">
+    <div class="mb-8 flex justify-center">{{ logotipo("lg") }}</div>
+    {% block conteudo %}{% endblock %}
+    <p class="mt-10 text-center text-xs text-slate-500">SinergIA · Metalúrgica Horizonte · dados fictícios</p>
+  </main>
+  <div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2" aria-live="polite"></div>
+</body>
+</html>

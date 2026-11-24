@@ -72,3 +72,17 @@ o agente se cadastra de novo e volta para "Aguardando aprovação". Mais seguro 
 copia js/fontes/imagens do A0. Fora do contêiner, o agente usa `servicos/a0/static` direto.
 
 **D-3.4 `X-Sinergia-Teste: 1`** marca a chamada do botão "Testar" do painel (aceita sem token só antes da aprovação).
+
+## Fase 4
+
+**D-4.1 Sem Alpine.js.** A CSP do A0 usa `script-src 'self'` (sem `unsafe-eval`), e o Alpine precisa avaliar
+expressões. Os poucos comportamentos de interface (menu no celular, toasts, passos do formulário, tema) ficam em
+`static/js/sinergia.js`. HTMX configurado com `allowEval: false`. Estilos inline permitidos (`style-src 'unsafe-inline'`).
+
+**D-4.2 A0 síncrono.** Rotas, banco (SQLAlchemy), chamadas aos agentes (httpx) e o grafo rodam em código síncrono
+no threadpool do FastAPI: menos peças que asyncio de ponta a ponta. As reações da tabela de eventos e os e-mails vão
+para um ThreadPoolExecutor (`a0/fundo.py`), para a pessoa não esperar o A3.
+
+**D-4.3 TAREFA de teste do painel** usa `thread_id = "teste:<login>"` e nunca é aplicada a casos (só aparece no tráfego).
+
+**D-4.4 Resultado assíncrono atrasado** (depois de EXPIRADA) é aceito e aplicado, com a nota "resposta chegou depois do prazo".

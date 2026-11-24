@@ -1,0 +1,23 @@
+{% extends "simples.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="cartao p-6 sm:p-8">
+  <h1 class="titulo mb-1 text-center">Bem-vindo ao SinergIA</h1>
+  <p class="mb-6 text-center text-sm text-slate-500">Atestados, avisos e bem-estar da Metalúrgica Horizonte.</p>
+  {% if erro %}<div role="alert" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{{ erro }}</div>{% endif %}
+  <form method="post" action="/entrar" class="space-y-4">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="proximo" value="{{ proximo or '/' }}">
+    <div>
+      <label class="rotulo" for="login">Usuário ou matrícula</label>
+      <input class="campo py-3 text-base" id="login" name="login" value="{{ login or '' }}" autocomplete="username" autocapitalize="none" required autofocus>
+    </div>
+    <div>
+      <label class="rotulo" for="senha">Senha</label>
+      <input class="campo py-3 text-base" id="senha" name="senha" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn-primario w-full py-3 text-base">Entrar</button>
+  </form>
+</div>
+<p class="mt-4 text-center text-xs text-slate-500">Esqueceu a senha? Fale com o RH. <br>Ambiente de demonstração: senhas de teste em <code>docs/COMO_RODAR.md</code>.</p>
+{% endblock %}

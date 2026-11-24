@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Agentes{% endblock %}
+{% block conteudo %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="titulo">Agentes</h1>
+    <p class="text-sm text-slate-500">Cadastro, aprovação e conexão do A1, A2 e A3. O agente se cadastra sozinho com o código de registro; aqui você aprova.</p>
+  </div>
+  <a href="/admin/trafego" class="btn-secundario">{{ icone("atividade", "h-4 w-4") }} Ver tráfego</a>
+</div>
+<div class="grid gap-6 xl:grid-cols-3">
+  {% for a in agentes %}{% include "parciais/agente_cartao.html" %}{% endfor %}
+</div>
+
+<section class="cartao mt-8 p-5">
+  <h2 class="subtitulo mb-1">Gerar código de registro</h2>
+  <p class="mb-4 text-sm text-slate-500">Para um agente novo (ou em outro computador). O código vale uma vez e aparece só agora.
+     Em desenvolvimento, o código <code class="rounded bg-slate-100 px-1 dark:bg-slate-700">CODIGO_REGISTRO_DEV</code> do <code>.env</code> vale para os três.</p>
+  <form hx-post="/admin/agentes/codigo" hx-target="#codigo-gerado" class="flex flex-wrap items-end gap-3">
+    <div><label class="rotulo" for="cod-agente">Para</label>
+      <select id="cod-agente" name="agente" class="campo"><option value="">qualquer agente</option><option>A1</option><option>A2</option><option>A3</option></select></div>
+    <div><label class="rotulo" for="cod-val">Validade (horas)</label><input id="cod-val" name="validade_h" type="number" min="1" max="720" value="24" class="campo w-28"></div>
+    <button class="btn-primario">{{ icone("cadeado", "h-4 w-4") }} Gerar código</button>
+  </form>
+  <div id="codigo-gerado" class="mt-4"></div>
+</section>
+{% endblock %}

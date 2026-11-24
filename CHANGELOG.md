@@ -1,5 +1,14 @@
 # Changelog
 
+## Fase 4 — Núcleo do A0 (2026-11-24)
+- Login (Argon2id, bloqueio após 5 falhas, mesma mensagem para tudo), sessão no servidor, CSRF, aviso de privacidade, troca de senha.
+- Layout base com a identidade SinergIA (barra lateral, menu por perfil, modo escuro, toasts), CSP sem `unsafe-inline` em scripts.
+- Cadastro dos agentes com código, aprovação, desativação, edição da conexão (http/https, certificado, tempos), Testar conexão, TAREFA de teste.
+- Cliente REST síncrono/assíncrono com repetição em erro de rede; `POST /agentes/resultados` idempotente; expiração; link de arquivo (15 min).
+- Tráfego entre agentes (atualiza a cada 2 s, filtros, JSON lado a lado) e Saúde do sistema.
+- Máquina de estados e tabela de eventos como dados; processador de resultados; fila de entrega (painel/e-mail); agendador; cliente LLM com modo falso.
+- `make teste-integracao` (21 testes).
+
 ## Fase 3 — Contratos e agentes simulados (2026-11-24)
 - `sinergia_contratos`: envelope `sinergia/1` (Tarefa, Resultado, Saída, Evento...), catálogo de ações e eventos, JSON Schema (`make contratos`).
 - `agente_sim`: `/tarefas` (síncrono e assíncrono), `/saude`, `/cartao`, cadastro e sinal de vida, console HTMX, 37 modelos de resposta.

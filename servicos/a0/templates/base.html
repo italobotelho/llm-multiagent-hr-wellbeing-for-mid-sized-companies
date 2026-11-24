@@ -1,0 +1,62 @@
+{% from "componentes/marca.html" import logotipo %}
+{% from "componentes/icones.html" import icone %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false}'>
+  <title>{% block titulo %}{% endblock %} · SinergIA</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/sinergia.js"></script>
+  <script src="/static/js/htmx.min.js" defer></script>
+  {% block cabeca %}{% endblock %}
+</head>
+<body class="min-h-screen bg-fundo font-sans text-texto antialiased dark:bg-slate-900 dark:text-slate-100" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2">Pular para o conteúdo</a>
+  <div class="gradiente-marca h-1 w-full"></div>
+  <div class="flex min-h-[calc(100vh-4px)]">
+    {# Barra lateral (desktop) #}
+    <aside id="lateral" class="fixed inset-y-0 left-0 z-40 hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 dark:border-slate-700 dark:bg-slate-800 lg:sticky lg:top-0 lg:flex lg:h-screen" data-lateral>
+      <a href="/" class="mb-6 block px-2" aria-label="SinergIA — início">{{ logotipo("md") }}</a>
+      <nav class="flex-1 space-y-1 overflow-y-auto" aria-label="Menu principal">
+        {% for rotulo, href, ic in menu %}
+        {% set ativo = caminho == href or (href != "/" and caminho.startswith(href + "/")) or (href != "/" and caminho == href) %}
+        <a href="{{ href }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition {{ 'bg-violet-50 text-primaria dark:bg-violet-900/30 dark:text-violet-200' if ativo else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700' }}" {% if ativo %}aria-current="page"{% endif %}>
+          {{ icone(ic) }}<span class="flex-1">{{ rotulo }}</span>
+          {% if contadores.get(href) %}<span class="rounded-full bg-magenta px-2 py-0.5 text-xs font-bold text-white">{{ contadores[href] }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+      {% if usuario %}
+      <div class="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <p class="truncate px-2 text-sm font-semibold">{{ usuario.nome_exibicao }}</p>
+        <p class="px-2 text-xs text-slate-500">{{ PERFIL_NOME[usuario.perfil] }}</p>
+        <div class="mt-2 flex gap-2">
+          <button type="button" data-tema class="btn-secundario flex-1 text-xs" aria-label="Alternar modo escuro">{{ icone("lua", "h-4 w-4") }} Tema</button>
+          <form method="post" action="/sair" class="flex-1"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn-secundario w-full text-xs">{{ icone("sair", "h-4 w-4") }} Sair</button></form>
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+    <div class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden" data-fundo-lateral></div>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      {# Barra superior (celular) #}
+      <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-800/90 lg:hidden">
+        <button type="button" class="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700" data-abrir-lateral aria-label="Abrir menu" aria-controls="lateral">{{ icone("menu", "h-6 w-6") }}</button>
+        <a href="/">{{ logotipo("sm") }}</a>
+        {% if usuario %}<span class="ml-auto truncate text-sm text-slate-500">{{ usuario.nome_exibicao.split()[0] }}</span>{% endif %}
+      </header>
+      <main id="conteudo" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+        {% block conteudo %}{% endblock %}
+      </main>
+      <footer class="px-4 pb-6 pt-2 text-center text-xs text-slate-500">SinergIA · Metalúrgica Horizonte <span class="text-slate-400">· dados fictícios</span></footer>
+    </div>
+  </div>
+  <div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2" aria-live="polite"></div>
+  {% if toast %}<template data-toast="{{ toast[0] }}">{{ toast[1] }}</template>{% endif %}
+  {% block rodape %}{% endblock %}
+</body>
+</html>
