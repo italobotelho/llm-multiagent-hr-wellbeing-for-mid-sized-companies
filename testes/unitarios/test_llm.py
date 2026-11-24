@@ -1,0 +1,112 @@
+"""Cliente do LLM (seção 10.11): modo falso, saída estruturada, falha → indisponível, Testar conexão.
+A Groq é simulada (sem rede): troca-se a classe ChatGroq e o transporte HTTP."""
+
+import httpx
+import pytest
+
+from a0 import llm
+
+CONFIG = {"url_base": "https://api.groq.com/openai/v1", "chave": "gsk_teste", "ativo": True, "modelo_rapido": "openai/gpt-oss-20b",
+          "modelo_principal": "openai/gpt-oss-120b", "tempo_limite_s": 5}
+
+
+@pytest.fixture
+def com_chave(monkeypatch):
+    monkeypatch.delenv("SINERGIA_LLM_FALSO", raising=False)
+    monkeypatch.setattr(llm, "config", lambda: dict(CONFIG))
+    monkeypatch.setattr(llm.bd, "executar", lambda *a, **k: 1)
+
+
+class FalsoChatGroq:
+    resposta = None
+    erro = None
+    recebido = {}
+
+    def __init__(self, **kw):
+        FalsoChatGroq.recebido = kw
+
+    def with_structured_output(self, esquema, **kw):
+        FalsoChatGroq.recebido["esquema"] = esquema
+        FalsoChatGroq.recebido["metodo"] = kw.get("method")
+        return self
+
+    def invoke(self, mensagens):
+        FalsoChatGroq.recebido["mensagens"] = mensagens
+        if FalsoChatGroq.erro:
+            raise FalsoChatGroq.erro
+
+        class Bruto:
+            usage_metadata = {"total_tokens": 123}
+
+        return {"raw": Bruto(), "parsed": FalsoChatGroq.resposta, "parsing_error": None}
+
+
+@pytest.fixture
+def groq_falsa(monkeypatch, com_chave):
+    import langchain_groq
+
+    monkeypatch.setattr(langchain_groq, "ChatGroq", FalsoChatGroq)
+    FalsoChatGroq.erro = None
+    return FalsoChatGroq
+
+
+def test_sem_chave_e_modo_falso(monkeypatch):
+    monkeypatch.setattr(llm, "config", lambda: dict(CONFIG, chave=""))
+    assert llm.estado()["falso"] and "sem chave" in llm.estado()["motivo"]
+    assert llm.classificar_assunto("oi", []) is None
+    assert llm.CHAMADAS[0]["falso"] is True
+    monkeypatch.setattr(llm, "config", lambda: dict(CONFIG))
+    monkeypatch.setenv("SINERGIA_LLM_FALSO", "1")
+    assert llm.estado()["falso"] and llm.decidir_excecao("x", {}) is None
+
+
+def test_classificacao_estruturada_usa_modelo_rapido_e_protege_cpf(groq_falsa):
+    groq_falsa.resposta = llm.ClassificacaoAssunto(id_assunto=3, confianca=0.8, motivo="benefício")
+    obj, modelo = llm.classificar_assunto("meu cpf 123.456.789-09, tem convênio com academia?",
+                                          [{"id_assunto": 3, "nome": "Férias e benefícios", "descricao": "d", "exemplos": ["e"]}])
+    assert obj.id_assunto == 3 and modelo == "openai/gpt-oss-20b"
+    assert groq_falsa.recebido["metodo"] == "json_schema" and groq_falsa.recebido["esquema"] is llm.ClassificacaoAssunto
+    assert "[CPF removido]" in groq_falsa.recebido["mensagens"][1][1] and "123.456" not in groq_falsa.recebido["mensagens"][1][1]
+    assert "Férias e benefícios" in groq_falsa.recebido["mensagens"][0][1]
+    assert llm.CHAMADAS[0]["tokens"] == 123 and llm.CHAMADAS[0]["falso"] is False
+
+
+def test_decisao_nas_excecoes_usa_modelo_principal(groq_falsa):
+    groq_falsa.resposta = llm.DecisaoExcecao(justificativa="Ponto nos 3 dias; conferir com o gestor.")
+    d = llm.decidir_excecao("divergencia_ponto", {"caso": 1})
+    assert d.modelo == "openai/gpt-oss-120b" and d.decisao == "ESCALAR"
+
+
+def test_falha_da_groq_vira_indisponivel(groq_falsa):
+    groq_falsa.erro = RuntimeError("Error code: 429 - rate limit")
+    with pytest.raises(llm.LLMIndisponivel):
+        llm.classificar_intencao_rh("quantos afastados?")
+    assert "429" in llm.CHAMADAS[0]["erro"]
+
+
+def test_resposta_fora_do_formato_vira_indisponivel(groq_falsa):
+    groq_falsa.resposta = None
+    with pytest.raises(llm.LLMIndisponivel):
+        llm.classificar_assunto("x", [])
+
+
+def test_divergencia_sem_llm_usa_regra_de_reserva(monkeypatch):
+    from a0.casos import processador
+
+    monkeypatch.setattr(llm, "decidir_excecao", lambda *a, **k: None)
+    texto, usou, modelo = processador.decidir_divergencia({"id_caso": 1, "dados_atestado": {}}, {"payload": {}})
+    assert "Regra de reserva" in texto and not usou and modelo is None
+
+
+def test_testar_conexao(com_chave, monkeypatch):
+    def groq(req: httpx.Request):
+        assert req.headers["authorization"] == "Bearer gsk_teste" and req.url.path.endswith("/models")
+        return httpx.Response(200, json={"data": [{"id": "openai/gpt-oss-20b"}, {"id": "openai/gpt-oss-120b"}]})
+
+    monkeypatch.setattr(llm, "transporte", httpx.MockTransport(groq))
+    assert llm.testar_conexao()["ok"]
+    monkeypatch.setattr(llm, "config", lambda: dict(CONFIG, modelo_principal="llama-3.3-70b-versatile"))
+    r = llm.testar_conexao()
+    assert not r["ok"] and "llama-3.3-70b-versatile" in r["mensagem"]
+    monkeypatch.setattr(llm, "transporte", httpx.MockTransport(lambda req: httpx.Response(401, json={"error": "invalid"})))
+    assert "401" in llm.testar_conexao()["mensagem"]

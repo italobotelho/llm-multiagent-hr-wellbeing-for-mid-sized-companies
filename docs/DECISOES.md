@@ -114,3 +114,15 @@ de somar setores; o gestor vê só os setores dele. Paleta dos gráficos validad
 violeta da marca, laranja e aqua; toda figura tem "Ver tabela".
 
 **D-6.3 Abrir a ficha do colaborador fica no log de acesso**, como abrir documento de saúde.
+
+## Fase 8
+
+**D-8.1 Validação com chave real pendente.** Este ambiente de construção não tem `GROQ_API_KEY`; o caminho real foi
+conferido até a API (a Groq responde 401 com chave falsa, e o A0 mostra "assistente indisponível" + menu). Com uma
+chave, o roteiro 5 deve mostrar `llm` no rastro; a lógica está coberta por testes com a Groq simulada.
+
+**D-8.2 Repetição em 429/5xx pelo SDK.** `ChatGroq(max_retries=2)` usa o cliente oficial da Groq, que já respeita
+`retry-after`. Erro que sobra vira `LLMIndisponivel` e o sistema segue pelas regras.
+
+**D-8.3 Registro das chamadas em memória** (últimas 50, nas telas Integrações e Saúde) e no log do contêiner. As
+decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.

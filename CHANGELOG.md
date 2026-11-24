@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 8 — LLM (2026-11-24)
+- Cliente único `a0/llm.py` (langchain-groq, saída estruturada `json_schema` validada por Pydantic, até 2 repetições em 429/5xx pelo SDK,
+  modo falso sem chave), usado na classificação de assuntos, no chat do RH e na decisão das exceções (com regra de reserva).
+- Testar conexão lista os modelos em `{url_base}/models` e confere os configurados; chamadas registradas (modelo, tokens, latência, falso).
+- Testes unitários com a Groq simulada.
+
 ## Fase 7 — Agendador e chat do RH (2026-11-24)
 - Jobs com Executar agora testados (os que chamam agentes aparecem no tráfego; a rotina do A3 gera avisos, alertas e trata `prazo_legal` e `alerta.sem_resposta`).
 - Chat de dados do RH: intenções por palavra-chave (LLM se ambíguo), tabelas do A3, normas do A2, ações com confirmação, rastro em cada resposta.
