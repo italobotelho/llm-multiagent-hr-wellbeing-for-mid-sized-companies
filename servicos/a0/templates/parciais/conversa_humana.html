@@ -1,0 +1,30 @@
+{% from "componentes/estado.html" import etiqueta_status %}
+<article class="cartao flex flex-col p-5">
+  <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <div><h2 class="subtitulo">{{ ch.assunto }}</h2>
+      <p class="text-xs text-slate-500">Conversa nº {{ ch.id_conversa_humana }}{% if lado == "rh" %} · {{ ch.nome_exibicao }} ({{ PERFIL_NOME[ch.perfil] }}{% if ch.perfil == "COLABORADOR" %}, {{ ch.login }}{% endif %}){% endif %} · aberta {{ ch.criada_em|data_hora_br }}</p></div>
+    <div class="flex gap-2">{% if ch.prioridade == "ALTA" %}<span class="etiqueta bg-red-50 text-red-700 ring-red-200">prioridade alta</span>{% endif %}{{ etiqueta_status(ch.status if ch.status != "RESPONDIDA" else "RESPONDIDA_H") }}</div>
+  </div>
+  <div class="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+    {% for m in ch.mensagens %}
+    {% set meu = (lado == "rh" and m.do_rh) or (lado == "pessoa" and not m.do_rh) %}
+    <div class="flex {{ 'justify-end' if meu else 'justify-start' }}">
+      <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm {{ 'bg-primaria text-white' if meu else ('bg-amber-50 ring-1 ring-amber-200 dark:bg-amber-900/30' if not m.id_autor else 'bg-slate-50 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700') }}">
+        <p class="mb-0.5 text-[11px] font-semibold {{ 'text-white/80' if meu else 'text-slate-500' }}">{{ "RH" if m.do_rh else (m.nome_exibicao or "SinergIA (automático)") }}</p>
+        <p class="whitespace-pre-line">{{ m.texto }}</p>
+        <p class="mt-1 text-right text-[10px] {{ 'text-white/70' if meu else 'text-slate-400' }}">{{ m.criada_em|data_hora_br }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if ch.status != "FECHADA" or lado == "rh" %}
+  <form class="mt-4 space-y-2" hx-post="{{ '/rh/mensagens/' ~ ch.id_conversa_humana ~ '/responder' if lado == 'rh' else '/mensagens/conversa/' ~ ch.id_conversa_humana ~ '/responder' }}" hx-target="#painel-msg">
+    <label class="sr-only" for="resp-{{ ch.id_conversa_humana }}">Resposta</label>
+    <textarea id="resp-{{ ch.id_conversa_humana }}" name="texto" rows="3" maxlength="3000" class="campo" placeholder="Escreva sua resposta…"></textarea>
+    <div class="flex flex-wrap gap-2">
+      <button class="btn-primario">Enviar</button>
+      {% if lado == "rh" and ch.status != "FECHADA" %}<button name="fechar" value="true" class="btn-secundario">Enviar e fechar</button>{% endif %}
+    </div>
+  </form>
+  {% else %}<p class="mt-4 text-sm text-slate-500">Conversa fechada. Precisa de mais alguma coisa? Abra uma nova mensagem.</p>{% endif %}
+</article>

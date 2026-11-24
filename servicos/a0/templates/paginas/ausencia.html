@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Registrar ausência{% endblock %}
+{% block conteudo %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="titulo">Registrar ausência</h1>
+  <p class="mb-4 text-sm text-slate-500">Funciona mesmo sem o assistente. <strong>Não informe doença nem CID</strong> — só as datas e quem atendeu.</p>
+  {% if erro %}<div role="alert" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{{ erro }}</div>{% endif %}
+  <form method="post" action="/ausencia" enctype="multipart/form-data" class="cartao p-5 sm:p-6" data-passos>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <ol class="mb-6 grid grid-cols-3 gap-2 text-xs font-semibold" aria-label="Passos">
+      {% for n, t in [(1, "Tipo e datas"), (2, "Profissional"), (3, "Anexo e revisão")] %}
+      <li><div class="mb-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-2 rounded-full gradiente-marca transition-all" data-barra="{{ n }}" style="width: {{ '100' if n == 1 else '0' }}%"></div></div>
+        <span class="text-slate-500" data-rotulo-passo="{{ n }}">{{ n }}. {{ t }}</span></li>
+      {% endfor %}
+    </ol>
+
+    <section data-passo="1" class="space-y-4">
+      <fieldset>
+        <legend class="rotulo">Tipo da ausência</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {% for valor, nome, desc in tipos %}
+          <label class="flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ring-slate-200 has-[:checked]:bg-violet-50 has-[:checked]:ring-2 has-[:checked]:ring-primaria dark:ring-slate-600 dark:has-[:checked]:bg-violet-900/30">
+            <input type="radio" name="tipo" value="{{ valor }}" required class="mt-1 accent-primaria" {% if f.tipo == valor or (not f.tipo and loop.first) %}checked{% endif %}>
+            <span><span class="block text-sm font-semibold">{{ nome }}</span><span class="text-xs text-slate-500">{{ desc }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div><label class="rotulo" for="inicio">Primeiro dia</label><input id="inicio" name="inicio" type="date" required value="{{ f.inicio or hoje }}" class="campo py-3"></div>
+        <div><label class="rotulo" for="dias">Quantos dias</label><input id="dias" name="dias" type="number" min="1" max="365" required value="{{ f.dias or 1 }}" class="campo py-3" inputmode="numeric"></div>
+        <div><label class="rotulo" for="data_emissao">Data do documento</label><input id="data_emissao" name="data_emissao" type="date" value="{{ f.data_emissao or hoje }}" class="campo py-3"></div>
+      </div>
+      <div class="flex justify-end"><button type="button" class="btn-primario py-3" data-ir="2">Continuar {{ icone("seta_dir", "h-4 w-4") }}</button></div>
+    </section>
+
+    <section data-passo="2" class="hidden space-y-4">
+      <div><label class="rotulo" for="prof_nome">Nome do profissional</label><input id="prof_nome" name="prof_nome" value="{{ f.prof_nome or '' }}" placeholder="Ex.: Dra. Ana Lima" class="campo py-3" required></div>
+      <div class="grid grid-cols-3 gap-3">
+        <div><label class="rotulo" for="prof_conselho">Conselho</label><select id="prof_conselho" name="prof_conselho" class="campo py-3">{% for x in ["CRM","CRO","OUTRO"] %}<option {% if f.prof_conselho == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+        <div><label class="rotulo" for="prof_numero">Número</label><input id="prof_numero" name="prof_numero" value="{{ f.prof_numero or '' }}" class="campo py-3" inputmode="numeric" required></div>
+        <div><label class="rotulo" for="prof_uf">UF</label><input id="prof_uf" name="prof_uf" value="{{ f.prof_uf or 'SP' }}" maxlength="2" class="campo py-3 uppercase" required></div>
+      </div>
+      <div><label class="rotulo" for="clinica">Clínica ou hospital</label><input id="clinica" name="clinica" value="{{ f.clinica or '' }}" class="campo py-3" placeholder="Ex.: Clínica Saúde Integrada Campinas"></div>
+      <div class="flex justify-between"><button type="button" class="btn-secundario py-3" data-ir="1">Voltar</button><button type="button" class="btn-primario py-3" data-ir="3">Continuar {{ icone("seta_dir", "h-4 w-4") }}</button></div>
+    </section>
+
+    <section data-passo="3" class="hidden space-y-4">
+      <div>
+        <label class="rotulo" for="arquivo">Foto ou PDF do documento (opcional)</label>
+        <input id="arquivo" name="arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="block w-full text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-violet-50 file:px-4 file:py-2 file:font-semibold file:text-primaria">
+        <p class="mt-1 text-xs text-slate-500">O original em papel ainda precisa ser entregue ao RH no prazo que vai aparecer no aviso.</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-900">
+        <p class="mb-2 font-semibold">Revise:</p>
+        <dl class="grid grid-cols-2 gap-1" data-revisao>
+          <dt class="text-slate-500">Tipo</dt><dd data-mostra="tipo"></dd><dt class="text-slate-500">Início</dt><dd data-mostra="inicio"></dd>
+          <dt class="text-slate-500">Dias</dt><dd data-mostra="dias"></dd><dt class="text-slate-500">Profissional</dt><dd data-mostra="prof_nome"></dd>
+          <dt class="text-slate-500">Clínica</dt><dd data-mostra="clinica"></dd>
+        </dl>
+      </div>
+      <div class="flex justify-between"><button type="button" class="btn-secundario py-3" data-ir="2">Voltar</button><button class="btn-primario py-3">{{ icone("enviar", "h-4 w-4") }} Enviar</button></div>
+    </section>
+  </form>
+</div>
+{% endblock %}

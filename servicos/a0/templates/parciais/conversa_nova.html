@@ -1,0 +1,8 @@
+<form class="cartao space-y-3 p-5" hx-post="{{ acao or '/mensagens/nova' }}" hx-target="#painel-msg">
+  <h2 class="subtitulo">{{ titulo or "Nova mensagem ao RH" }}</h2>
+  {% if pedir_login %}<div><label class="rotulo" for="nm-login">Para (login ou matrícula)</label><input id="nm-login" name="login" class="campo" required></div>{% endif %}
+  <div><label class="rotulo" for="nm-assunto">Assunto</label><input id="nm-assunto" name="assunto" maxlength="120" class="campo" required></div>
+  <div><label class="rotulo" for="nm-texto">Mensagem</label><textarea id="nm-texto" name="texto" rows="5" maxlength="3000" class="campo" required></textarea></div>
+  <p class="text-xs text-slate-500">Não escreva doença, CID, CPF ou senha.</p>
+  <button class="btn-primario">Enviar</button>
+</form>

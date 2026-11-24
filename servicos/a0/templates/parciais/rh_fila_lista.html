@@ -1,0 +1,14 @@
+<div class="cartao overflow-hidden">
+  {% if not fila %}<p class="p-6 text-center text-sm text-slate-500">Nenhum caso na fila. 🎉</p>{% endif %}
+  <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+    {% for k in fila %}
+    <li><button class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/rh/fila/{{ k.id_caso }}" hx-target="#detalhe-fila">
+      <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold">{{ k.nome }}</span><span class="text-xs text-slate-400">{{ k.desde|relativo }}</span></div>
+      <p class="text-xs text-slate-500">Caso {{ k.id_caso }}{% if k.id_atestado %} · atestado nº {{ k.id_atestado }}{% endif %} · {{ k.setor }}</p>
+      <div class="mt-1 flex flex-wrap gap-1">{% for d in k.divergencias or [] %}<span class="etiqueta bg-amber-50 text-amber-800 ring-amber-200">{{ d.tipo|replace("_", " ")|lower }}</span>{% endfor %}
+        {% if k.decisao_pendente %}<span class="etiqueta bg-sky-50 text-sky-700 ring-sky-200">decisão enviada, aguardando o A1</span>{% endif %}</div>
+    </button></li>
+    {% endfor %}
+  </ul>
+</div>
+{% if oob %}<div id="detalhe-fila" hx-swap-oob="true" class="xl:col-span-3"><div class="cartao p-8 text-center text-sm text-slate-500">Escolha o próximo caso da fila.</div></div>{% endif %}

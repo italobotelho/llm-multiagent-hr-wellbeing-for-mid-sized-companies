@@ -5,8 +5,10 @@ Quem chama: todas as rotas de páginas (web/*.py).
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
@@ -109,13 +111,29 @@ def contadores(u: dict) -> dict:
     return {"/mensagens": n}
 
 
+def com_aviso(resposta, tipo: str, texto: str):
+    """Aviso (toast) que aparece na próxima página — usado depois de um redirecionamento."""
+    resposta.set_cookie("sinergia_aviso", quote(json.dumps([tipo, texto], ensure_ascii=False)), max_age=60, httponly=True,
+                        samesite="lax")
+    return resposta
+
+
 def pagina(request: Request, nome: str, contexto: dict | None = None, status_code: int = 200):
     u = getattr(request.state, "usuario", None)
     ctx = {"usuario": u, "csrf": u["csrf"] if u else request.cookies.get("sinergia_csrf", ""),
            "menu": MENU.get(u["perfil"], []) if u else [], "caminho": request.url.path,
            "contadores": contadores(u) if u and not u.get("trocar_senha") else {}}
+    aviso = request.cookies.get("sinergia_aviso")
+    if aviso:
+        try:
+            ctx["toast"] = json.loads(unquote(aviso))
+        except ValueError:
+            pass
     ctx.update(contexto or {})
-    return templates.TemplateResponse(request, nome, ctx, status_code=status_code)
+    r = templates.TemplateResponse(request, nome, ctx, status_code=status_code)
+    if aviso:
+        r.delete_cookie("sinergia_aviso")
+    return r
 
 
 def parcial(request: Request, nome: str, contexto: dict | None = None, status_code: int = 200, headers: dict | None = None):

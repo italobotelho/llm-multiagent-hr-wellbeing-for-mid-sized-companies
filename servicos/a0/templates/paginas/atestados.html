@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% from "componentes/estado.html" import etiqueta_estado, etiqueta_agente %}
+{% block titulo %}Meus atestados{% endblock %}
+{% block conteudo %}
+<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="titulo">Meus atestados</h1><p class="text-sm text-slate-500">A situação de cada registro, o que o RH decidiu e o prazo do original.</p></div>
+  <a href="/ausencia" class="btn-primario">{{ icone("arquivo_mais", "h-4 w-4") }} Registrar ausência</a>
+</div>
+{% if not casos %}
+<div class="cartao flex flex-col items-center gap-2 p-10 text-center text-slate-500">{{ icone("prancheta", "h-12 w-12 opacity-40") }}<p>Você ainda não registrou nenhum atestado pelo SinergIA.</p><a href="/ausencia" class="link">Registrar agora</a></div>
+{% endif %}
+<div class="space-y-4">
+  {% for k in casos %}
+  {% set a = k.dados_atestado or {} %}
+  <article id="caso-{{ k.id_caso }}" class="cartao p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="font-marca text-lg font-bold">{{ tipos.get(a.tipo, "Atestado") }}{% if k.id_atestado %} <span class="text-slate-400">nº {{ k.id_atestado }}</span>{% endif %}</p>
+        <p class="text-sm text-slate-500">{% if a.inicio %}{{ a.inicio|data_br }} · {{ a.dias }} dia(s){% else %}aguardando os dados{% endif %} · pelo {{ "chat" if k.origem == "CHAT" else "formulário" }} · caso {{ k.id_caso }}</p>
+      </div>
+      <div class="flex flex-col items-end gap-1">{{ etiqueta_estado(k.estado) }}{% if k.aguardando %}<span class="etiqueta bg-amber-50 text-amber-800 ring-amber-200">aguardando o agente</span>{% endif %}</div>
+    </div>
+    {% if k.motivo_decisao_rh and k.situacao_validacao in ("REJEITADO", "CORRECAO_PEDIDA") %}
+    <p class="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200"><strong>{{ "Motivo da rejeição" if k.situacao_validacao == "REJEITADO" else "Correção pedida" }}:</strong> {{ k.motivo_decisao_rh }}
+      {% if k.situacao_validacao == "CORRECAO_PEDIDA" %} — <a href="/ausencia" class="link">enviar de novo</a>{% endif %}</p>
+    {% endif %}
+    {% if a.prazos and a.prazos.entrega_original %}
+    <p class="mt-3 flex items-center gap-2 text-sm">{{ icone("calendario", "h-4 w-4 text-primaria") }} Entregue o original ao RH até <strong>{{ a.prazos.entrega_original|data_br }}</strong>{% if a.baixa_fisica %} · <span class="text-emerald-600">original recebido</span>{% endif %}</p>
+    {% endif %}
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm font-semibold text-primaria">Linha do tempo</summary>
+      <ol class="relative mt-3 space-y-3 border-l-2 border-violet-200 pl-4 dark:border-violet-800">
+        {% for t in linhas[k.id_caso] %}
+        <li class="relative"><span class="absolute -left-[23px] top-1 h-3 w-3 rounded-full bg-primaria ring-4 ring-white dark:ring-slate-800"></span>
+          <p class="flex flex-wrap items-center gap-2 text-sm">{{ etiqueta_estado(t.para) }} <span class="text-xs text-slate-500">{{ t.ocorrido_em|data_hora_br }} · por {{ etiqueta_agente(t.quem_moveu) }}</span></p>
+          {% if t.motivo %}<p class="text-xs text-slate-500">{{ t.motivo }}</p>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </details>
+  </article>
+  {% endfor %}
+</div>
+{% if historico %}
+<section class="cartao mt-8 overflow-x-auto p-5">
+  <h2 class="subtitulo mb-3">Registros anteriores</h2>
+  <table class="tabela"><thead><tr><th>Nº</th><th>Tipo</th><th>Início</th><th>Dias</th><th>Situação</th><th>Original</th></tr></thead>
+  <tbody>{% for h in historico %}<tr><td>{{ h.id_atestado }}</td><td>{{ tipos.get(h.tipo, h.tipo) }}</td><td>{{ h.inicio|data_br }}</td><td>{{ h.dias }}</td>
+    <td>{{ h.situacao_validacao|replace("_", " ")|lower }}</td><td>{{ "entregue" if h.original_entregue else ("até " ~ (h.prazo_entrega_original|data_br)) }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% endblock %}

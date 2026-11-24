@@ -106,7 +106,7 @@ def test_manual_responde_202_e_envia_ao_a0(agente):
     c.post("/api/config", json={"modo": "manual"})
     t = exemplo("a3.verificar_caso")
     r = c.post("/tarefas", json=t, headers={"Authorization": "Bearer tok-a3"})
-    assert r.status_code == 202 and r.json() == {"aceita": True, "id_mensagem": t["id_mensagem"]}
+    assert r.status_code == 202 and r.json() == {"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}
     assert c.get("/saude").json()["tarefas_pendentes"] == 1
     envio = c.post(f"/api/tarefas/{t['id_mensagem']}/enviar", json={"variante": "divergencia_ponto"}).json()
     assert envio["status"] == "respondida" and envio["resposta_a0"]["http"] == 200

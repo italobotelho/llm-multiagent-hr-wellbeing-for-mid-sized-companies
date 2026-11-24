@@ -34,11 +34,19 @@ def caso(id_caso: int, con=None) -> dict | None:
 
 
 def _atualizar_caso(con, id_caso: int, payload: dict) -> None:
+    """Guarda no caso o que o agente devolveu (D10: os agentes simulados não gravam nas tabelas deles)."""
+    atual = bd.valor("SELECT dados_atestado FROM orquestracao.caso WHERE id_caso = :c", con, c=id_caso) or {}
+    dados = dict(atual)
     atestado = payload.get("atestado") or payload.get("atestado_extraido")
-    campos, params = [], {"c": id_caso}
     if isinstance(atestado, dict):
-        campos.append("dados_atestado = COALESCE(dados_atestado, '{}'::jsonb) || CAST(:a AS jsonb)")
-        params["a"] = json.dumps(atestado, ensure_ascii=False, default=str)
+        dados.update(atestado)
+    prazos = payload.get("prazos") or payload.get("prazos_legais")
+    if isinstance(prazos, dict):
+        dados["prazos"] = {**(atual.get("prazos") or {}), **prazos}
+    campos, params = [], {"c": id_caso}
+    if dados != atual:
+        campos.append("dados_atestado = CAST(:a AS jsonb)")
+        params["a"] = json.dumps(dados, ensure_ascii=False, default=str)
     if isinstance(payload.get("divergencias"), list):
         campos.append("divergencias = CAST(:d AS jsonb)")
         params["d"] = json.dumps(payload["divergencias"], ensure_ascii=False, default=str)

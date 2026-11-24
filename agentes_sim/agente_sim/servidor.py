@@ -186,7 +186,7 @@ async def receber_tarefa(request: Request):
         asyncio.create_task(_baixar_arquivo(t["id_mensagem"], arquivo))
     if m == "manual":
         log.info("TAREFA %s (%s) aguardando resposta manual", t["acao"], t["id_mensagem"])
-        return JSONResponse({"aceita": True, "id_mensagem": t["id_mensagem"]}, status_code=202)
+        return JSONResponse({"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}, status_code=202)
     variante = modelos.escolher_variante(AGENTE, t, (armazem.get("variantes") or {}).get(t["acao"]))
     try:
         resultado = modelos.montar_resultado(AGENTE, t, variante)
@@ -268,6 +268,7 @@ async def api_config(request: Request):
     dados = await request.json()
     if dados.get("modo") in ("automatico", "manual"):
         armazem.set("modo", dados["modo"])
+        acordar.set()
     if "atraso" in dados:
         armazem.set("atraso", max(0.0, min(10.0, float(dados["atraso"]))))
     if isinstance(dados.get("variantes"), dict):

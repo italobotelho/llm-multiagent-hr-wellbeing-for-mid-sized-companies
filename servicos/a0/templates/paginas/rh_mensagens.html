@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Mensagens{% endblock %}
+{% block conteudo %}
+<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="titulo">Caixa de mensagens do RH</h1><p class="text-sm text-slate-500">Funcionários, gestores, TST e auditor. Prioridade alta aparece primeiro.</p></div>
+  <button type="button" class="btn-primario" hx-get="/rh/mensagens/nova-form" hx-target="#painel-msg">{{ icone("mais", "h-4 w-4") }} Nova conversa</button>
+</div>
+<div class="grid gap-4 lg:grid-cols-5">
+  <section class="lg:col-span-2">
+    <nav class="mb-3 flex flex-wrap gap-2" aria-label="Filtros">
+      {% for f, t in [("abertas", "Abertas"), ("nao_lidas", "Não lidas"), ("prioridade", "Prioridade alta"), ("fechadas", "Fechadas"), ("todas", "Todas")] %}
+      <a href="/rh/mensagens?filtro={{ f }}" class="rounded-full px-3 py-1 text-xs font-semibold {{ 'bg-primaria text-white' if filtro == f else 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300' }}">{{ t }}</a>
+      {% endfor %}
+    </nav>
+    <div id="caixa" hx-get="/rh/mensagens/lista?filtro={{ filtro }}" hx-trigger="every 10s">{% include "parciais/rh_caixa_lista.html" %}</div>
+  </section>
+  <section id="painel-msg" class="lg:col-span-3" {% if abrir %}hx-get="/rh/mensagens/{{ abrir }}" hx-trigger="load"{% endif %}>
+    <div class="cartao flex min-h-60 flex-col items-center justify-center gap-2 p-8 text-center text-slate-500">{{ icone("caixa", "h-12 w-12 opacity-40") }}<p>Escolha uma conversa.</p></div>
+  </section>
+</div>
+{% endblock %}

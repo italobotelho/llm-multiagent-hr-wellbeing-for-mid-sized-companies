@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% from "componentes/estado.html" import etiqueta_status %}
+{% block titulo %}Mensagens{% endblock %}
+{% block conteudo %}
+<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="titulo">Mensagens</h1><p class="text-sm text-slate-500">Avisos do sistema e conversas com o RH.</p></div>
+  <button type="button" class="btn-primario" hx-get="/mensagens/nova-form" hx-target="#painel-msg">{{ icone("mais", "h-4 w-4") }} Nova mensagem ao RH</button>
+</div>
+<div class="grid gap-4 lg:grid-cols-5">
+  <section class="space-y-4 lg:col-span-2">
+    <div class="cartao overflow-hidden">
+      <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-semibold dark:border-slate-700">Conversas com o RH</h2>
+      {% if not conversas %}<p class="p-4 text-sm text-slate-500">Nenhuma conversa ainda.</p>{% endif %}
+      <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for ch in conversas %}
+        <li><button class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/mensagens/conversa/{{ ch.id_conversa_humana }}" hx-target="#painel-msg">
+          <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {{ 'bg-magenta' if not ch.lida_solicitante else 'bg-slate-300' }}"></span>
+          <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">{{ ch.assunto }}</span><span class="block truncate text-xs text-slate-500">{{ ch.ultima }}</span></span>
+          {{ etiqueta_status(ch.status if ch.status != "RESPONDIDA" else "RESPONDIDA_H") }}</button></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="cartao overflow-hidden">
+      <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-semibold dark:border-slate-700">Avisos do sistema</h2>
+      {% if not avisos %}<p class="p-4 text-sm text-slate-500">Nenhum aviso.</p>{% endif %}
+      <ul class="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-700">
+        {% for a in avisos %}
+        <li><button id="aviso-{{ a.id_entrega }}" class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/mensagens/aviso/{{ a.id_entrega }}" hx-target="#painel-msg">
+          <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {{ 'bg-slate-300' if a.status == 'LIDA' else 'bg-magenta' }}"></span>
+          <span class="min-w-0 flex-1"><span class="block truncate text-sm {{ 'font-semibold' if a.status != 'LIDA' else '' }}">{{ a.titulo }}</span><span class="block text-xs text-slate-400">{{ (a.entregue_em or a.criada_em)|relativo }}</span></span></button></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  <section id="painel-msg" class="lg:col-span-3" {% if aberta %}hx-get="/mensagens/conversa/{{ aberta.id_conversa_humana }}" hx-trigger="load"{% endif %}>
+    <div class="cartao flex min-h-60 flex-col items-center justify-center gap-2 p-8 text-center text-slate-500">{{ icone("mensagens", "h-12 w-12 opacity-40") }}<p>Escolha uma conversa ou um aviso.</p></div>
+  </section>
+</div>
+{% endblock %}

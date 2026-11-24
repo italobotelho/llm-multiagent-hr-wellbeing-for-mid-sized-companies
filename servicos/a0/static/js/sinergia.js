@@ -39,7 +39,49 @@
     document.querySelectorAll("template[data-toast]").forEach(function (t) { toast(t.getAttribute("data-toast"), t.content.textContent.trim()); });
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") lateral(false); });
+
+  // Chat: rolar para o fim, limpar o campo depois de enviar, mostrar o nome do anexo.
+  function rolar() { document.querySelectorAll("[data-rolar]").forEach(function (el) { el.scrollTop = el.scrollHeight; }); }
+  document.addEventListener("DOMContentLoaded", rolar);
+  document.addEventListener("htmx:afterSwap", function (e) {
+    if (e.detail.target && e.detail.target.id === "sentinela" && e.detail.xhr.responseText.indexOf('id="msg-') >= 0) rolar();
+  });
+  document.addEventListener("htmx:afterRequest", function (e) {
+    var f = e.detail.elt;
+    if (e.detail.successful && f && f.matches && f.matches("form[data-limpar]")) {
+      f.reset();
+      var n = f.querySelector("[data-nome-arquivo]"); if (n) { n.textContent = ""; n.classList.add("hidden"); }
+      var t = f.querySelector("input[name=texto]"); if (t) t.focus();
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.matches("[data-arquivo]")) {
+      var n = e.target.closest("form").querySelector("[data-nome-arquivo]");
+      if (n) { n.textContent = e.target.files.length ? "📎 " + e.target.files[0].name : ""; n.classList.toggle("hidden", !e.target.files.length); }
+    }
+  });
+
+  // Formulário em passos (Registrar ausência): valida o passo atual antes de avançar e monta a revisão.
+  function irPara(form, n) {
+    var atual = form.querySelector("[data-passo]:not(.hidden)");
+    if (atual && Number(atual.getAttribute("data-passo")) < n) {
+      var campos = atual.querySelectorAll("input, select, textarea");
+      for (var i = 0; i < campos.length; i++) { if (!campos[i].checkValidity()) { campos[i].reportValidity(); return; } }
+    }
+    form.querySelectorAll("[data-passo]").forEach(function (p) { p.classList.toggle("hidden", Number(p.getAttribute("data-passo")) !== n); });
+    form.querySelectorAll("[data-barra]").forEach(function (b) { b.style.width = Number(b.getAttribute("data-barra")) <= n ? "100%" : "0%"; });
+    form.querySelectorAll("[data-mostra]").forEach(function (d) {
+      var nome = d.getAttribute("data-mostra"), el = form.querySelector('[name="' + nome + '"]:checked') || form.querySelector('[name="' + nome + '"]');
+      var txt = el ? el.value : "";
+      if (el && el.type === "radio") { var r = el.closest("label").querySelector(".font-semibold"); txt = r ? r.textContent : txt; }
+      if (el && el.type === "date" && txt) { var p = txt.split("-"); txt = p[2] + "/" + p[1] + "/" + p[0]; }
+      d.textContent = txt || "—";
+    });
+    var foco = form.querySelector('[data-passo="' + n + '"] input, [data-passo="' + n + '"] select'); if (foco) foco.focus();
+  }
   document.addEventListener("click", function (e) {
+    var ir = e.target.closest("[data-ir]");
+    if (ir) { e.preventDefault(); irPara(ir.closest("form"), Number(ir.getAttribute("data-ir"))); }
     if (e.target.closest("[data-abrir-lateral]")) lateral(true);
     if (e.target.closest("[data-fundo-lateral]")) lateral(false);
     var b = e.target.closest("[data-copiar]");

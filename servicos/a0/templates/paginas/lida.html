@@ -1,0 +1,9 @@
+{% extends "simples.html" %}
+{% block titulo %}Mensagem{% endblock %}
+{% block conteudo %}
+<div class="cartao p-8 text-center">
+  <h1 class="titulo">{{ "Marcada como lida" if ok else "Link inválido" }}</h1>
+  <p class="mt-2 text-sm text-slate-500">{{ "Obrigado! A mensagem foi marcada como lida no SinergIA." if ok else "Este link venceu ou não é válido." }}</p>
+  <a href="/" class="btn-primario mt-6">Abrir o SinergIA</a>
+</div>
+{% endblock %}

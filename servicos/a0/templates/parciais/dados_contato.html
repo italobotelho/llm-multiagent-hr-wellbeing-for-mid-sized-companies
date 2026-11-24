@@ -1,0 +1,13 @@
+<form class="cartao space-y-4 p-5" hx-post="/meus-dados/contato" hx-target="#contato">
+  <h2 class="subtitulo">Contato e avisos</h2>
+  <div><label class="rotulo" for="telefone">Telefone</label><input id="telefone" name="telefone" value="{{ c.telefone or '' }}" class="campo" inputmode="tel" placeholder="(19) 90000-0000"></div>
+  <fieldset><legend class="rotulo">Como quer receber os avisos?</legend>
+    <div class="grid gap-2 sm:grid-cols-2">
+      {% for v, t, d in [("PAINEL", "Só no SinergIA", "Avisos aparecem no painel."), ("PAINEL_EMAIL", "No SinergIA e por e-mail", "Também chega no seu e-mail confirmado.")] %}
+      <label class="flex cursor-pointer gap-3 rounded-xl p-3 ring-1 ring-slate-200 has-[:checked]:bg-violet-50 has-[:checked]:ring-2 has-[:checked]:ring-primaria dark:ring-slate-600 dark:has-[:checked]:bg-violet-900/30">
+        <input type="radio" name="preferencia_aviso" value="{{ v }}" class="mt-1 accent-primaria" {% if c.preferencia_aviso == v %}checked{% endif %}>
+        <span><span class="block text-sm font-semibold">{{ t }}</span><span class="text-xs text-slate-500">{{ d }}</span></span></label>
+      {% endfor %}
+    </div></fieldset>
+  <button class="btn-primario">Salvar contato</button>
+</form>

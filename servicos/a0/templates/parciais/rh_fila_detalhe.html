@@ -1,0 +1,63 @@
+{% from "componentes/icones.html" import icone %}
+{% from "componentes/estado.html" import etiqueta_estado, etiqueta_agente %}
+{% set a = k.dados_atestado or {} %}
+<article class="cartao p-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div><h2 class="subtitulo">{{ k.nome }} <span class="text-sm font-normal text-slate-500">· matrícula {{ k.matricula }}</span></h2>
+      <p class="text-sm text-slate-500">{{ k.cargo }} · {{ k.setor }} · caso {{ k.id_caso }}{% if k.id_atestado %} · atestado nº {{ k.id_atestado }}{% endif %} · pelo {{ "chat" if k.origem == "CHAT" else "formulário" }}</p></div>
+    {{ etiqueta_estado(k.estado) }}
+  </div>
+  {% if erro %}<p role="alert" class="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{{ erro }}</p>{% endif %}
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div>
+      <h3 class="mb-2 text-sm font-semibold">Divergências</h3>
+      <ul class="space-y-2">
+        {% for d in k.divergencias or [] %}
+        <li class="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200 dark:bg-amber-900/30 dark:ring-amber-700">
+          <p class="font-semibold text-amber-900 dark:text-amber-200">{{ d.tipo|replace("_", " ")|capitalize }}</p>
+          {% if d.descricao %}<p class="text-amber-800 dark:text-amber-300">{{ d.descricao }}</p>{% endif %}
+          {% if d.valor_documento or d.valor_informado %}<p class="mt-1 text-xs">No documento: <strong>{{ d.valor_documento or "—" }}</strong>{% if d.valor_informado %} · informado: <strong>{{ d.valor_informado }}</strong>{% endif %}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <h3 class="mb-2 mt-4 text-sm font-semibold">Dados do atestado</h3>
+      <dl class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-900">
+        <dt class="text-slate-500">Tipo</dt><dd>{{ (a.tipo or "—")|replace("_", " ")|lower }}</dd>
+        <dt class="text-slate-500">Período</dt><dd>{{ a.inicio|data_br }} a {{ a.fim|data_br }} ({{ a.dias }} d)</dd>
+        <dt class="text-slate-500">Emissão</dt><dd>{{ a.data_emissao|data_br }}</dd>
+        <dt class="text-slate-500">Nome no documento</dt><dd>{{ a.nome_no_documento or "—" }}</dd>
+        <dt class="text-slate-500">Profissional</dt><dd>{% if a.profissional %}{{ a.profissional.nome }} · {{ a.profissional.conselho }}-{{ a.profissional.uf }} {{ a.profissional.numero }}{% else %}—{% endif %}</dd>
+        <dt class="text-slate-500">Clínica</dt><dd>{{ a.clinica or "—" }}</dd>
+      </dl>
+      <p class="mt-2 text-xs text-slate-500">Sem diagnóstico e sem CID: o SinergIA não guarda essa informação.</p>
+    </div>
+    <div>
+      <h3 class="mb-2 text-sm font-semibold">Documento</h3>
+      {% if k.id_arquivo %}
+        <a href="/rh/casos/{{ k.id_caso }}/anexo" target="_blank" rel="noopener" class="btn-secundario mb-2 text-xs">{{ icone("olho", "h-4 w-4") }} Abrir em outra aba</a>
+        {% if (k.anexo_mime or '').startswith('image') %}
+        <details><summary class="cursor-pointer text-xs text-slate-500">Mostrar aqui (o acesso fica registrado)</summary>
+          <img src="/rh/casos/{{ k.id_caso }}/anexo" alt="Documento do atestado" class="mt-2 max-h-96 rounded-xl ring-1 ring-slate-200"></details>
+        {% endif %}
+        <p class="text-xs text-slate-500">Abrir o documento fica registrado no log de acesso.</p>
+      {% else %}<p class="text-sm text-slate-500">Sem anexo (formulário sem foto).</p>{% endif %}
+    </div>
+  </div>
+  {% if k.estado == "EM_VALIDACAO_RH" %}
+  <form class="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-700" hx-post="/rh/fila/{{ k.id_caso }}/decidir" hx-target="#fila">
+    <label class="rotulo" for="motivo-{{ k.id_caso }}">Motivo (obrigatório para pedir correção ou rejeitar; o funcionário vê)</label>
+    <input id="motivo-{{ k.id_caso }}" name="motivo" maxlength="500" class="campo" placeholder="Ex.: falta a assinatura do profissional">
+    <div class="flex flex-wrap gap-2">
+      <button name="decisao" value="validar" class="btn-sucesso">{{ icone("ok", "h-4 w-4") }} Validar</button>
+      {% if (k.divergencias or [])|selectattr("tipo", "in", ["PROFISSIONAL_FORA_DA_LISTA", "CLINICA_DESCONHECIDA"])|list %}
+      <button name="decisao" value="validar_adicionar" class="btn-sucesso">{{ icone("mais", "h-4 w-4") }} Validar e adicionar à lista</button>
+      {% endif %}
+      <button name="decisao" value="pedir_correcao" class="btn-secundario">{{ icone("editar", "h-4 w-4") }} Pedir correção</button>
+      <button name="decisao" value="rejeitar" class="btn-perigo" hx-confirm="Rejeitar este atestado?">{{ icone("fechar", "h-4 w-4") }} Rejeitar</button>
+    </div>
+  </form>
+  {% endif %}
+  <details class="mt-4"><summary class="cursor-pointer text-sm font-semibold text-primaria">Linha do tempo</summary>
+    <ol class="mt-2 space-y-1 text-xs">{% for t in k.linha %}<li class="flex flex-wrap items-center gap-2 {{ 'text-red-600' if not t.aceita else '' }}">{{ t.ocorrido_em|data_hora_br }} · {{ etiqueta_agente(t.quem_moveu) }} {{ t.de or "—" }} → <strong>{{ t.para }}</strong> · {{ t.motivo or "" }}</li>{% endfor %}</ol>
+  </details>
+</article>

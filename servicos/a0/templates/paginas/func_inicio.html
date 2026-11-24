@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% from "componentes/estado.html" import etiqueta_estado %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<section class="mb-6">
+  <p class="text-sm font-medium text-slate-500">{{ saudacao }},</p>
+  <h1 class="font-marca text-3xl font-extrabold">{{ c.nome.split()[0] }}! <span class="texto-gradiente">👋</span></h1>
+  <p class="mt-1 text-sm text-slate-500">{{ c.cargo }} · {{ c.setor }}</p>
+</section>
+<section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+  {% for titulo, desc, href, ic, cor in [
+      ("Conversar com o SinergIA", "Tire dúvidas e envie atestados", "/chat", "chat", "from-violet-600 to-fuchsia-600"),
+      ("Registrar ausência", "Formulário em 3 passos", "/ausencia", "arquivo_mais", "from-sky-500 to-blue-600"),
+      ("Meus atestados", "Situação e prazos", "/atestados", "prancheta", "from-emerald-500 to-teal-600"),
+      ("Mensagens", "Avisos e conversas com o RH", "/mensagens", "caixa", "from-orange-500 to-pink-600")] %}
+  <a href="{{ href }}" class="group relative overflow-hidden rounded-2xl bg-gradient-to-br {{ cor }} p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria sm:p-5">
+    <span class="mb-6 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">{{ icone(ic, "h-6 w-6") }}</span>
+    <p class="font-marca text-base font-bold leading-tight sm:text-lg">{{ titulo }}</p>
+    <p class="mt-1 text-xs text-white/80 sm:text-sm">{{ desc }}</p>
+    {% if href == "/mensagens" and contadores.get("/mensagens") %}<span class="absolute right-3 top-3 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-magenta">{{ contadores["/mensagens"] }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</section>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
+  <section class="cartao p-5">
+    <div class="mb-3 flex items-center justify-between"><h2 class="subtitulo">Avisos recentes</h2><a href="/mensagens" class="link text-sm">Ver todos</a></div>
+    {% if not avisos %}
+    <div class="flex flex-col items-center gap-2 py-6 text-center text-slate-500">{{ icone("sino", "h-10 w-10 opacity-40") }}<p>Nenhum aviso por enquanto. Quando houver novidade, ela aparece aqui.</p></div>
+    {% else %}
+    <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+      {% for a in avisos %}
+      <li class="flex items-start gap-3 py-3">
+        <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full {{ 'bg-slate-300' if a.status == 'LIDA' else 'bg-magenta' }}" aria-hidden="true"></span>
+        <div class="min-w-0"><p class="text-sm font-semibold {{ '' if a.status == 'LIDA' else 'text-slate-900 dark:text-white' }}">{{ a.titulo }}</p>
+          <p class="line-clamp-2 text-sm text-slate-500">{{ a.texto }}</p><p class="text-xs text-slate-400">{{ a.entregue_em|relativo }}</p></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  <section class="cartao p-5">
+    <div class="mb-3 flex items-center justify-between"><h2 class="subtitulo">Meus casos em andamento</h2><a href="/atestados" class="link text-sm">Meus atestados</a></div>
+    {% if not casos %}
+    <div class="flex flex-col items-center gap-2 py-6 text-center text-slate-500">{{ icone("prancheta", "h-10 w-10 opacity-40") }}<p>Nenhum atestado em andamento. Precisou faltar? Use <a class="link" href="/ausencia">Registrar ausência</a>.</p></div>
+    {% else %}
+    <ul class="space-y-3">{% for k in casos %}<li class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-900"><span class="text-sm font-medium">Caso {{ k.id_caso }}{% if k.id_atestado %} · atestado nº {{ k.id_atestado }}{% endif %}</span>{{ etiqueta_estado(k.estado) }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

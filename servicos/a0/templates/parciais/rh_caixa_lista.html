@@ -1,0 +1,15 @@
+{% from "componentes/estado.html" import etiqueta_status %}
+<div class="cartao overflow-hidden">
+  {% if not conversas %}<p class="p-6 text-center text-sm text-slate-500">Nada por aqui.</p>{% endif %}
+  <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+    {% for ch in conversas %}
+    <li><button class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40 {{ 'bg-red-50/60 dark:bg-red-900/20' if ch.prioridade == 'ALTA' and ch.status != 'FECHADA' else '' }}" hx-get="/rh/mensagens/{{ ch.id_conversa_humana }}" hx-target="#painel-msg">
+      <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {{ 'bg-magenta' if not ch.lida_rh else 'bg-slate-300' }}"><span class="sr-only">{{ "não lida" if not ch.lida_rh else "lida" }}</span></span>
+      <span class="min-w-0 flex-1">
+        <span class="flex items-center gap-2"><span class="truncate text-sm {{ 'font-bold' if not ch.lida_rh else 'font-semibold' }}">{{ ch.assunto }}</span>{% if ch.prioridade == "ALTA" %}<span class="etiqueta bg-red-50 text-red-700 ring-red-200">alta</span>{% endif %}</span>
+        <span class="block truncate text-xs text-slate-500">{{ ch.nome_exibicao }} · {{ PERFIL_NOME[ch.perfil] }} · {{ ch.atualizada_em|relativo }}</span>
+        <span class="block truncate text-xs text-slate-400">{{ ch.ultima }}</span></span>
+      {{ etiqueta_status(ch.status if ch.status != "RESPONDIDA" else "RESPONDIDA_H") }}</button></li>
+    {% endfor %}
+  </ul>
+</div>

@@ -86,3 +86,20 @@ para um ThreadPoolExecutor (`a0/fundo.py`), para a pessoa não esperar o A3.
 **D-4.3 TAREFA de teste do painel** usa `thread_id = "teste:<login>"` e nunca é aplicada a casos (só aparece no tráfego).
 
 **D-4.4 Resultado assíncrono atrasado** (depois de EXPIRADA) é aceito e aplicado, com a nota "resposta chegou depois do prazo".
+
+## Fase 5
+
+**D-5.1 Assunto escolhido no menu vale para a próxima mensagem.** Clicar num chip do A2 faz o A0 perguntar "qual é a
+sua dúvida?" e guardar o assunto no estado do grafo; a mensagem sensível continua tendo prioridade.
+
+**D-5.2 Saídas do agente na conversa.** No chat, as saídas `mensagem` para a própria pessoa aparecem como balão do
+agente; as que sugerem e-mail também viram entrega (painel + e-mail). Fora do chat, tudo vira entrega.
+
+**D-5.3 RESULTADO assíncrono depois que a conversa seguiu.** Se a pessoa mandou outra mensagem antes do agente
+responder, o grafo já não está em `aguardar_resultado`; o A0 aplica o resultado do mesmo jeito e publica na conversa.
+
+**D-5.4 Modo manual na resposta 202.** O agente simulado informa `"modo": "manual"` no corpo do 202, para o chat
+mostrar a indicação na hora (sem esperar o próximo sinal de vida).
+
+**D-5.5 Anexos.** JPG, PNG, WEBP e PDF até `tamanho_max_arquivo_mb`; SVG enviado por pessoas é recusado. Anexos são
+servidos com CSP `sandbox`.

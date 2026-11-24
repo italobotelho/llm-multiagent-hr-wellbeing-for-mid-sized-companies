@@ -1,5 +1,13 @@
 # Changelog
 
+## Fase 5 — Conversa e casos (2026-11-24)
+- Roteamento por assuntos (botão/anexo → palavra-chave → LLM → menu); mensagem sensível, falar com o RH, fora do escopo.
+- Grafo LangGraph da conversa com checkpoint no PostgreSQL e `interrupt`/`resume` para respostas assíncronas.
+- Chat (balões, anexo, chips, "aguardando o agente", conferir/corrigir campos, rastro), formulário em 3 passos, Meus atestados.
+- Fila de validação do RH (validar, validar e adicionar à lista, pedir correção, rejeitar) e caixa de mensagens do RH.
+- Entregas no painel e por e-mail (Mailpit) com link "marcar como lida"; Mensagens; Meus dados com confirmação de e-mail por código.
+- `make teste-unit` (67) e `make teste-e2e` (roteiros 1–9).
+
 ## Fase 4 — Núcleo do A0 (2026-11-24)
 - Login (Argon2id, bloqueio após 5 falhas, mesma mensagem para tudo), sessão no servidor, CSRF, aviso de privacidade, troca de senha.
 - Layout base com a identidade SinergIA (barra lateral, menu por perfil, modo escuro, toasts), CSP sem `unsafe-inline` em scripts.

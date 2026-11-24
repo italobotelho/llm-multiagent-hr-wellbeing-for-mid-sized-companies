@@ -129,8 +129,12 @@ def _consulta_trafego(f: dict, limite: int = 100) -> list[dict]:
 @rotas.get("/admin/trafego")
 def tela_trafego(request: Request, u: dict = Depends(LEITURA_TRAFEGO)):
     f = {k: request.query_params.get(k, "") for k in FILTROS_TRAFEGO}
+    abrir = request.query_params.get("abrir")
+    if request.query_params.get("mensagem"):  # link do rastro do chat (id_mensagem da TAREFA)
+        abrir = bd.valor("SELECT id_tarefa_agente FROM orquestracao.tarefa_agente WHERE id_mensagem::text = :m",
+                         m=request.query_params["mensagem"])
     return pagina(request, "paginas/trafego.html", {"filtros": f, "linhas": _consulta_trafego(f), "acoes": sorted(ACOES),
-                                                     "selecionada": request.query_params.get("abrir")})
+                                                     "selecionada": abrir})
 
 
 @rotas.get("/admin/trafego/lista")

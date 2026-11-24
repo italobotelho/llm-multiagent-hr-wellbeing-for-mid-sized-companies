@@ -96,6 +96,7 @@ def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso
         return d
     if resposta.status_code == 202:
         d.status, d.modo, d.erro = "AGUARDANDO", "ASSINCRONO", None
+        d.manual = d.manual or (_json_seguro(resposta) or {}).get("modo") == "manual"
         expira = tempo.agora() + timedelta(minutes=ag["tempo_limite_assincrono_min"] or 120)
         _atualizar(d.id_mensagem, status="AGUARDANDO", modo="ASSINCRONO", expira_em=expira, duracao_ms=None)
         log.info("tarefa %s → %s: aguardando resposta assíncrona", acao, destino)

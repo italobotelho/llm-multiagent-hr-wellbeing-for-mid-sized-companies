@@ -1,0 +1,17 @@
+<div class="cartao space-y-3 p-5">
+  <h2 class="subtitulo">E-mail</h2>
+  <p class="text-sm">Atual: <strong>{{ c.email or "não cadastrado" }}</strong>{% if c.email_confirmado_em %} <span class="etiqueta bg-emerald-50 text-emerald-700 ring-emerald-200">confirmado</span>{% endif %}</p>
+  {% if erro_email %}<p role="alert" class="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{{ erro_email }}</p>{% endif %}
+  {% if pendente %}
+  <form class="flex flex-wrap items-end gap-2" hx-post="/meus-dados/email/confirmar" hx-target="#email">
+    <div><label class="rotulo" for="codigo">Código enviado para {{ pendente.email_novo }}</label>
+      <input id="codigo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="campo w-40 text-center font-mono text-lg tracking-widest" required></div>
+    <button class="btn-primario">Confirmar</button>
+  </form>
+  <p class="text-xs text-slate-500">O código vale 30 minutos. O e-mail novo só passa a valer depois da confirmação.</p>
+  {% endif %}
+  <form class="flex flex-wrap items-end gap-2" hx-post="/meus-dados/email" hx-target="#email">
+    <div class="flex-1"><label class="rotulo" for="email_novo">{{ "Usar outro e-mail" if pendente else "Trocar e-mail" }}</label><input id="email_novo" name="email_novo" type="email" class="campo" required></div>
+    <button class="btn-secundario">Enviar código</button>
+  </form>
+</div>
