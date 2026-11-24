@@ -1,5 +1,12 @@
 # Changelog
 
+## Fase 1 — Banco (2026-11-24)
+- Migrações 0001–0006: schemas, tabelas de todos os donos, triggers de só inserção, visões de `relatorio` com grupo mínimo.
+- Papéis `a0_orquestrador`, `a1_recepcao`, `a2_bem_estar`, `a3_apoio`, `rh_consulta`, `carga_dados`, `manutencao` e `db/permissoes.sql`.
+- `db-init` aplicando papéis, migrações (com hash), permissões e data de referência.
+- `make teste-banco`: matriz de acesso, triggers, GRANT por coluna, grupo mínimo, controle de migrações.
+- `docs/BANCO.md` com diagrama e matriz de acesso.
+
 ## Fase 0 — Preparação (2026-11-24)
 - Repositório, `CLAUDE.md`, estrutura de pastas, `.env.example`, `Makefile`.
 - Compose do núcleo (`db`, `db-init` provisório, `a0`, `mailpit`, `adminer`) na rede `sinergia2-rede`.

@@ -25,3 +25,16 @@ pelo sistema anterior; por decisão do usuário, os contêineres antigos foram p
 
 **D-0.6 Tailwind v4.** Configuração do tema em CSS (`@theme`) em `servicos/a0/static/css/entrada.css`; classes próprias
 reutilizáveis (`btn`) declaradas com `@utility`, as demais em `@layer components`.
+
+## Fase 1
+
+**D-1.1 Permissões fora das migrações.** `db/permissoes.sql` é reaplicado a cada db-init (revoga e concede), em vez
+de GRANTs espalhados em migrações. → Mantém a matriz num lugar só e cobre tabelas novas. Alternativa: GRANT em cada migração.
+
+**D-1.2 Grupo mínimo com GROUPING SETS.** As visões entregam os níveis empresa/área/setor já agregados, para que
+somar grupos protegidos nunca seja necessário. Contagens protegidas saem como NULL + coluna `_exib` com "menos de 5".
+
+**D-1.3 `online` do agente em visão.** Coluna gerada não pode usar `now()`; `configuracao.vw_agente` calcula.
+
+**D-1.4 Scripts SQL pelo cursor do psycopg.** O migrador executa cada arquivo pelo cursor cru (sem parâmetros) para
+que `%` dentro do SQL não seja interpretado como marcador.
