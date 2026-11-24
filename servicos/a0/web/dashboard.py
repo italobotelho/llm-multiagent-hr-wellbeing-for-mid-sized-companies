@@ -16,7 +16,7 @@ from sinergia_comum import tempo
 
 from .. import bd
 from ..autenticacao.permissoes import csrf, exigir
-from .visual import pagina
+from .visual import nome_tipo, pagina
 
 rotas = APIRouter(dependencies=[Depends(csrf)])
 LEITORES = exigir("RH", "GESTOR", "TST", "AUDITOR")
@@ -129,7 +129,7 @@ def dados_aba(aba: str, r: dict, meses: int) -> dict:
                                 unidade="atestados", descricao="Grupos com menos de 5 aparecem como \"menos de 5\"."))
         tipos = bd.linhas(f"""SELECT tipo, sum(total) AS total, bool_or(total IS NULL) AS protegido FROM relatorio.vw_atestados_status
                               WHERE {w} AND competencia >= :desde GROUP BY 1 ORDER BY 2 DESC NULLS LAST""", **p)
-        graficos.append(grafico("at_tipo", "Atestados por tipo", [x["tipo"].replace("_", " ").lower() for x in tipos],
+        graficos.append(grafico("at_tipo", "Atestados por tipo", [nome_tipo(x["tipo"]) for x in tipos],
                                 [{"nome": "Atestados", "valores": [None if x["protegido"] else int(x["total"]) for x in tipos]}], horizontal=True,
                                 unidade="atestados"))
         fila = bd.linhas(f"SELECT tipo_divergencia, casos FROM relatorio.vw_fila_validacao_rh WHERE {w}", **p)

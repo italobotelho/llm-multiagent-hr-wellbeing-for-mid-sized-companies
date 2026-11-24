@@ -6,7 +6,7 @@
       <p class="text-sm text-slate-500">{{ k.cargo }} · {{ k.setor }} · pelo {{ "chat" if k.origem == "CHAT" else "formulário" }}{% if k.id_atestado %} · atestado nº {{ k.id_atestado }}{% endif %}</p></div>
     {{ etiqueta_estado(k.estado) }}
   </div>
-  {% if a.inicio %}<p class="text-sm">{{ (a.tipo or "")|replace("_", " ")|lower }} · {{ a.inicio|data_br }} a {{ a.fim|data_br }} ({{ a.dias }} dia(s)){% if a.prazos and a.prazos.entrega_original %} · original até {{ a.prazos.entrega_original|data_br }}{% endif %}{% if a.baixa_fisica %} · <span class="text-emerald-600">original recebido</span>{% endif %}</p>{% endif %}
+  {% if a.inicio %}<p class="text-sm">{{ a.tipo|nome_tipo }} · {{ a.inicio|data_br }} a {{ a.fim|data_br }} ({{ a.dias }} dia(s)){% if a.prazos and a.prazos.entrega_original %} · original até {{ a.prazos.entrega_original|data_br }}{% endif %}{% if a.baixa_fisica %} · <span class="text-emerald-600">original recebido</span>{% endif %}</p>{% endif %}
   {% if k.motivo_decisao_rh %}<p class="text-sm">Decisão do RH: {{ k.motivo_decisao_rh }}</p>{% endif %}
   <div class="flex flex-wrap gap-2">
     {% if k.estado == "EM_VALIDACAO_RH" %}<a href="/rh/fila?abrir={{ k.id_caso }}" class="btn-primario text-xs">Abrir na fila de validação</a>{% endif %}

@@ -1,7 +1,7 @@
 # SinergIA 2 — convenções para o Claude Code
 
 Sistema multiagente fictício de atestados e bem-estar (Metalúrgica Horizonte S.A.).
-A especificação completa (v4.0) foi entregue pelo usuário no prompt; guarde-a em `docs/ESPECIFICACAO.md` se ela for colada de novo. Decisões tomadas durante a construção: `docs/DECISOES.md`.
+A especificação completa (v4.0) foi entregue pelo usuário no prompt (não está no repositório); o que foi decidido está em `docs/DECISOES.md` e a documentação em `docs/`. Decisões tomadas durante a construção: `docs/DECISOES.md`.
 
 ## Idioma
 Português do Brasil em código de domínio (tabelas, colunas, funções de negócio), comentários, mensagens e docs.

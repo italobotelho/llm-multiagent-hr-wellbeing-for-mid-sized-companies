@@ -1,5 +1,12 @@
 # Changelog
 
+## Fase 9 — Acabamento (2026-11-24)
+- Revisão visual das telas no celular (390 px) e no desktop (1440 px) com capturas do Chrome sem janela; correções
+  (item ativo do menu, nomes dos tipos de atestado, total de alertas, rótulo do modo).
+- `docs/COMO_RODAR.md`, `docs/ROTEIRO_DE_TESTE.md` (14 roteiros), `docs/ARQUITETURA.md` (inclui agente em outro computador), `docs/FRONTEND.md`, README.
+- Restaurar demonstração pela tela do admin conferido (backup + recriação, agentes continuam aprovados).
+- Do zero (`make reset && make up && make agentes`): `make teste` verde — 263 testes.
+
 ## Fase 8 — LLM (2026-11-24)
 - Cliente único `a0/llm.py` (langchain-groq, saída estruturada `json_schema` validada por Pydantic, até 2 repetições em 429/5xx pelo SDK,
   modo falso sem chave), usado na classificação de assuntos, no chat do RH e na decisão das exceções (com regra de reserva).

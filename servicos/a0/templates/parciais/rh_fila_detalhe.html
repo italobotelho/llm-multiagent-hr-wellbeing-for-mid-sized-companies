@@ -22,7 +22,7 @@
       </ul>
       <h3 class="mb-2 mt-4 text-sm font-semibold">Dados do atestado</h3>
       <dl class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-900">
-        <dt class="text-slate-500">Tipo</dt><dd>{{ (a.tipo or "—")|replace("_", " ")|lower }}</dd>
+        <dt class="text-slate-500">Tipo</dt><dd>{{ a.tipo|nome_tipo }}</dd>
         <dt class="text-slate-500">Período</dt><dd>{{ a.inicio|data_br }} a {{ a.fim|data_br }} ({{ a.dias }} d)</dd>
         <dt class="text-slate-500">Emissão</dt><dd>{{ a.data_emissao|data_br }}</dd>
         <dt class="text-slate-500">Nome no documento</dt><dd>{{ a.nome_no_documento or "—" }}</dd>

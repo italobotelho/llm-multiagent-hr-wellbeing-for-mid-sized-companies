@@ -3,7 +3,6 @@ A Groq é simulada (sem rede): troca-se a classe ChatGroq e o transporte HTTP.""
 
 import httpx
 import pytest
-
 from a0 import llm
 
 CONFIG = {"url_base": "https://api.groq.com/openai/v1", "chave": "gsk_teste", "ativo": True, "modelo_rapido": "openai/gpt-oss-20b",

@@ -94,7 +94,21 @@ def mascara_cpf(cpf: str | None) -> str:
     return f"***.{cpf[3:6]}.{cpf[6:9]}-**" if cpf and len(cpf) == 11 else "—"
 
 
-templates.env.filters.update(data_br=data_br, data_hora_br=data_hora_br, hora=hora, relativo=relativo,
+NOMES_TIPO = {"ATESTADO_MEDICO": "atestado médico", "ATESTADO_ODONTOLOGICO": "atestado odontológico",
+              "DECLARACAO_COMPARECIMENTO": "declaração de comparecimento", "ACOMPANHAMENTO_FAMILIAR": "acompanhamento familiar"}
+
+
+def nome_tipo(v) -> str:
+    return NOMES_TIPO.get(v or "", (v or "—").replace("_", " ").lower())
+
+
+def menu_ativo(menu: list, caminho: str) -> str | None:
+    """O item mais específico do menu que corresponde ao caminho (para não destacar 'Início' junto)."""
+    candidatos = [h for _, h, _ in menu if caminho == h or (h != "/" and caminho.startswith(h + "/"))]
+    return max(candidatos, key=len) if candidatos else None
+
+
+templates.env.filters.update(nome_tipo=nome_tipo, data_br=data_br, data_hora_br=data_hora_br, hora=hora, relativo=relativo,
                              json_colorido=json_colorido, mascara_cpf=mascara_cpf)
 templates.env.globals.update(PERFIL_NOME=PERFIL_NOME)
 
@@ -122,6 +136,7 @@ def pagina(request: Request, nome: str, contexto: dict | None = None, status_cod
     u = getattr(request.state, "usuario", None)
     ctx = {"usuario": u, "csrf": u["csrf"] if u else request.cookies.get("sinergia_csrf", ""),
            "menu": MENU.get(u["perfil"], []) if u else [], "caminho": request.url.path,
+           "menu_ativo": menu_ativo(MENU.get(u["perfil"], []) if u else [], request.url.path),
            "contadores": contadores(u) if u and not u.get("trocar_senha") else {}}
     aviso = request.cookies.get("sinergia_aviso")
     if aviso:

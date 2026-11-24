@@ -22,7 +22,7 @@
       <a href="/" class="mb-6 block px-2" aria-label="SinergIA — início">{{ logotipo("md") }}</a>
       <nav class="flex-1 space-y-1 overflow-y-auto" aria-label="Menu principal">
         {% for rotulo, href, ic in menu %}
-        {% set ativo = caminho == href or (href != "/" and caminho.startswith(href + "/")) or (href != "/" and caminho == href) %}
+        {% set ativo = href == menu_ativo %}
         <a href="{{ href }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition {{ 'bg-violet-50 text-primaria dark:bg-violet-900/30 dark:text-violet-200' if ativo else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700' }}" {% if ativo %}aria-current="page"{% endif %}>
           {{ icone(ic) }}<span class="flex-1">{{ rotulo }}</span>
           {% if contadores.get(href) %}<span class="rounded-full bg-magenta px-2 py-0.5 text-xs font-bold text-white">{{ contadores[href] }}</span>{% endif %}

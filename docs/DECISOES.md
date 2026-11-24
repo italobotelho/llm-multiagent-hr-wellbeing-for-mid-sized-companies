@@ -126,3 +126,18 @@ chave, o roteiro 5 deve mostrar `llm` no rastro; a lógica está coberta por tes
 
 **D-8.3 Registro das chamadas em memória** (últimas 50, nas telas Integrações e Saúde) e no log do contêiner. As
 decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.
+
+## Fase 9
+
+**D-9.1 Teste de tela (Playwright) não incluído no `make teste`.** É opcional na especificação; a revisão visual foi feita
+com capturas do Chrome sem janela durante a construção. `make teste-tela` só explica isso. Ponto de extensão: um
+`testes/tela/` com Playwright (`channel="chrome"`) cobrindo login, chat e fila do RH.
+
+## Pontos de extensão (fora desta construção)
+
+- **Agentes reais**: implementar o mesmo contrato `sinergia/1` (`POST /tarefas`, `/saude`, `/cartao`), cadastrar com
+  código e aprovar; o A0 não muda. Os papéis `a1_recepcao`, `a2_bem_estar`, `a3_apoio` já existem e estão testados.
+- **Leitura de documentos (OCR/visão), RAG, redes neurais**: dentro dos agentes reais.
+- **Judge**: tabela `orquestracao.avaliacao_judge` pronta.
+- **Canais reais (WhatsApp, Teams)**: novo canal em `entrega/servico.py` (hoje PAINEL e EMAIL).
+- **A2A, multiempresa, autenticação externa, HTTPS obrigatório**: não implementados.

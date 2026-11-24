@@ -1,0 +1,113 @@
+# Como rodar o SinergIA 2
+
+Passo a passo para quem nunca usou Docker. Copie e cole os comandos no terminal.
+
+> ⚠️ Só desenvolvimento: todas as senhas são `1234` e todos os dados são fictícios.
+
+## 1. Pré-requisitos
+
+- Ubuntu (ou outro Linux) com **Docker Engine** e o plugin **compose** (`docker compose version` precisa responder).
+- `make` e `git` (`sudo apt install make git`).
+- 4 GB de RAM livres e as portas 5432, 8000, 8025, 1025, 8080, 8101, 8102 e 8103 livres.
+- Para rodar os testes no computador: [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`).
+
+## 2. Preparar o `.env`
+
+```bash
+cd /home/leaonid/Projetos/sinergia2
+cp .env.example .env
+cp agentes_sim/.env.example agentes_sim/.env
+# opcional: colar GROQ_API_KEY=gsk_... no .env (sem chave, o LLM fica em modo falso: regras e menu)
+```
+
+## 3. Subir o núcleo (banco, carga dos dados, A0, Mailpit, Adminer)
+
+```bash
+make up            # = docker compose up -d --build
+make logs-init     # = docker compose logs -f db-init   (espere "carga concluída"; Ctrl+C para sair)
+make status        # = docker compose ps                 (tudo "healthy"; o db-init aparece como "exited (0)")
+```
+
+A primeira vez demora alguns minutos (baixa as imagens e compila o CSS).
+
+## 4. Subir os agentes simulados
+
+```bash
+make agentes       # = docker compose -f agentes_sim/docker-compose.yml up -d --build
+```
+
+Eles se cadastram sozinhos no A0 com o código `dev-registro-1234`.
+
+## 5. Aprovar os agentes
+
+1. Abra <http://localhost:8000> e entre com **admin / 1234**.
+2. Menu **Agentes**: clique em **Aprovar** no A1, no A2 e no A3.
+3. Clique em **Testar conexão** em cada um (deve aparecer "Conexão ok").
+
+## 6. Abrir os consoles dos agentes
+
+- A1: <http://localhost:8101> · A2: <http://localhost:8102> · A3: <http://localhost:8103>
+
+Cada console mostra as tarefas que chegam do A0, tem a chave **Automático / Manual** e permite responder à mão.
+
+## 7. Primeiro teste
+
+Siga o **roteiro 1** de [ROTEIRO_DE_TESTE.md](ROTEIRO_DE_TESTE.md): o funcionário `10002` registra uma ausência pelo
+formulário. Acompanhe em **Tráfego entre agentes** (admin) e no Mailpit (<http://localhost:8025>).
+
+## 8. Parar, reiniciar, começar do zero
+
+```bash
+make down            # para tudo (núcleo e agentes), mantém os dados
+make up && make agentes   # sobe de novo
+make reset           # para tudo e APAGA os volumes (banco, anexos, histórico dos agentes)
+make restaurar-demo  # faz backup e recria os dados fictícios (mantém agentes aprovados e configurações)
+```
+
+Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
+
+## 9. Problemas comuns
+
+| Sintoma | O que fazer |
+|---|---|
+| `port is already allocated` | Outra coisa usa a porta. Veja com `sudo ss -ltnp \| grep 8000` e pare o programa (ou o SinergIA antigo: `docker stop $(docker ps -q --filter label=com.docker.compose.project=sinergia)`). |
+| `db-init` falhou | `make logs-init` mostra o erro. Depois de corrigir: `make reset && make up`. |
+| Agente "sem contato com o A0" | A rede `sinergia2-rede` só existe com o núcleo no ar: rode `make up` antes de `make agentes`. |
+| Agente "aguardando aprovação" | Aprove no painel **Agentes** (admin). |
+| "assistente indisponível" / menu em vez do LLM | Falta `GROQ_API_KEY` (modo falso) ou a chave/cota acabou. Configure em **Integrações** e clique **Testar conexão**. |
+| E-mail não chega | Os e-mails ficam no Mailpit: <http://localhost:8025>. O funcionário precisa ter "painel e e-mail" em Meus dados. |
+| Tarefa parada em "aguardando o A1…" | O agente está em **modo manual**: responda no console dele. |
+
+## 10. Alvos do Makefile
+
+| Alvo | Comando equivalente | Para quê |
+|---|---|---|
+| `make up` | `docker compose up -d --build` | Sobe o núcleo |
+| `make agentes` | `docker compose -f agentes_sim/docker-compose.yml up -d --build` | Sobe os 3 agentes simulados |
+| `make tudo` | `make up agentes` | Os dois |
+| `make down` | `docker compose -f agentes_sim/docker-compose.yml down; docker compose down` | Para tudo |
+| `make reset` | idem com `-v` | Para e apaga os volumes |
+| `make status` | `docker compose ps` (núcleo e agentes) | Situação dos contêineres |
+| `make logs` / `logs-init` / `logs-a0` | `docker compose logs -f [serviço]` | Logs |
+| `make restaurar-demo` | `docker compose run --rm db-init python -m db_init.restaurar` | Backup + dados fictícios novos |
+| `make contratos` | `uv run python -m sinergia_contratos.exportar` | JSON Schema em `docs/contratos/` |
+| `make css` | `tailwindcss -i … -o …` | Compila o CSS fora do contêiner |
+| `make lint` | `uv run ruff check .` | Estilo do código |
+| `make teste` | lint + todos abaixo | Tudo (núcleo e agentes no ar) |
+| `make teste-unit` | `uv run pytest testes/unitarios` | Regras, roteamento, contrato, LLM simulado |
+| `make teste-banco` | `uv run pytest testes/banco` | Papéis, triggers, grupo mínimo |
+| `make teste-dados` | `uv run pytest testes/dados` | Contagens e padrões plantados |
+| `make teste-agentes` | `uv run pytest testes/agentes` | Agente simulado |
+| `make teste-integracao` | `uv run pytest testes/integracao` | A0 + agentes, permissões, painéis, chat do RH |
+| `make teste-e2e` | `uv run pytest testes/e2e` | Roteiros 1–9 |
+| `make teste-tela` | — | Opcional; não incluído (ver DECISOES) |
+
+## Endereços
+
+| O quê | Endereço | Acesso |
+|---|---|---|
+| SinergIA | <http://localhost:8000> | admin, rh, gestor, tst, auditor ou matrícula (ex.: 10002) — senha `1234` |
+| Consoles dos agentes | <http://localhost:8101>, <http://localhost:8102>, <http://localhost:8103> | sem login |
+| Mailpit | <http://localhost:8025> | — |
+| Adminer | <http://localhost:8080> | servidor `db`, usuário `admin`, senha `1234`, banco `sinergia` |
+| API do A0 | <http://localhost:8000/docs> | — |
