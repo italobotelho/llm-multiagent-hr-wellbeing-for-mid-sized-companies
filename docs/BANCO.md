@@ -102,6 +102,45 @@ com `ALTER DATABASE`) ou a data atual em America/Sao_Paulo.
 - `configuracao.agente`: `cadastrado_em`; `online` é calculado na visão `configuracao.vw_agente` (sinal nos últimos 150 s).
 - `configuracao.codigo_registro`: `reutilizavel`, `usado_por`; `configuracao.job`: `descricao`, `tipo`, `chama_agente`.
 
-## Dados fictícios e padrões plantados
+## Dados fictícios
 
-Ver a seção "Padrões plantados" abaixo (preenchida na Fase 2).
+Gerador em `servicos/dados_ficticios/` (executado pelo db-init com o papel `carga_dados`). Semente `SEED=42`; datas
+relativas ao "hoje" do sistema. Idempotente: se `cadastro.empresa` já tem linha, nada é gerado de novo (só a
+configuração inicial que faltar é gravada, sem sobrescrever o painel). `make restaurar-demo` faz backup
+(`pg_dump` com `manutencao` no volume `backups`) e recria tudo, preservando o schema `configuracao`.
+
+Volumes gerados (aprox.): 400 colaboradores (380 ativos), 418 usuários, ~2 500 atestados em 18 meses
+(absenteísmo médio ~3,4%, pico em maio–julho), ~41 000 marcações de ponto (6 meses), ~6 500 entregas de EPI,
+30 casos do A0, ~100 tarefas no tráfego, ~190 entregas, 10 conversas na caixa do RH, 60 alertas.
+
+Todos os usuários começam com a senha `1234` — o seed calcula **um** hash Argon2id e usa em todos (só desenvolvimento).
+
+### Ids fixos
+
+| O quê | Ids de colaborador (matrícula = 10000 + id) |
+|---|---|
+| Funcionário dos roteiros (sem casos, Montagem e Pintura, avisos por e-mail, aviso de privacidade pendente) | 2 (`10002`) |
+| Reservados (sem eventos aleatórios nos últimos 60 dias) | 1–140 |
+| Casos do histórico do A0 | 21, 22, 101–128 (ver `CASOS_A0` em `gerador.py`) |
+| Fila do RH (`EM_VALIDACAO_RH`) | 101 profissional fora da lista · 102 clínica desconhecida · 103 nome diferente · 104 valor confirmado difere · 105 baixa confiança corrigida |
+| Escalados | 21 e 22 (divergência de ponto), 106 (sem conferência em 72 h) |
+| Caixa do RH | 131 (mensagem sensível, prioridade alta), 132–137, `gestor`, `tst`, `auditor` |
+
+### Padrões plantados (seção 7.3)
+
+| Regra | O que foi plantado | Ids |
+|---|---|---|
+| A3.1 | Ponto marcado durante o afastamento (3 dias de atestado com ponto) | colaboradores 21, 22, 23 · atestados 1, 2, 3 |
+| A3.2 | 4 atestados do setor Soldagem nos últimos 7 dias | colaboradores 31–34 · atestados 4–7 |
+| A3.3 | 6 períodos concessivos vencendo em 10–50 dias sem férias | colaboradores 41–46 |
+| A3.3 | Setor Expedição com > 30% de férias no mês seguinte (9 de 23) | setor 11 |
+| A3.4 | EPI obrigatório nunca entregue (5) e troca vencida (5) | colaboradores 51–55 e 56–60 |
+| A3.4 | CA vencendo em 5, 12 e 25 dias | EPIs 3, 7, 12 |
+| A3.4 | 3 solicitações de EPI abertas há 26, 50 e 75 h | colaboradores 61–63 · solicitações 26–28 |
+| A3.5 | 5 originais vencidos sem baixa física | colaboradores 71–75 · atestados 8–12 |
+| A3.6 | Afastamento passando do 16º dia (25 dias desde hoje − 17) | colaborador 81 · atestado 13 |
+| A3.6 | 30 dias de afastamento, já terminado, sem exame de retorno | colaborador 82 · atestado 14 |
+| A3.7 | 2 alertas abertos há mais de 48 h sem nenhuma resposta | alertas 26 e 27 (das solicitações de 50 e 75 h) |
+
+Também há alertas **abertos** de todas as regras (A3.1 a A3.7) e 25 alertas antigos já resolvidos. Os testes
+(`make teste-dados`) conferem cada padrão por SQL.

@@ -50,12 +50,9 @@ def main() -> int:
         novas = migrar.aplicar(con)
         definir_data_referencia(con)
     log.info("migrações novas: %s", novas or "nenhuma")
-    try:
-        from dados_ficticios import semear
-    except ImportError:  # gerador ainda não existe (Fase 1)
-        semear = None
-    if semear is not None:
-        semear.executar()
+    from dados_ficticios import semear
+
+    semear.executar()
     log.info("carga concluída")
     return 0
 

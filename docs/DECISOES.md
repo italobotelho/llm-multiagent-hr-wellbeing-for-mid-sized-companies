@@ -38,3 +38,24 @@ somar grupos protegidos nunca seja necessário. Contagens protegidas saem como N
 
 **D-1.4 Scripts SQL pelo cursor do psycopg.** O migrador executa cada arquivo pelo cursor cru (sem parâmetros) para
 que `%` dentro do SQL não seja interpretado como marcador.
+
+## Fase 2
+
+**D-2.1 Gerador em memória + COPY.** O gerador monta todas as linhas com ids explícitos e grava com COPY numa
+transação só; depois acerta as sequências. Assim os ids dos padrões plantados são estáveis (atestados 1–14 etc.).
+
+**D-2.2 Um hash de senha para todos.** Os 418 usuários de demonstração recebem o mesmo hash Argon2id de `1234`
+(calcular 418 hashes levaria ~20 s). Só desenvolvimento.
+
+**D-2.3 Restauração preserva `configuracao`.** "Restaurar dados de demonstração" limpa cadastro, afastamento,
+bem_estar, apoio, orquestracao e langgraph, mas mantém assuntos, agentes aprovados, integrações e jobs: os agentes
+continuam aprovados e o que o admin configurou não se perde. As sessões caem (todos entram de novo).
+
+**D-2.4 Anexos do histórico em SVG.** Os casos do histórico vindos do chat têm um "atestado" fictício em SVG
+(marcado como DOCUMENTO FICTÍCIO), gravado no volume `arquivos` em `seed/`. Sem biblioteca de imagem.
+
+**D-2.5 Subtipo "relato de avaria" como assunto próprio.** "EPI — relato de avaria" é um assunto editável com intenção
+`F5:avaria` (o A0 envia `intencao=F5` e `subtipo=avaria` ao A2), em ordem antes do assunto EPI.
+
+**D-2.6 Indicadores por setor calculados no gerador** (mesma regra da visão de absenteísmo), porque `carga_dados`
+não lê o schema `relatorio`.
