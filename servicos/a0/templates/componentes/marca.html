@@ -1,0 +1,8 @@
+{# Logotipo SinergIA: símbolo + nome com o "IA" no gradiente da marca. #}
+{% macro logotipo(tamanho="md") -%}
+{%- set t = {"sm": ("h-7 w-7", "text-lg"), "md": ("h-9 w-9", "text-2xl"), "lg": ("h-16 w-16", "text-5xl")}[tamanho] -%}
+<span class="inline-flex items-center gap-2">
+  <img src="/static/img/simbolo.svg" alt="" class="{{ t[0] }}">
+  <span class="font-marca {{ t[1] }} font-extrabold tracking-tight text-slate-900 dark:text-white">Sinerg<span class="texto-gradiente">IA</span></span>
+</span>
+{%- endmacro %}

@@ -1,0 +1,24 @@
+{% from "componentes/marca.html" import logotipo %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SinergIA</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="min-h-screen bg-fundo font-sans text-texto">
+  <main class="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-6 p-6 text-center">
+    {{ logotipo("lg") }}
+    <div class="gradiente-marca h-1.5 w-40 rounded-full"></div>
+    <p class="text-lg text-slate-600">Olá! O SinergIA 2 está no ar.</p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <span class="etiqueta bg-violet-50 text-primaria ring-violet-200">A0</span>
+      <span class="etiqueta bg-blue-50 text-agente-a1 ring-blue-200">A1</span>
+      <span class="etiqueta bg-emerald-50 text-agente-a2 ring-emerald-200">A2</span>
+      <span class="etiqueta bg-orange-50 text-agente-a3 ring-orange-200">A3</span>
+    </div>
+  </main>
+  <footer class="pb-4 text-center text-xs text-slate-500">SinergIA · Metalúrgica Horizonte</footer>
+</body>
+</html>

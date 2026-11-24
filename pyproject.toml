@@ -1,0 +1,72 @@
+[project]
+name = "sinergia2"
+version = "0.1.0"
+description = "SinergIA 2 — sistema multiagente de gestão de atestados e bem-estar (dados fictícios)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "pydantic",
+  "httpx",
+]
+
+[project.optional-dependencies]
+# Imagem sinergia2-app: A0, db-init e gerador de dados fictícios.
+app = [
+  "fastapi",
+  "uvicorn[standard]",
+  "jinja2",
+  "python-multipart",
+  "sqlalchemy",
+  "psycopg[binary]",
+  "psycopg-pool",
+  "langgraph",
+  "langgraph-checkpoint-postgres",
+  "langchain-groq",
+  "apscheduler",
+  "argon2-cffi",
+  "cryptography",
+  "faker",
+  "numpy",
+]
+# Imagem sinergia2-agente-sim: só o necessário para os agentes simulados.
+agente = [
+  "fastapi",
+  "uvicorn[standard]",
+  "jinja2",
+  "python-multipart",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+  "pacotes/sinergia_comum",
+  "pacotes/sinergia_contratos",
+  "servicos/a0",
+  "servicos/db_init",
+  "servicos/dados_ficticios",
+  "agentes_sim/agente_sim",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["testes"]
+markers = [
+  "banco: precisa do PostgreSQL no ar",
+  "integracao: precisa do núcleo e dos agentes no ar",
+]

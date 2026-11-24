@@ -1,0 +1,67 @@
+/* Fonte do Tailwind CSS v4 (compilada no build da imagem com o CLI standalone).
+   Tema da marca SinergIA (seção 11.1). */
+@import "tailwindcss";
+@source "../../templates";
+@source "../../../../agentes_sim/agente_sim/templates";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../fontes/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("../fontes/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../fontes/inter-600.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../fontes/inter-700.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("../fontes/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("../fontes/poppins-600.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("../fontes/poppins-700.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 800; font-display: swap; src: url("../fontes/poppins-800.woff2") format("woff2"); }
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-marca: "Poppins", "Inter", ui-sans-serif, sans-serif;
+  --color-primaria: #7C3AED;
+  --color-primaria-escura: #6D28D9;
+  --color-magenta: #DB2777;
+  --color-laranja: #F97316;
+  --color-destaque: #06B6D4;
+  --color-sucesso: #10B981;
+  --color-atencao: #F59E0B;
+  --color-erro: #EF4444;
+  --color-info: #3B82F6;
+  --color-fundo: #F8FAFC;
+  --color-texto: #0F172A;
+  --color-agente-a0: #7C3AED;
+  --color-agente-a1: #3B82F6;
+  --color-agente-a2: #10B981;
+  --color-agente-a3: #F97316;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+@layer components {
+  .gradiente-marca { background-image: linear-gradient(120deg, #7C3AED, #DB2777 55%, #F97316); }
+  .texto-gradiente {
+    background-image: linear-gradient(120deg, #7C3AED, #DB2777 55%, #F97316);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .cartao { @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-800 dark:ring-slate-700; }
+  .btn-primario { @apply btn bg-primaria text-white shadow-sm hover:bg-primaria-escura; }
+  .btn-secundario { @apply btn bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-600; }
+  .btn-perigo { @apply btn bg-erro text-white hover:bg-red-600; }
+  .btn-sucesso { @apply btn bg-sucesso text-white hover:bg-emerald-600; }
+  .campo { @apply block w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-primaria dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-600; }
+  .rotulo { @apply mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300; }
+  .etiqueta { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset; }
+  .titulo { @apply font-marca text-2xl font-bold text-slate-900 dark:text-white; }
+  .subtitulo { @apply font-marca text-lg font-semibold text-slate-800 dark:text-slate-100; }
+  .tabela { @apply min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-700; }
+  .tabela th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
+  .tabela td { @apply px-3 py-2 text-slate-700 dark:text-slate-200; }
+  .link { @apply font-medium text-cyan-700 underline-offset-2 hover:underline dark:text-cyan-400; }
+  .json { @apply overflow-auto rounded-xl bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100; }
+  .json .chave { color: #C4B5FD; } .json .texto { color: #86EFAC; } .json .numero { color: #FDBA74; } .json .bool { color: #67E8F9; } .json .nulo { color: #94A3B8; }
+}
+
+[x-cloak] { display: none !important; }
+.htmx-indicator { opacity: 0; transition: opacity .2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
