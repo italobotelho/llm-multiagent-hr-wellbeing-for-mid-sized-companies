@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Colaboradores{% endblock %}
+{% block conteudo %}
+<h1 class="titulo mb-4">Colaboradores</h1>
+<form method="get" class="mb-4 flex flex-wrap gap-2">
+  <input name="busca" value="{{ busca }}" class="campo max-w-xs" placeholder="Nome ou matrícula" aria-label="Buscar">
+  <select name="setor" class="campo max-w-xs" aria-label="Setor"><option value="">todos os setores</option>{% for s in setores %}<option value="{{ s.id_setor }}" {% if s.id_setor == setor %}selected{% endif %}>{{ s.nome }}</option>{% endfor %}</select>
+  <select name="situacao" class="campo max-w-40" aria-label="Situação">{% for s in ["ATIVO", "DESLIGADO", "todos"] %}<option {% if s == situacao %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <button class="btn-secundario">Buscar</button>
+</form>
+<div class="cartao overflow-x-auto"><table class="tabela"><thead><tr><th>Matrícula</th><th>Nome</th><th>Cargo</th><th>Setor</th><th>Hoje</th></tr></thead>
+<tbody class="divide-y divide-slate-100 dark:divide-slate-700">{% for c in linhas %}
+  <tr><td class="font-mono text-xs">{{ c.matricula }}</td><td><a class="link" href="/rh/colaboradores/{{ c.id_colaborador }}">{{ c.nome }}</a></td><td class="text-xs">{{ c.cargo }}</td><td class="text-xs">{{ c.setor }}</td>
+    <td>{% if c.situacao == "DESLIGADO" %}<span class="etiqueta bg-gray-100 text-gray-600 ring-gray-300">desligado</span>{% elif c.afastado %}<span class="etiqueta bg-violet-50 text-violet-700 ring-violet-200">afastado</span>{% elif c.ferias %}<span class="etiqueta bg-sky-50 text-sky-700 ring-sky-200">férias</span>{% else %}<span class="etiqueta bg-emerald-50 text-emerald-700 ring-emerald-200">trabalhando</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="py-8 text-center text-slate-500">Ninguém encontrado.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

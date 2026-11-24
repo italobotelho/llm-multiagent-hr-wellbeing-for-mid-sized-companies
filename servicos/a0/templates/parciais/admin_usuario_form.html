@@ -1,0 +1,8 @@
+<form class="cartao space-y-3 p-5 ring-2 ring-primaria" hx-post="/admin/usuarios/{{ alvo.id_usuario }}" hx-target="#lista-usuarios">
+  <h2 class="subtitulo">Editar {{ alvo.login }}</h2>
+  <div><label class="rotulo" for="eu-nome">Nome de exibição</label><input id="eu-nome" name="nome_exibicao" value="{{ alvo.nome_exibicao }}" class="campo" required></div>
+  <div><label class="rotulo" for="eu-perfil">Perfil</label><select id="eu-perfil" name="perfil" class="campo">{% for p in perfis %}<option value="{{ p }}" {% if p == alvo.perfil %}selected{% endif %}>{{ PERFIL_NOME[p] }}</option>{% endfor %}</select></div>
+  <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ativo" value="true" {% if alvo.ativo %}checked{% endif %} class="h-4 w-4 accent-primaria"> Ativo</label>
+  <fieldset><legend class="rotulo">Setores (Gestor)</legend><div class="max-h-40 space-y-1 overflow-y-auto text-sm">{% for s in todos_setores %}<label class="flex items-center gap-2"><input type="checkbox" name="setores" value="{{ s.id_setor }}" {% if s.id_setor in alvo.setores %}checked{% endif %} class="accent-primaria"> {{ s.nome }}</label>{% endfor %}</div></fieldset>
+  <button class="btn-primario w-full">Salvar</button>
+</form>

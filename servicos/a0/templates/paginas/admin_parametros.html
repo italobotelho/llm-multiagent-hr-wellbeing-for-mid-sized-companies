@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Parâmetros{% endblock %}
+{% block conteudo %}
+<h1 class="titulo">Parâmetros</h1>
+<p class="mb-4 text-sm text-slate-500">Cada alteração vale na hora e fica no histórico.</p>
+<div class="cartao overflow-x-auto"><table class="tabela"><thead><tr><th>Grupo</th><th>Parâmetro</th><th>Valor</th><th>Atualizado</th></tr></thead>
+<tbody class="divide-y divide-slate-100 dark:divide-slate-700">{% for p in lista %}
+<tr><td class="text-xs text-slate-500">{{ p.grupo }}</td><td><p class="font-mono text-xs font-semibold">{{ p.chave }}</p><p class="text-xs text-slate-500">{{ p.descricao }}</p></td>
+  <td><form class="flex gap-2" hx-post="/admin/parametros/{{ p.chave }}" hx-swap="none">
+    {% if p.tipo == "BOOLEANO" %}<select name="valor" class="campo w-28" aria-label="{{ p.chave }}"><option value="true" {% if p.valor == 'true' %}selected{% endif %}>sim</option><option value="false" {% if p.valor != 'true' %}selected{% endif %}>não</option></select>
+    {% else %}<input name="valor" value="{{ p.valor }}" class="campo w-32" aria-label="{{ p.chave }}" {% if p.tipo == 'INTEIRO' %}inputmode="numeric"{% endif %}>{% endif %}
+    <button class="btn-secundario text-xs">Salvar</button></form></td>
+  <td class="text-xs text-slate-500">{{ p.atualizado_em|data_hora_br }}<br>{{ p.atualizado_por or "" }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

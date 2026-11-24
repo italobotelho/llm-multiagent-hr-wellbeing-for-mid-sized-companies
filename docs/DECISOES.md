@@ -103,3 +103,14 @@ mostrar a indicação na hora (sem esperar o próximo sinal de vida).
 
 **D-5.5 Anexos.** JPG, PNG, WEBP e PDF até `tamanho_max_arquivo_mb`; SVG enviado por pessoas é recusado. Anexos são
 servidos com CSP `sandbox`.
+
+## Fase 6
+
+**D-6.1 Alertas só em leitura no A0.** O A0 não grava em `apoio` (papel sem permissão); a tela de alertas do RH
+mostra os alertas do A3 com filtros e destaca os "sem resposta". Tratar o alerta é trabalho do A3 real.
+
+**D-6.2 Dashboards no nível certo.** O dashboard consulta as visões no nível do filtro (empresa, área ou setor) em vez
+de somar setores; o gestor vê só os setores dele. Paleta dos gráficos validada para daltonismo (claro e escuro):
+violeta da marca, laranja e aqua; toda figura tem "Ver tabela".
+
+**D-6.3 Abrir a ficha do colaborador fica no log de acesso**, como abrir documento de saúde.

@@ -1,0 +1,29 @@
+{% from "componentes/estado.html" import etiqueta_estado, etiqueta_agente, etiqueta_status %}
+{% set a = k.dados_atestado or {} %}
+<article class="cartao space-y-4 p-5">
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    <div><h2 class="subtitulo">Caso {{ k.id_caso }} · {{ k.nome }}</h2>
+      <p class="text-sm text-slate-500">{{ k.cargo }} · {{ k.setor }} · pelo {{ "chat" if k.origem == "CHAT" else "formulário" }}{% if k.id_atestado %} · atestado nº {{ k.id_atestado }}{% endif %}</p></div>
+    {{ etiqueta_estado(k.estado) }}
+  </div>
+  {% if a.inicio %}<p class="text-sm">{{ (a.tipo or "")|replace("_", " ")|lower }} · {{ a.inicio|data_br }} a {{ a.fim|data_br }} ({{ a.dias }} dia(s)){% if a.prazos and a.prazos.entrega_original %} · original até {{ a.prazos.entrega_original|data_br }}{% endif %}{% if a.baixa_fisica %} · <span class="text-emerald-600">original recebido</span>{% endif %}</p>{% endif %}
+  {% if k.motivo_decisao_rh %}<p class="text-sm">Decisão do RH: {{ k.motivo_decisao_rh }}</p>{% endif %}
+  <div class="flex flex-wrap gap-2">
+    {% if k.estado == "EM_VALIDACAO_RH" %}<a href="/rh/fila?abrir={{ k.id_caso }}" class="btn-primario text-xs">Abrir na fila de validação</a>{% endif %}
+    {% if k.id_atestado and not a.baixa_fisica %}<button class="btn-secundario text-xs" hx-post="/rh/casos/{{ k.id_caso }}/baixa" hx-target="#detalhe-caso">Registrar baixa do original</button>{% endif %}
+    {% if k.id_arquivo %}<a href="/rh/casos/{{ k.id_caso }}/anexo" target="_blank" rel="noopener" class="btn-secundario text-xs">Abrir documento</a>{% endif %}
+  </div>
+  {% if k.estado == "ESCALADO" %}
+  <form class="flex flex-wrap gap-2 rounded-xl bg-red-50 p-3 dark:bg-red-900/30" hx-post="/rh/casos/{{ k.id_caso }}/retomar" hx-target="#detalhe-caso">
+    <input name="motivo" class="campo flex-1" placeholder="O que o RH verificou?" aria-label="Motivo"><button class="btn-primario text-xs">Responder e retomar acompanhamento</button></form>
+  {% endif %}
+  {% if k.decisoes %}<div><h3 class="mb-1 text-sm font-semibold">Decisões nas exceções</h3>
+    {% for d in k.decisoes %}<p class="text-xs text-slate-600 dark:text-slate-300">{{ d.criado_em|data_hora_br }} · {{ d.tipo }} → {{ d.resultado }} · {{ "LLM " ~ (d.modelo or "") if d.usou_llm else "regra" }} · {{ d.justificativa }}</p>{% endfor %}</div>{% endif %}
+  <div><h3 class="mb-2 text-sm font-semibold">Linha do tempo</h3>
+    <ol class="relative space-y-2 border-l-2 border-violet-200 pl-4 dark:border-violet-800">{% for t in k.linha %}
+      <li class="relative"><span class="absolute -left-[23px] top-1 h-3 w-3 rounded-full {{ 'bg-primaria' if t.aceita else 'bg-red-500' }} ring-4 ring-white dark:ring-slate-800"></span>
+        <p class="flex flex-wrap items-center gap-2 text-sm">{{ etiqueta_estado(t.para) }}<span class="text-xs text-slate-500">{{ t.ocorrido_em|data_hora_br }} · por</span>{{ etiqueta_agente(t.quem_moveu) }}{% if t.usou_llm %}<span class="etiqueta bg-violet-50 text-violet-700 ring-violet-200">LLM</span>{% endif %}{% if not t.aceita %}<span class="etiqueta bg-red-50 text-red-700 ring-red-200">recusada</span>{% endif %}</p>
+        {% if t.motivo %}<p class="text-xs text-slate-500">{{ t.motivo }}</p>{% endif %}</li>{% endfor %}</ol></div>
+  <div><h3 class="mb-2 text-sm font-semibold">Tarefas dos agentes</h3>
+    <ul class="space-y-1 text-xs">{% for t in k.tarefas %}<li class="flex flex-wrap items-center gap-2">{{ etiqueta_agente(t.destino) }} <a class="link font-mono" href="/admin/trafego?abrir={{ t.id_tarefa_agente }}">{{ t.acao }}</a> {{ etiqueta_status(t.status) }} <span class="text-slate-500">{{ t.enviada_em|data_hora_br }}{% if t.duracao_ms is not none %} · {{ t.duracao_ms }} ms{% endif %}</span></li>{% endfor %}</ul></div>
+</article>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard{% endblock %}
+{% block conteudo %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+  <div><h1 class="titulo">Dashboard</h1><p class="text-sm text-slate-500">{{ recorte_txt }} · grupos com menos de 5 pessoas aparecem como "menos de 5".</p></div>
+</div>
+<nav class="mb-4 flex gap-1 overflow-x-auto rounded-2xl bg-white p-1 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700" aria-label="Abas do dashboard">
+  {% for a, nome in abas %}
+  <a href="/dashboard?aba={{ a }}&meses={{ meses }}{% if area %}&area={{ area }}{% endif %}{% if setor %}&setor={{ setor }}{% endif %}"
+     class="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold {{ 'bg-primaria text-white' if a == aba else 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700' }}" {% if a == aba %}aria-current="page"{% endif %}>{{ nome }}</a>
+  {% endfor %}
+</nav>
+<form method="get" action="/dashboard" class="mb-6 flex flex-wrap items-end gap-3" data-auto-enviar>
+  <input type="hidden" name="aba" value="{{ aba }}">
+  <div><label class="rotulo" for="f-meses">Período</label>
+    <select id="f-meses" name="meses" class="campo">{% for m in [3, 6, 12, 18] %}<option value="{{ m }}" {% if m == meses %}selected{% endif %}>últimos {{ m }} meses</option>{% endfor %}</select></div>
+  {% if areas %}<div><label class="rotulo" for="f-area">Área</label>
+    <select id="f-area" name="area" class="campo"><option value="">todas</option>{% for a in areas %}<option value="{{ a.id_area }}" {% if a.id_area == area %}selected{% endif %}>{{ a.nome }}</option>{% endfor %}</select></div>{% endif %}
+  <div><label class="rotulo" for="f-setor">Setor</label>
+    <select id="f-setor" name="setor" class="campo"><option value="">{{ "todos os meus" if not areas else "todos" }}</option>{% for s in setores if not area or s.id_area == area %}<option value="{{ s.id_setor }}" {% if s.id_setor == setor %}selected{% endif %}>{{ s.nome }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn-secundario">Aplicar</button></noscript>
+</form>
+
+{% if kpis %}
+<section class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+  {% for rotulo, valor in kpis %}
+  <div class="cartao p-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ rotulo }}</p>
+    <p class="mt-1 font-marca text-3xl font-bold {{ 'text-lg text-slate-400' if valor == 'menos de 5' else '' }}">{{ valor }}</p></div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="grid gap-6 xl:grid-cols-2">
+  {% for g in graficos %}
+  <figure class="cartao p-4">
+    <figcaption class="mb-3"><p class="subtitulo text-base">{{ g.titulo }}</p>{% if g.descricao %}<p class="text-xs text-slate-500">{{ g.descricao }}</p>{% endif %}</figcaption>
+    {% if not g.rotulos %}<p class="py-10 text-center text-sm text-slate-500">Sem dados para este recorte.</p>{% else %}
+    <div class="relative" style="height: {{ [g.rotulos|length * 34 + 40, 220]|max if g.horizontal else 280 }}px"><canvas data-grafico="{{ g.id }}" role="img" aria-label="{{ g.titulo }}"></canvas></div>
+    <details class="mt-3 text-sm"><summary class="cursor-pointer text-xs font-semibold text-slate-500">Ver tabela</summary>
+      <div class="mt-2 overflow-x-auto"><table class="tabela"><thead><tr><th></th>{% for s in g.series %}<th>{{ s.nome }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in g.rotulos %}{% set i = loop.index0 %}<tr><td>{{ r }}</td>{% for s in g.series %}<td>{{ "menos de 5" if s.valores[i] is none else s.valores[i] }}{{ g.unidade if g.unidade == "%" and s.valores[i] is not none else "" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </details>{% endif %}
+  </figure>
+  {% endfor %}
+</section>
+<script type="application/json" id="dados-graficos">{{ json_graficos|replace("</", "<\\/")|safe }}</script>
+{% endblock %}
+{% block rodape %}<script src="/static/js/chart.umd.min.js"></script><script src="/static/js/painel.js"></script>{% endblock %}

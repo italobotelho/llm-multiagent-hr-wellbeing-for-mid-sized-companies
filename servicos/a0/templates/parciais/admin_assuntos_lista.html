@@ -1,0 +1,18 @@
+{% if repetidas %}<div class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-200">
+  <strong>Palavra-chave repetida:</strong> {% for p, nomes in repetidas.items() %}"{{ p }}" ({{ nomes|join(", ") }}){{ "; " if not loop.last }}{% endfor %}. Vale a do assunto que vem primeiro na ordem.</div>{% endif %}
+<ul class="space-y-2">{% for a in lista %}
+  <li class="cartao flex items-start gap-3 p-3 {{ '' if a.ativo else 'opacity-50' }}">
+    <div class="flex flex-col gap-1">
+      <form hx-post="/admin/assuntos/{{ a.id_assunto }}/mover" hx-target="#lista-assuntos"><input type="hidden" name="direcao" value="subir"><button class="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Subir {{ a.nome }}" {% if loop.first %}disabled{% endif %}>▲</button></form>
+      <form hx-post="/admin/assuntos/{{ a.id_assunto }}/mover" hx-target="#lista-assuntos"><input type="hidden" name="direcao" value="descer"><button class="rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Descer {{ a.nome }}" {% if loop.last %}disabled{% endif %}>▼</button></form>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p class="flex flex-wrap items-center gap-2"><span class="font-semibold">{{ a.nome }}</span>
+        <span class="etiqueta bg-slate-100 text-slate-600 ring-slate-300">→ {{ a.agente_destino }}{% if a.intencao %} · {{ a.intencao }}{% endif %}</span>
+        {% if a.fixo %}<span class="etiqueta bg-violet-50 text-violet-700 ring-violet-200">fixo</span>{% endif %}
+        {% if a.prioridade == "ALTA" %}<span class="etiqueta bg-red-50 text-red-700 ring-red-200">prioridade alta</span>{% endif %}
+        <span class="text-xs text-slate-400">ordem {{ a.ordem }} · v{{ a.versao }}</span></p>
+      <p class="truncate text-xs text-slate-500">{{ (a.palavras_chave or [])|join(", ") }}</p>
+    </div>
+    <button class="link text-xs" hx-get="/admin/assuntos/{{ a.id_assunto }}" hx-target="#form-assunto">editar</button>
+  </li>{% endfor %}</ul>

@@ -1,0 +1,13 @@
+<div class="grid gap-4 lg:grid-cols-2">{% for j in jobs %}
+<article class="cartao p-4 {{ '' if j.ativo else 'opacity-70' }}">
+  <div class="flex items-start justify-between gap-2"><div><p class="font-mono font-semibold">{{ j.nome }}</p><p class="text-xs text-slate-500">{{ j.descricao }}{% if j.chama_agente %} · chama agente{% endif %}</p></div>
+    <span class="etiqueta {{ 'bg-emerald-50 text-emerald-700 ring-emerald-200' if j.ativo else 'bg-gray-100 text-gray-600 ring-gray-300' }}">{{ "ligado" if j.ativo else "desligado" }}</span></div>
+  <form class="mt-3 flex flex-wrap items-end gap-2" hx-post="/admin/agendamentos/{{ j.nome }}" hx-target="#jobs">
+    <div><label class="rotulo text-xs" for="j-{{ j.nome }}">{{ "Intervalo (min)" if j.tipo == "INTERVALO" else "Cron" }}</label><input id="j-{{ j.nome }}" name="agendamento" value="{{ j.agendamento }}" class="campo w-36 font-mono"></div>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="ativo" value="true" {% if j.ativo %}checked{% endif %} class="h-4 w-4 accent-primaria"> Ligado</label>
+    <button class="btn-secundario text-xs">Salvar</button>
+    <button type="button" class="btn-primario text-xs" hx-post="/admin/agendamentos/{{ j.nome }}/executar" hx-target="#jobs">Executar agora</button>
+  </form>
+  <p class="mt-2 text-xs text-slate-500">Última: {{ j.ultima_execucao|data_hora_br }} · próxima: {{ j.proxima|data_hora_br if j.proxima else "—" }}</p>
+  {% if j.ultimo_resultado %}<p class="mt-1 rounded-lg bg-slate-50 px-2 py-1 font-mono text-xs dark:bg-slate-900">{{ j.ultimo_resultado }}</p>{% endif %}
+</article>{% endfor %}</div>

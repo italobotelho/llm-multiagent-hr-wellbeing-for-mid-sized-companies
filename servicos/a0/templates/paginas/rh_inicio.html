@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}RH{% endblock %}
+{% block conteudo %}
+<h1 class="titulo">Bom trabalho, RH 👋</h1>
+<p class="mb-6 text-sm text-slate-500">Os números de hoje. Clique para abrir.</p>
+<section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  {% for t, v, href, ic, cor in [("Fila de validação", n.fila, "/rh/fila", "prancheta", "from-amber-500 to-orange-600"),
+                                 ("Casos escalados", n.escalados, "/rh/casos?estado=ESCALADO", "alerta", "from-red-500 to-pink-600"),
+                                 ("Alertas abertos", n.alertas, "/rh/alertas", "sino", "from-violet-600 to-fuchsia-600"),
+                                 ("Mensagens não lidas", n.nao_lidas, "/rh/mensagens?filtro=nao_lidas", "caixa", "from-sky-500 to-blue-600")] %}
+  <a href="{{ href }}" class="rounded-2xl bg-gradient-to-br {{ cor }} p-5 text-white shadow-md transition hover:-translate-y-0.5">
+    <span class="flex items-center justify-between">{{ icone(ic, "h-6 w-6 opacity-90") }}<span class="font-marca text-4xl font-extrabold">{{ v }}</span></span>
+    <p class="mt-4 text-sm font-semibold">{{ t }}</p></a>
+  {% endfor %}
+</section>
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+  <section class="cartao p-5"><h2 class="subtitulo mb-3">Hoje na empresa</h2>
+    <dl class="space-y-2 text-sm">
+      <div class="flex justify-between"><dt class="text-slate-500">Ativos</dt><dd class="font-semibold">{{ situacao.ativos_exib }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Afastados hoje</dt><dd class="font-semibold">{{ situacao.afastados_hoje_exib }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">De férias hoje</dt><dd class="font-semibold">{{ situacao.ferias_hoje_exib }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Casos abertos hoje</dt><dd class="font-semibold">{{ n.casos_hoje }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Conversas com prioridade alta</dt><dd class="font-semibold text-red-600">{{ n.prioridade }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-500">Tarefas aguardando agente</dt><dd class="font-semibold">{{ n.aguardando }}</dd></div>
+    </dl></section>
+  <section class="cartao p-5"><h2 class="subtitulo mb-3">Casos escalados</h2>
+    {% if not escalados %}<p class="text-sm text-slate-500">Nenhum caso escalado.</p>{% endif %}
+    <ul class="space-y-2">{% for k in escalados %}<li><a class="flex justify-between gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm hover:bg-red-100 dark:bg-red-900/30" href="/rh/casos?abrir={{ k.id_caso }}"><span>Caso {{ k.id_caso }} · {{ k.nome.split()[0] }}</span><span class="text-xs text-slate-500">{{ k.atualizado_em|relativo }}</span></a></li>{% endfor %}</ul></section>
+  <section class="cartao p-5"><h2 class="subtitulo mb-3">Avisos para o RH</h2>
+    {% if not avisos %}<p class="text-sm text-slate-500">Sem avisos.</p>{% endif %}
+    <ul class="space-y-2">{% for a in avisos %}<li class="text-sm"><p class="font-semibold">{{ a.titulo }}</p><p class="line-clamp-2 text-xs text-slate-500">{{ a.texto }}</p></li>{% endfor %}</ul></section>
+</div>
+{% endblock %}

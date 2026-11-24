@@ -1,0 +1,9 @@
+<div class="cartao overflow-x-auto"><table class="tabela"><thead><tr><th>Login</th><th>Nome</th><th>Perfil</th><th>Situação</th><th></th></tr></thead>
+<tbody class="divide-y divide-slate-100 dark:divide-slate-700">{% for x in usuarios %}
+<tr class="{{ '' if x.ativo else 'opacity-50' }}"><td class="font-mono text-xs">{{ x.login }}</td><td>{{ x.nome_exibicao }}{% if x.setores %}<span class="block text-xs text-slate-500">{{ x.setores }}</span>{% endif %}</td>
+  <td class="text-xs">{{ PERFIL_NOME[x.perfil] }}</td>
+  <td class="text-xs">{% if not x.ativo %}inativo{% elif x.bloqueado %}<span class="etiqueta bg-red-50 text-red-700 ring-red-200">bloqueado</span>{% elif x.trocar_senha %}trocar senha{% else %}ativo{% endif %}</td>
+  <td class="whitespace-nowrap text-right text-xs"><button class="link" hx-get="/admin/usuarios/{{ x.id_usuario }}" hx-target="#form-usuario">editar</button>
+    {% if x.bloqueado %} · <button class="link" hx-post="/admin/usuarios/{{ x.id_usuario }}/desbloquear" hx-target="#lista-usuarios">desbloquear</button>{% endif %}
+    · <button class="link" hx-post="/admin/usuarios/{{ x.id_usuario }}/redefinir-senha" hx-target="#lista-usuarios" hx-confirm="Redefinir a senha de {{ x.login }} para a padrão?">redefinir senha</button></td></tr>
+{% endfor %}</tbody></table></div>

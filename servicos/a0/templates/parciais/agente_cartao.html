@@ -18,7 +18,7 @@
           <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ "online" if a.online else "offline" }}</span>
         {% endif %}
         <span class="text-xs text-slate-500">sinal {{ a.ultimo_sinal|relativo }}</span>
-        {% if a.cartao and a.cartao.modo %}<span class="text-xs font-semibold {{ 'text-amber-600' if a.cartao.modo == 'manual' else 'text-slate-500' }}">modo {{ a.cartao.modo }}</span>{% endif %}
+        {% if a.cartao and a.cartao.modo %}<span class="text-xs font-semibold {{ 'text-amber-600' if a.cartao.modo == 'manual' else 'text-slate-500' }}">modo {{ 'manual' if a.cartao.modo == 'manual' else 'automático' }}</span>{% endif %}
       </div>
     </div>
     {% if not a.host %}

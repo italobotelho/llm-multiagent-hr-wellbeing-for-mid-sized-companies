@@ -1,0 +1,5 @@
+<div class="rounded-xl bg-violet-50 p-4 ring-1 ring-violet-200 dark:bg-violet-900/30 dark:ring-violet-700">
+  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-primaria">Pré-visualização</p>
+  {% if previa.erro %}<p class="text-sm text-red-600">{{ previa.erro }}</p>{% endif %}
+  <p class="font-semibold">{{ previa.titulo }}</p><p class="whitespace-pre-line text-sm">{{ previa.texto }}</p>
+</div>

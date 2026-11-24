@@ -84,6 +84,7 @@ em vez de somar grupos protegidos.
 | `vw_atestados_status` | por mês, tipo, situação de validação, origem |
 | `vw_casos_estado` | casos por estado |
 | `vw_alertas_abertos` | por regra A3.x, prioridade e destino |
+| `vw_alertas_resumo` | total de alertas abertos (migração 0007) |
 | `vw_ferias_proximas` | mês atual e os dois seguintes |
 | `vw_sst_pendencias` | exames vencidos/vencendo, treinamentos, EPIs |
 | `vw_fila_validacao_rh` | casos em `EM_VALIDACAO_RH` por tipo de divergência |

@@ -1,5 +1,13 @@
 # Changelog
 
+## Fase 6 — Painéis (2026-11-24)
+- RH: início com os números do dia, casos (linha do tempo, baixa do original, retomar acompanhamento), alertas, médicos e clínicas
+  (incluir, editar, desativar, importar CSV), modelos de mensagem (editor com pré-visualização), colaboradores (busca e ficha).
+- Admin: usuários (proteções: não se desativar, nunca sem admin), assuntos (ordem, Testar roteamento, aviso de palavra repetida),
+  integrações (Groq com chave mascarada e Testar; SMTP), parâmetros, agendamentos (Executar agora), histórico, restaurar demonstração.
+- Dashboards Chart.js com recorte por perfil (gestor só os seus setores) e grupo mínimo; migração 0007 (`vw_alertas_resumo`).
+- Testes: cada perfil em cada página (403 no resto), roteiros 12–14.
+
 ## Fase 5 — Conversa e casos (2026-11-24)
 - Roteamento por assuntos (botão/anexo → palavra-chave → LLM → menu); mensagem sensível, falar com o RH, fora do escopo.
 - Grafo LangGraph da conversa com checkpoint no PostgreSQL e `interrupt`/`resume` para respostas assíncronas.

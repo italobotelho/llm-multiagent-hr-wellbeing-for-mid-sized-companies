@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "componentes/estado.html" import etiqueta_estado %}
+{% block titulo %}Casos{% endblock %}
+{% block conteudo %}
+<h1 class="titulo mb-4">Casos</h1>
+<div class="mb-4 flex flex-wrap gap-2">
+  <a href="/rh/casos" class="rounded-full px-3 py-1 text-xs font-semibold {{ 'bg-primaria text-white' if not estado else 'bg-white ring-1 ring-slate-200 dark:bg-slate-800' }}">Todos ({{ contagem.values()|sum }})</a>
+  {% for e in estados if contagem.get(e) %}<a href="/rh/casos?estado={{ e }}" class="rounded-full px-3 py-1 text-xs font-semibold {{ 'bg-primaria text-white' if estado == e else 'bg-white ring-1 ring-slate-200 dark:bg-slate-800' }}">{{ e|replace("_", " ")|lower }} ({{ contagem[e] }})</a>{% endfor %}
+</div>
+<form method="get" class="mb-4 flex gap-2"><input type="hidden" name="estado" value="{{ estado }}"><input name="busca" value="{{ busca }}" class="campo max-w-xs" placeholder="Nome, matrícula ou nº do caso" aria-label="Buscar"><button class="btn-secundario">Buscar</button></form>
+<div class="grid gap-4 xl:grid-cols-5">
+  <section class="cartao overflow-hidden xl:col-span-2">
+    {% if not casos %}<p class="p-6 text-center text-sm text-slate-500">Nenhum caso.</p>{% endif %}
+    <ul class="divide-y divide-slate-100 dark:divide-slate-700">{% for k in casos %}
+      <li><button class="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/rh/casos/{{ k.id_caso }}" hx-target="#detalhe-caso">
+        <span class="min-w-0"><span class="block truncate text-sm font-semibold">Caso {{ k.id_caso }} · {{ k.nome }}</span><span class="block text-xs text-slate-500">{{ k.setor }} · {{ k.atualizado_em|relativo }}</span></span>{{ etiqueta_estado(k.estado) }}</button></li>{% endfor %}</ul>
+    <div class="flex justify-between p-3 text-sm">{% if pagina_n > 1 %}<a class="link" href="?estado={{ estado }}&busca={{ busca }}&pagina_n={{ pagina_n - 1 }}">← anteriores</a>{% else %}<span></span>{% endif %}
+      {% if casos|length == 30 %}<a class="link" href="?estado={{ estado }}&busca={{ busca }}&pagina_n={{ pagina_n + 1 }}">mais →</a>{% endif %}</div>
+  </section>
+  <section id="detalhe-caso" class="xl:col-span-3" {% if abrir %}hx-get="/rh/casos/{{ abrir }}" hx-trigger="load"{% endif %}><div class="cartao p-8 text-center text-sm text-slate-500">Escolha um caso para ver a linha do tempo.</div></section>
+</div>
+{% endblock %}

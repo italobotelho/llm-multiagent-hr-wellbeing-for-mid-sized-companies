@@ -1,0 +1,8 @@
+<form class="cartao space-y-3 p-5" hx-post="/rh/modelos/{{ m.codigo }}" hx-target="#editor">
+  <p class="font-mono text-xs text-slate-500">{{ m.codigo }} · alterado {{ m.atualizado_em|data_hora_br }} por {{ m.atualizado_por or "—" }}</p>
+  <div><label class="rotulo" for="mt">Título</label><input id="mt" name="titulo" value="{{ m.titulo }}" class="campo" hx-post="/rh/modelos/{{ m.codigo }}/previa" hx-trigger="keyup changed delay:400ms" hx-target="#previa" hx-include="closest form"></div>
+  <div><label class="rotulo" for="mx">Texto</label><textarea id="mx" name="texto" rows="6" class="campo" hx-post="/rh/modelos/{{ m.codigo }}/previa" hx-trigger="keyup changed delay:400ms" hx-target="#previa" hx-include="closest form">{{ m.texto }}</textarea></div>
+  <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ativo" value="true" {% if m.ativo %}checked{% endif %} class="h-4 w-4 accent-primaria"> Ativo</label>
+  <div id="previa">{% include "parciais/rh_modelo_previa.html" %}</div>
+  <button class="btn-primario">Salvar</button>
+</form>

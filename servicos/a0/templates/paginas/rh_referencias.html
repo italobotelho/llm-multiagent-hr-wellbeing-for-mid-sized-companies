@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Médicos e clínicas{% endblock %}
+{% block conteudo %}
+<div id="referencias">
+<h1 class="titulo">Médicos e clínicas</h1>
+<p class="mb-4 text-sm text-slate-500">Lista de referência do RH. Atestado de profissional ou clínica fora da lista vai para a fila de validação.</p>
+<form method="get" class="mb-4 flex gap-2"><input name="busca" value="{{ busca }}" class="campo max-w-xs" placeholder="Nome ou número" aria-label="Buscar"><button class="btn-secundario">{{ icone("busca", "h-4 w-4") }} Buscar</button></form>
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="cartao overflow-x-auto p-4 xl:col-span-2">
+    <h2 class="subtitulo mb-3">Profissionais ({{ prof|length }})</h2>
+    <table class="tabela"><thead><tr><th>Nome</th><th>Registro</th><th>Incluído</th><th></th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+    {% for p in prof %}<tr class="{{ '' if p.ativo else 'opacity-50' }}"><td>{{ p.nome }}</td><td class="font-mono text-xs">{{ p.conselho }}-{{ p.uf }} {{ p.numero }}</td><td class="text-xs">{{ p.incluido_por }} · {{ p.incluido_em|data_br }}</td>
+      <td class="whitespace-nowrap text-right"><details class="inline-block text-left"><summary class="link cursor-pointer text-xs">editar</summary>
+        <form class="mt-2 grid w-72 gap-2 rounded-xl bg-slate-50 p-2 dark:bg-slate-900" hx-post="/rh/referencias/profissional" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML">
+          <input type="hidden" name="id_profissional" value="{{ p.id_profissional }}"><input name="nome" value="{{ p.nome }}" class="campo" aria-label="Nome">
+          <div class="flex gap-1"><select name="conselho" class="campo" aria-label="Conselho">{% for c in ["CRM","CRO","OUTRO"] %}<option {% if c == p.conselho %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+          <input name="numero" value="{{ p.numero }}" class="campo" aria-label="Número"><input name="uf" value="{{ p.uf }}" maxlength="2" class="campo w-14" aria-label="UF"></div>
+          <button class="btn-primario text-xs">Salvar</button></form></details>
+        <form class="inline" hx-post="/rh/referencias/profissional/{{ p.id_profissional }}/ativo" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML"><input type="hidden" name="ativo" value="{{ 'false' if p.ativo else 'true' }}"><button class="link text-xs">{{ "desativar" if p.ativo else "ativar" }}</button></form></td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <div class="space-y-6">
+    <form class="cartao space-y-2 p-4" hx-post="/rh/referencias/profissional" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML">
+      <h2 class="subtitulo">Incluir profissional</h2>
+      <input name="nome" class="campo" placeholder="Nome (ex.: Dra. Ana Lima)" required aria-label="Nome">
+      <div class="flex gap-2"><select name="conselho" class="campo" aria-label="Conselho"><option>CRM</option><option>CRO</option><option>OUTRO</option></select><input name="numero" class="campo" placeholder="Número" required aria-label="Número"><input name="uf" value="SP" maxlength="2" class="campo w-16" aria-label="UF"></div>
+      <button class="btn-primario w-full">Incluir</button></form>
+    <form class="cartao space-y-2 p-4" hx-post="/rh/referencias/importar" hx-encoding="multipart/form-data" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML">
+      <h2 class="subtitulo">Importar planilha</h2><p class="text-xs text-slate-500">CSV com colunas <code>nome;conselho;numero;uf</code>.</p>
+      <input type="file" name="arquivo" accept=".csv,text/csv" required class="block w-full text-sm" aria-label="Arquivo CSV"><button class="btn-secundario w-full">Importar</button></form>
+    <section class="cartao p-4"><h2 class="subtitulo mb-2">Clínicas ({{ clin|length }})</h2>
+      <form class="mb-3 flex gap-2" hx-post="/rh/referencias/clinica" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML"><input name="nome" class="campo" placeholder="Nova clínica" required aria-label="Nome da clínica"><button class="btn-primario">{{ icone("mais", "h-4 w-4") }}</button></form>
+      <ul class="max-h-96 space-y-1 overflow-y-auto text-sm">{% for c in clin %}<li class="flex items-center justify-between gap-2 {{ '' if c.ativo else 'opacity-50' }}"><span>{{ c.nome }}</span>
+        <form hx-post="/rh/referencias/clinica/{{ c.id_clinica }}/ativo" hx-target="#referencias" hx-select="#referencias" hx-swap="outerHTML"><input type="hidden" name="ativo" value="{{ 'false' if c.ativo else 'true' }}"><button class="link text-xs">{{ "desativar" if c.ativo else "ativar" }}</button></form></li>{% endfor %}</ul></section>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h1 class="titulo">Usuários</h1><p class="text-sm text-slate-500">Funcionários entram com a matrícula. Senha nova = senha padrão, com troca no primeiro acesso.</p></div></div>
+<form method="get" class="mb-4 flex flex-wrap gap-2"><input name="busca" value="{{ busca }}" class="campo max-w-xs" placeholder="Login ou nome" aria-label="Buscar">
+  <select name="perfil" class="campo max-w-48" aria-label="Perfil"><option value="">todos os perfis</option>{% for p in perfis %}<option value="{{ p }}" {% if p == perfil %}selected{% endif %}>{{ PERFIL_NOME[p] }}</option>{% endfor %}</select><button class="btn-secundario">Buscar</button></form>
+<div class="grid gap-6 xl:grid-cols-3">
+  <section id="lista-usuarios" class="xl:col-span-2">{% include "parciais/admin_usuarios_lista.html" %}</section>
+  <div class="space-y-6">
+    <div id="form-usuario"></div>
+    <form class="cartao space-y-3 p-5" hx-post="/admin/usuarios" hx-target="#lista-usuarios">
+      <h2 class="subtitulo">Novo usuário</h2>
+      <div><label class="rotulo" for="nu-login">Login</label><input id="nu-login" name="login" class="campo" required></div>
+      <div><label class="rotulo" for="nu-nome">Nome de exibição</label><input id="nu-nome" name="nome_exibicao" class="campo" required></div>
+      <div><label class="rotulo" for="nu-perfil">Perfil</label><select id="nu-perfil" name="perfil" class="campo">{% for p in perfis %}<option value="{{ p }}">{{ PERFIL_NOME[p] }}</option>{% endfor %}</select></div>
+      <div><label class="rotulo" for="nu-mat">Matrícula (só para Funcionário)</label><input id="nu-mat" name="matricula" class="campo" inputmode="numeric"></div>
+      <fieldset><legend class="rotulo">Setores (só para Gestor)</legend><div class="max-h-40 space-y-1 overflow-y-auto text-sm">{% for s in setores %}<label class="flex items-center gap-2"><input type="checkbox" name="setores" value="{{ s.id_setor }}" class="accent-primaria"> {{ s.nome }}</label>{% endfor %}</div></fieldset>
+      <button class="btn-primario w-full">{{ icone("mais", "h-4 w-4") }} Criar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

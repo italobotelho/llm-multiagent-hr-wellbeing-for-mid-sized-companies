@@ -1,0 +1,4 @@
+<div class="rounded-xl {{ 'bg-emerald-50 ring-emerald-200' if r.ok else 'bg-red-50 ring-red-200' }} p-3 text-sm ring-1">
+  <p>{{ r.mensagem }}</p>
+  {% if r.modelos %}<details class="mt-1"><summary class="cursor-pointer text-xs">Modelos disponíveis ({{ r.modelos|length }})</summary><p class="mt-1 font-mono text-xs">{{ r.modelos|join(", ") }}</p></details>{% endif %}
+</div>

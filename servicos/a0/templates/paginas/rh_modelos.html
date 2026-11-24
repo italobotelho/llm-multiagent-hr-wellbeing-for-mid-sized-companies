@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Modelos de mensagem{% endblock %}
+{% block conteudo %}
+<h1 class="titulo">Modelos de mensagem</h1>
+<p class="mb-4 text-sm text-slate-500">Textos que o próprio SinergIA usa nos avisos e e-mails. Variáveis entre chaves: {% for k in variaveis %}<code class="text-xs">{{ "{" ~ k ~ "}" }}</code> {% endfor %}</p>
+<div class="grid gap-4 xl:grid-cols-5">
+  <ul class="cartao divide-y divide-slate-100 overflow-hidden xl:col-span-2 dark:divide-slate-700">{% for m in modelos %}
+    <li><button class="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40" hx-get="/rh/modelos/{{ m.codigo }}" hx-target="#editor">
+      <span class="block font-mono text-xs text-slate-500">{{ m.codigo }}{% if not m.ativo %} · inativo{% endif %}</span><span class="block text-sm font-semibold">{{ m.titulo }}</span></button></li>{% endfor %}</ul>
+  <section id="editor" class="xl:col-span-3" {% if abrir %}hx-get="/rh/modelos/{{ abrir }}" hx-trigger="load"{% endif %}><div class="cartao p-8 text-center text-sm text-slate-500">Escolha um modelo para editar.</div></section>
+</div>
+{% endblock %}

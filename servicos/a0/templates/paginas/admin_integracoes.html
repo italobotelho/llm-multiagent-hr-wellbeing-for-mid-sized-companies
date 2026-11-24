@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Integrações{% endblock %}
+{% block conteudo %}
+<h1 class="titulo mb-4">Integrações</h1>
+{% if estado_llm.falso %}<div class="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-900/30 dark:text-amber-200">
+  <strong>LLM em modo falso:</strong> {{ estado_llm.motivo }}. O sistema funciona com regras e menu; a classificação por LLM fica desligada.</div>{% endif %}
+<div class="grid gap-6 xl:grid-cols-2">
+  <section class="cartao space-y-3 p-5">
+    <h2 class="subtitulo">LLM — Groq</h2>
+    <form method="post" action="/admin/integracoes/groq" class="space-y-3">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label class="rotulo" for="g-url">URL base</label><input id="g-url" name="url_base" value="{{ groq.url_base }}" class="campo font-mono text-xs"></div>
+      <div><label class="rotulo" for="g-chave">Chave de API {% if chave_mascarada %}<span class="font-normal text-slate-500">(atual: {{ chave_mascarada }})</span>{% endif %}</label>
+        <input id="g-chave" name="chave" type="password" autocomplete="off" class="campo" placeholder="{{ 'deixe vazio para manter' if chave_mascarada else 'gsk_…' }}"></div>
+      {% if chave_mascarada %}<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="apagar_chave" value="true" class="accent-primaria"> Apagar a chave (volta ao modo falso)</label>{% endif %}
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="rotulo" for="g-r">Modelo rápido</label><input id="g-r" name="modelo_rapido" value="{{ groq.parametros.modelo_rapido }}" class="campo font-mono text-xs"></div>
+        <div><label class="rotulo" for="g-p">Modelo principal</label><input id="g-p" name="modelo_principal" value="{{ groq.parametros.modelo_principal }}" class="campo font-mono text-xs"></div>
+        <div><label class="rotulo" for="g-t">Tempo limite (s)</label><input id="g-t" name="tempo_limite_s" type="number" value="{{ groq.parametros.tempo_limite_s or 20 }}" class="campo"></div>
+        <label class="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="ativo" value="true" {% if groq.ativo %}checked{% endif %} class="h-4 w-4 accent-primaria"> Ativa</label>
+      </div>
+      <button class="btn-primario">Salvar</button>
+    </form>
+    <div class="border-t border-slate-100 pt-3 dark:border-slate-700">
+      <button class="btn-secundario" hx-post="/admin/integracoes/groq/testar" hx-target="#teste-groq">{{ icone("tomada", "h-4 w-4") }} Testar conexão</button>
+      <p class="mt-1 text-xs text-slate-500">Último teste: {{ groq.testado_em|data_hora_br }} · {{ groq.resultado_teste or "—" }}</p>
+      <div id="teste-groq" class="mt-2"></div>
+    </div>
+  </section>
+  <section class="cartao space-y-3 p-5">
+    <h2 class="subtitulo">E-mail — SMTP</h2>
+    <form method="post" action="/admin/integracoes/smtp" class="grid grid-cols-2 gap-2">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label class="rotulo" for="s-h">Servidor</label><input id="s-h" name="host" value="{{ smtp.parametros.host }}" class="campo font-mono"></div>
+      <div><label class="rotulo" for="s-p">Porta</label><input id="s-p" name="porta" type="number" value="{{ smtp.parametros.porta }}" class="campo"></div>
+      <div class="col-span-2"><label class="rotulo" for="s-r">Remetente</label><input id="s-r" name="remetente" value="{{ smtp.parametros.remetente }}" class="campo"></div>
+      <button class="btn-primario col-span-2">Salvar</button>
+    </form>
+    <form class="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-700" hx-post="/admin/integracoes/smtp/testar" hx-target="#teste-smtp">
+      <div class="flex-1"><label class="rotulo" for="s-para">Enviar e-mail de teste para (opcional)</label><input id="s-para" name="para" type="email" class="campo" placeholder="teste@exemplo.example"></div>
+      <button class="btn-secundario">{{ icone("email", "h-4 w-4") }} Testar</button></form>
+    <div id="teste-smtp"></div>
+    <p class="text-xs text-slate-500">Em desenvolvimento os e-mails ficam no Mailpit: <a class="link" href="http://localhost:8025" target="_blank" rel="noopener">http://localhost:8025</a>.</p>
+  </section>
+</div>
+{% if chamadas %}<section class="cartao mt-6 overflow-x-auto p-4"><h2 class="subtitulo mb-2">Últimas chamadas ao LLM</h2>
+<table class="tabela"><thead><tr><th>Quando</th><th>Função</th><th>Modelo</th><th>Falso</th><th>Tokens</th><th>Latência</th><th>Erro</th></tr></thead><tbody>
+{% for c in chamadas %}<tr><td>{{ c.quando }}</td><td class="font-mono text-xs">{{ c.funcao }}</td><td class="font-mono text-xs">{{ c.modelo or "—" }}</td><td>{{ "sim" if c.falso else "não" }}</td><td>{{ c.tokens or "—" }}</td><td>{{ c.latencia_ms }} ms</td><td class="text-xs text-red-600">{{ c.erro or "" }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% endblock %}

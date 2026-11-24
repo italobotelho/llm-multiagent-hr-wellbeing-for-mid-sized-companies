@@ -1,0 +1,20 @@
+<form class="cartao space-y-3 p-5 ring-2 ring-primaria" hx-post="/admin/assuntos/salvar" hx-target="#lista-assuntos">
+  <h2 class="subtitulo">{{ "Editar " ~ a.nome if a.id_assunto else "Novo assunto" }}</h2>
+  {% if a.id_assunto %}<input type="hidden" name="id_assunto" value="{{ a.id_assunto }}">{% endif %}
+  {% if a.fixo %}<p class="text-xs text-slate-500">Assunto fixo: dá para mudar palavras, descrição e exemplos; o destino não muda e ele não pode ser desligado.</p>{% endif %}
+  <div><label class="rotulo" for="as-nome">Nome</label><input id="as-nome" name="nome" value="{{ a.nome or '' }}" class="campo" required></div>
+  <div><label class="rotulo" for="as-pc">Palavras-chave (separe por vírgula)</label><textarea id="as-pc" name="palavras_chave" rows="3" class="campo">{{ (a.palavras_chave or [])|join(", ") }}</textarea></div>
+  <div><label class="rotulo" for="as-desc">Descrição (vai para o LLM)</label><textarea id="as-desc" name="descricao" rows="2" class="campo" required>{{ a.descricao or '' }}</textarea></div>
+  <div><label class="rotulo" for="as-ex">Frases de exemplo (uma por linha)</label><textarea id="as-ex" name="exemplos" rows="3" class="campo">{{ (a.exemplos or [])|join("\n") }}</textarea></div>
+  <div class="grid grid-cols-2 gap-2">
+    <div><label class="rotulo" for="as-ag">Destino</label><select id="as-ag" name="agente_destino" class="campo" {% if a.fixo %}disabled{% endif %}>{% for x in ["A1","A2","A3","RH","A0"] %}<option {% if a.agente_destino == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+      {% if a.fixo %}<input type="hidden" name="agente_destino" value="{{ a.agente_destino }}">{% endif %}</div>
+    <div><label class="rotulo" for="as-int">Intenção</label><input id="as-int" name="intencao" value="{{ a.intencao or '' }}" class="campo font-mono" placeholder="F1…F5" {% if a.fixo %}readonly{% endif %}></div>
+    <div><label class="rotulo" for="as-acao">Ação</label><input id="as-acao" name="acao_destino" value="{{ a.acao_destino or '' }}" class="campo font-mono text-xs" {% if a.fixo %}readonly{% endif %}></div>
+    <div><label class="rotulo" for="as-ordem">Ordem</label><input id="as-ordem" name="ordem" type="number" value="{{ a.ordem }}" class="campo"></div>
+    <div><label class="rotulo" for="as-prio">Prioridade</label><select id="as-prio" name="prioridade" class="campo">{% for x in ["NORMAL","ALTA"] %}<option {% if a.prioridade == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <label class="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="ativo" value="true" {% if a.ativo %}checked{% endif %} {% if a.fixo %}disabled checked{% endif %} class="h-4 w-4 accent-primaria"> Ativo</label>
+  </div>
+  <div class="flex gap-2"><button class="btn-primario flex-1">Salvar</button>
+  {% if a.id_assunto and not a.fixo %}<button type="button" class="btn-perigo" hx-post="/admin/assuntos/{{ a.id_assunto }}/excluir" hx-target="#lista-assuntos" hx-confirm="Excluir o assunto {{ a.nome }}?">Excluir</button>{% endif %}</div>
+</form>

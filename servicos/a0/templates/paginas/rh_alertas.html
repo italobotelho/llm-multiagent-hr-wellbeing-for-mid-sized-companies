@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "componentes/estado.html" import etiqueta_status %}
+{% block titulo %}Alertas{% endblock %}
+{% block conteudo %}
+<h1 class="titulo">Alertas</h1>
+<p class="mb-4 text-sm text-slate-500">Gerados pelo A3 (regras A3.1 a A3.7). O tratamento é feito pelo A3; aqui o RH acompanha.</p>
+{% set nomes = {"A3.1": "Ponto no afastamento", "A3.2": "Atestados concentrados", "A3.3": "Férias e concessivo", "A3.4": "EPI", "A3.5": "Original não entregue", "A3.6": "Afastamento longo", "A3.7": "Alerta sem resposta"} %}
+<div class="mb-4 flex flex-wrap gap-2">
+  <a href="/rh/alertas?status={{ status }}" class="rounded-full px-3 py-1 text-xs font-semibold {{ 'bg-primaria text-white' if not codigo else 'bg-white ring-1 ring-slate-200 dark:bg-slate-800' }}">Todas as regras</a>
+  {% for r in resumo %}<a href="/rh/alertas?codigo={{ r.codigo }}&status={{ status }}" class="rounded-full px-3 py-1 text-xs font-semibold {{ 'bg-primaria text-white' if codigo == r.codigo else 'bg-white ring-1 ring-slate-200 dark:bg-slate-800' }}">{{ r.codigo }} · {{ nomes[r.codigo] }} ({{ r.n }})</a>{% endfor %}
+</div>
+<div class="mb-4 flex gap-2 text-xs">{% for s, t in [("abertos", "Abertos e em análise"), ("RESOLVIDO", "Resolvidos"), ("DESCARTADO", "Descartados"), ("todos", "Todos")] %}<a href="/rh/alertas?status={{ s }}&codigo={{ codigo }}" class="{{ 'font-bold text-primaria' if status == s else 'link' }}">{{ t }}</a>{% endfor %}</div>
+<div class="cartao overflow-x-auto">
+  <table class="tabela"><thead><tr><th>Regra</th><th>Prioridade</th><th>Motivo</th><th>Quem</th><th>Destino</th><th>Aberto</th><th>Status</th></tr></thead>
+  <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+  {% for al in alertas %}
+  <tr><td class="font-mono text-xs">{{ al.codigo }}</td>
+    <td><span class="etiqueta {{ {'CRITICA': 'bg-red-600 text-white ring-red-600', 'ALTA': 'bg-red-50 text-red-700 ring-red-200', 'MEDIA': 'bg-amber-50 text-amber-800 ring-amber-200', 'BAIXA': 'bg-slate-100 text-slate-600 ring-slate-300'}[al.prioridade] }}">{{ al.prioridade|lower }}</span></td>
+    <td class="max-w-md">{{ al.motivo }}</td>
+    <td class="text-xs">{% if al.nome %}<a class="link" href="/rh/colaboradores/{{ al.id_colaborador }}">{{ al.nome }}</a>{% elif al.setor %}setor {{ al.setor }}{% else %}empresa{% endif %}</td>
+    <td class="text-xs">{{ al.destino }}</td>
+    <td class="text-xs">{{ al.criado_em|relativo }}{% if al.status == "ABERTO" and al.respostas == 0 and (agora - al.criado_em).total_seconds() > 172800 %} <span class="etiqueta bg-red-50 text-red-700 ring-red-200">sem resposta</span>{% endif %}</td>
+    <td>{{ etiqueta_status(al.status) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="py-8 text-center text-slate-500">Nenhum alerta com esse filtro.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

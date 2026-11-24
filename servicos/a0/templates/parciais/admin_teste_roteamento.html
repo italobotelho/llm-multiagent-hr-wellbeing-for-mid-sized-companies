@@ -1,0 +1,6 @@
+<div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-900">
+  <p class="text-xs text-slate-500">"{{ frase }}"</p>
+  <p class="mt-1 font-semibold">{% if rota.assunto %}→ {{ rota.assunto.nome }} <span class="font-normal text-slate-500">({{ rota.assunto.agente_destino }}{% if rota.assunto.intencao %} · {{ rota.assunto.intencao }}{% endif %})</span>{% else %}→ menu de assuntos{% endif %}</p>
+  <p class="text-xs">Como: <strong>{{ rota.como }}</strong>{% if rota.palavra %} · palavra "{{ rota.palavra }}"{% endif %}{% if rota.confianca is not none %} · confiança {{ "%.2f"|format(rota.confianca) }}{% endif %}{% if rota.usou_llm %} · LLM {{ rota.modelo or "" }}{% endif %}</p>
+  <p class="text-xs text-slate-500">{{ rota.motivo }}</p>
+</div>

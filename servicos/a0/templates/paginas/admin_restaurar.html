@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Restaurar demonstração{% endblock %}
+{% block conteudo %}
+<div class="mx-auto max-w-xl">
+  <h1 class="titulo">Restaurar dados de demonstração</h1>
+  {% if not dev %}<p class="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">Disponível só com <code>AMBIENTE=desenvolvimento</code>.</p>
+  {% else %}
+  <div class="cartao mt-4 space-y-3 p-5 text-sm">
+    <p>Isto faz um <strong>backup</strong> do banco (pg_dump no volume <code>backups</code>) e depois <strong>apaga e recria</strong> todos os dados fictícios:
+      colaboradores, atestados, casos, conversas, mensagens e entregas.</p>
+    <p>Fica como está: assuntos, agentes aprovados, integrações, modelos de mensagem, jobs e o histórico de alterações. Todas as sessões caem.</p>
+    {% if erro %}<p role="alert" class="rounded-xl bg-red-50 px-3 py-2 text-red-700 ring-1 ring-red-200">{{ erro }}</p>{% endif %}
+    <form method="post" action="/admin/restaurar" class="space-y-3">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="rotulo" for="conf">Digite <code>RESTAURAR</code> para confirmar</label>
+      <input id="conf" name="confirmacao" class="campo font-mono" autocomplete="off" required>
+      <button class="btn-perigo w-full">Fazer backup e restaurar</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
