@@ -1,0 +1,15 @@
+{
+  "status": "OK",
+  "estado_proposto": null,
+  "payload": {
+    "competencia": "{{competencia}}"
+  },
+  "saidas": [],
+  "eventos": [],
+  "decisao": {
+    "motivo": "Agente simulado: sem recomendações",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

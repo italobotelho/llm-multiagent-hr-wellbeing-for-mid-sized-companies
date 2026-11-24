@@ -1,0 +1,39 @@
+{
+  "status": "OK",
+  "estado_proposto": "NOVO",
+  "payload": {
+    "motivo": "arquivo já recebido"
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Arquivo repetido",
+      "texto": "Este arquivo já foi recebido antes (atestado nº {{id_atestado}}). Se for outro atestado, envie a foto dele.",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "atestado.invalido",
+      "dados": {
+        "motivo": "duplicado"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: arquivo repetido",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

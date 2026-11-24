@@ -1,0 +1,25 @@
+{
+  "status": "OK",
+  "estado_proposto": "VALIDADO",
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "situacao_validacao": "VALIDADO_RH"
+  },
+  "saidas": [],
+  "eventos": [
+    {
+      "tipo": "atestado.decisao_rh",
+      "dados": {
+        "decisao": "validar",
+        "id_atestado": "{{id_atestado}}",
+        "motivo": "{{motivo}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: RH validou",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

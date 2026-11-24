@@ -1,0 +1,23 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-a306-679b9cf253f0",
+  "acao": "a2.recomendar_beneficios",
+  "origem": "A0",
+  "destino": "A2",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-a306-679b9cf253f0"
+  },
+  "payload": {
+    "competencia": "2026-11-01"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "SISTEMA",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

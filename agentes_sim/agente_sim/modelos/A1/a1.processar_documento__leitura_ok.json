@@ -1,0 +1,61 @@
+{
+  "status": "PRECISA_HUMANO",
+  "estado_proposto": "RECEBIDO",
+  "payload": {
+    "atestado_extraido": {
+      "tipo": "{{tipo_atestado}}",
+      "nome_no_documento": "{{nome_completo}}",
+      "inicio": "{{inicio}}",
+      "fim": "{{fim}}",
+      "dias": "{{dias}}",
+      "data_emissao": "{{data_emissao}}",
+      "profissional": {
+        "nome": "{{profissional_nome}}",
+        "conselho": "{{profissional_conselho}}",
+        "numero": "{{profissional_numero}}",
+        "uf": "{{profissional_uf}}"
+      },
+      "clinica": "{{clinica}}",
+      "campos": {
+        "inicio": {
+          "confianca": 0.97
+        },
+        "dias": {
+          "confianca": 0.95
+        },
+        "profissional": {
+          "confianca": 0.9
+        },
+        "clinica": {
+          "confianca": 0.88
+        }
+      }
+    },
+    "divergencias": []
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Confira os dados",
+      "texto": "Li estes dados no documento. Está tudo certo?",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [],
+  "decisao": {
+    "motivo": "Agente simulado: leitura ok",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "status": "OK",
+  "estado_proposto": "EM_VALIDACAO_RH",
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "situacao_validacao": "EM_VALIDACAO_RH",
+    "divergencias": [
+      {
+        "tipo": "VALOR_CONFIRMADO_DIFERE",
+        "campo": "dias",
+        "valor_documento": "{{dias_mais_um}}",
+        "valor_informado": "{{dias}}",
+        "descricao": "O número de dias informado é diferente do lido no documento."
+      }
+    ],
+    "prazos_legais": {
+      "entrega_original": "{{prazo}}"
+    },
+    "atestado": {
+      "tipo": "{{tipo_atestado}}",
+      "nome_no_documento": "{{nome_completo}}",
+      "inicio": "{{inicio}}",
+      "fim": "{{fim}}",
+      "dias": "{{dias}}",
+      "data_emissao": "{{data_emissao}}",
+      "profissional": {
+        "nome": "{{profissional_nome}}",
+        "conselho": "{{profissional_conselho}}",
+        "numero": "{{profissional_numero}}",
+        "uf": "{{profissional_uf}}"
+      },
+      "clinica": "{{clinica}}"
+    }
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Atestado nº {{id_atestado}}",
+      "texto": "Recebi seu atestado nº {{id_atestado}}, {{nome}}. O RH vai conferir um detalhe e você recebe um aviso quando terminar.",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "atestado.registrado",
+      "dados": {
+        "id_atestado": "{{id_atestado}}",
+        "situacao_validacao": "EM_VALIDACAO_RH"
+      }
+    },
+    {
+      "tipo": "atestado.em_validacao_rh",
+      "dados": {
+        "id_atestado": "{{id_atestado}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: registro em_validacao_rh",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

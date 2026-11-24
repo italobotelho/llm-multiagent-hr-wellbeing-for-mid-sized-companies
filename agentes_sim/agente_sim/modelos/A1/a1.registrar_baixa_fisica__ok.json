@@ -1,0 +1,23 @@
+{
+  "status": "OK",
+  "estado_proposto": null,
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "recebido_por": "{{recebido_por}}"
+  },
+  "saidas": [],
+  "eventos": [
+    {
+      "tipo": "atestado.baixa_registrada",
+      "dados": {
+        "id_atestado": "{{id_atestado}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: baixa registrada",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

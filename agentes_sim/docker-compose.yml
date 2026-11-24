@@ -1,0 +1,40 @@
+# SinergIA 2 — agentes simulados A1, A2 e A3 (mesma imagem, variável AGENTE).
+# Suba o núcleo antes (ele cria a rede sinergia2-rede).
+name: sinergia2-agentes
+
+x-agente: &agente
+  image: sinergia2-agente-sim
+  build: { context: .., dockerfile: docker/agente_sim.Dockerfile }
+  env_file: .env
+  volumes: [agentes_sim_dados:/dados]
+  networks: [rede]
+  restart: unless-stopped
+
+services:
+  agente-a1:
+    <<: *agente
+    environment: { AGENTE: A1, PORTA: "8101", HOST_PUBLICO: agente-a1, TZ: America/Sao_Paulo }
+    ports: ["8101:8101"]
+    healthcheck: &saude
+      test: ["CMD", "python", "-c", "import os,urllib.request;urllib.request.urlopen(f'http://localhost:{os.environ[\"PORTA\"]}/saude', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  agente-a2:
+    <<: *agente
+    environment: { AGENTE: A2, PORTA: "8102", HOST_PUBLICO: agente-a2, TZ: America/Sao_Paulo }
+    ports: ["8102:8102"]
+    healthcheck: *saude
+  agente-a3:
+    <<: *agente
+    environment: { AGENTE: A3, PORTA: "8103", HOST_PUBLICO: agente-a3, TZ: America/Sao_Paulo }
+    ports: ["8103:8103"]
+    healthcheck: *saude
+
+volumes:
+  agentes_sim_dados:
+
+networks:
+  rede:
+    name: sinergia2-rede
+    external: true

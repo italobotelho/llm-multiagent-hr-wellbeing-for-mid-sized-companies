@@ -1,0 +1,25 @@
+{
+  "status": "OK",
+  "estado_proposto": "ENCERRADO",
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "situacao_validacao": "REJEITADO"
+  },
+  "saidas": [],
+  "eventos": [
+    {
+      "tipo": "atestado.decisao_rh",
+      "dados": {
+        "decisao": "rejeitar",
+        "id_atestado": "{{id_atestado}}",
+        "motivo": "{{motivo}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: RH rejeitou",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-8449-4eb2bfd03b92",
+  "acao": "a1.processar_documento",
+  "origem": "A0",
+  "destino": "A1",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-8449-4eb2bfd03b92"
+  },
+  "payload": {
+    "arquivo": {
+      "url": "http://a0:8000/arquivos/1?token=...",
+      "mime": "image/jpeg",
+      "sha256": "..."
+    }
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 2,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": {
+    "nome": "Marina Souza Lima",
+    "canal": "portal",
+    "inicio_informado": "2026-11-20",
+    "dias_informados": 2
+  }
+}

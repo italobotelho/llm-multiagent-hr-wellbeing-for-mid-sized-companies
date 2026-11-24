@@ -1,0 +1,26 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-afee-afa1766c7df4",
+  "acao": "a2.gerar_lembretes",
+  "origem": "A0",
+  "destino": "A2",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-afee-afa1766c7df4"
+  },
+  "payload": {
+    "janela": {
+      "de": "...",
+      "ate": "..."
+    }
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "SISTEMA",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

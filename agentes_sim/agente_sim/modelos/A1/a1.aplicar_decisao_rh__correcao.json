@@ -1,0 +1,25 @@
+{
+  "status": "OK",
+  "estado_proposto": "NOVO",
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "situacao_validacao": "CORRECAO_PEDIDA"
+  },
+  "saidas": [],
+  "eventos": [
+    {
+      "tipo": "atestado.decisao_rh",
+      "dados": {
+        "decisao": "pedir_correcao",
+        "id_atestado": "{{id_atestado}}",
+        "motivo": "{{motivo}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: RH pediu correção",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

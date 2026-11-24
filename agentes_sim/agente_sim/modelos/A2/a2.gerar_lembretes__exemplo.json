@@ -1,0 +1,30 @@
+{
+  "status": "OK",
+  "estado_proposto": null,
+  "payload": {},
+  "saidas": [
+    {
+      "tipo": "lembrete",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": 2
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Hora da pausa",
+      "texto": "Que tal 5 minutos de alongamento para braços e costas?",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [],
+  "decisao": {
+    "motivo": "Agente simulado: lembrete de exemplo",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

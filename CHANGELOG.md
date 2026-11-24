@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 3 — Contratos e agentes simulados (2026-11-24)
+- `sinergia_contratos`: envelope `sinergia/1` (Tarefa, Resultado, Saída, Evento...), catálogo de ações e eventos, JSON Schema (`make contratos`).
+- `agente_sim`: `/tarefas` (síncrono e assíncrono), `/saude`, `/cartao`, cadastro e sinal de vida, console HTMX, 37 modelos de resposta.
+- Imagem `sinergia2-agente-sim` e `agentes_sim/docker-compose.yml` (A1 :8101, A2 :8102, A3 :8103).
+- Uma TAREFA de exemplo por ação em `testes/tarefas_exemplo/`; `make teste-agentes` (17 testes).
+
 ## Fase 2 — Dados fictícios (2026-11-24)
 - Gerador `servicos/dados_ficticios` (SEED=42, datas relativas): empresa, 400 colaboradores, ponto, férias, atestados,
   SST, EPIs, benefícios, bem-estar, alertas, histórico do A0 (30 casos, tráfego, conversas, caixa do RH, entregas).

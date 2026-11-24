@@ -59,3 +59,16 @@ continuam aprovados e o que o admin configurou não se perde. As sessões caem (
 
 **D-2.6 Indicadores por setor calculados no gerador** (mesma regra da visão de absenteísmo), porque `carga_dados`
 não lê o schema `relatorio`.
+
+## Fase 3
+
+**D-3.1 Variantes "virtuais" nos simulados.** `conforme_decisao` e `conforme_intencao` fazem o modo automático seguir
+a própria TAREFA (decisão do RH; relato de avaria), para os roteiros funcionarem sem trocar variante à mão.
+
+**D-3.2 Recadastro exige nova aprovação.** Se o A0 não reconhece o token (banco recriado, volume do agente apagado),
+o agente se cadastra de novo e volta para "Aguardando aprovação". Mais seguro que reaproveitar a aprovação.
+
+**D-3.3 Mesmo CSS para A0 e consoles.** A imagem do agente compila o mesmo `entrada.css` com os templates dos dois e
+copia js/fontes/imagens do A0. Fora do contêiner, o agente usa `servicos/a0/static` direto.
+
+**D-3.4 `X-Sinergia-Teste: 1`** marca a chamada do botão "Testar" do painel (aceita sem token só antes da aprovação).

@@ -1,0 +1,26 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-9995-ea21c977bb18",
+  "acao": "a3.avisar_evento",
+  "origem": "A0",
+  "destino": "A3",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-9995-ea21c977bb18"
+  },
+  "payload": {
+    "tipo": "validado",
+    "id_caso": 1,
+    "id_atestado": 1,
+    "motivo": null
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 2,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

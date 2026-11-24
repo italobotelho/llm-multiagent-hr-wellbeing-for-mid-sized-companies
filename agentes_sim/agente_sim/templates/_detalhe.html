@@ -1,0 +1,44 @@
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <h2 class="subtitulo font-mono">{{ t.acao }}</h2>
+    <span class="etiqueta bg-slate-100 text-slate-600 ring-slate-300">{{ t.status }}</span>
+    <span class="text-xs text-slate-500">recebida {{ t.recebida_em[:19]|replace("T", " ") }} · {{ t.modo }}</span>
+  </div>
+  <details open>
+    <summary class="cursor-pointer text-sm font-semibold">TAREFA recebida do A0</summary>
+    <pre class="json mt-2 max-h-80">{{ t.tarefa|json_colorido|safe }}</pre>
+  </details>
+  {% if t.arquivo_status %}
+  <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+    <p class="mb-2 text-sm font-semibold">Anexo baixado pelo link temporário: <span class="font-normal">{{ t.arquivo_status }}</span></p>
+    {% if t.arquivo_status.startswith("ok") %}<img src="/tarefas/{{ t.id_mensagem }}/arquivo" alt="Miniatura do anexo da tarefa" class="max-h-64 rounded-lg ring-1 ring-slate-200">{% endif %}
+  </div>
+  {% endif %}
+  {% if t.status == "pendente" %}
+  <form hx-post="/parcial/tarefas/{{ t.id_mensagem }}/enviar" hx-target="#detalhe" class="space-y-2">
+    <div class="flex flex-wrap items-end gap-2">
+      <div>
+        <label for="variante" class="rotulo">Modelo de resposta</label>
+        <select id="variante" name="variante" class="campo" hx-get="/parcial/corpo/{{ t.id_mensagem }}" hx-target="#corpo" hx-swap="outerHTML" hx-include="this">
+          {% for v in variantes %}<option value="{{ v }}" {% if v == escolhida %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select>
+      </div>
+      <p class="pb-2 text-xs text-slate-500">Edite o JSON se quiser; os campos do envelope (id, correlação, em_resposta_a) são preenchidos sozinhos.</p>
+    </div>
+    {% include "_editor.html" %}
+    <button class="btn-primario">Enviar resultado</button>
+  </form>
+  {% endif %}
+  {% if t.resultado %}
+  <details {% if t.status != "pendente" %}open{% endif %}>
+    <summary class="cursor-pointer text-sm font-semibold">RESULTADO enviado {% if t.variante %}<span class="font-normal text-slate-500">({{ t.variante }})</span>{% endif %}</summary>
+    <pre class="json mt-2 max-h-80">{{ t.resultado|json_colorido|safe }}</pre>
+  </details>
+  {% endif %}
+  {% if t.resposta_a0 %}
+  <details>
+    <summary class="cursor-pointer text-sm font-semibold">Resposta do A0</summary>
+    <pre class="json mt-2">{{ t.resposta_a0|json_colorido|safe }}</pre>
+  </details>
+  {% endif %}
+</div>

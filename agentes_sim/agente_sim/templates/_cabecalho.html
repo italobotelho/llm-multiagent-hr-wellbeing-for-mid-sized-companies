@@ -1,0 +1,33 @@
+{%- set rotulos = {"APROVADO": ("Aprovado", "bg-emerald-50 text-emerald-700 ring-emerald-200"),
+                    "AGUARDANDO_APROVACAO": ("Aguardando aprovação", "bg-amber-50 text-amber-700 ring-amber-200"),
+                    "DESATIVADO": ("Desativado no A0", "bg-slate-100 text-slate-600 ring-slate-300"),
+                    "sem_contato": ("Sem contato com o A0", "bg-red-50 text-red-700 ring-red-200"),
+                    "recusado": ("Cadastro recusado", "bg-red-50 text-red-700 ring-red-200")} -%}
+{%- set r = rotulos.get(situacao, ((situacao or "iniciando")|replace("_", " "), "bg-slate-100 text-slate-600 ring-slate-300")) -%}
+<section id="cabecalho" hx-get="/parcial/cabecalho" hx-trigger="every 5s" hx-swap="outerHTML" class="cartao flex flex-wrap items-center gap-x-8 gap-y-4 p-4">
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cadastro no A0</p>
+    <span class="etiqueta {{ r[1] }} mt-1">{{ r[0] }}</span>
+  </div>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Último sinal de vida</p>
+    <p class="mt-1 text-sm font-medium">{{ (ultimo_sinal or "—")[:19]|replace("T", " ") }}</p>
+  </div>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendentes</p>
+    <p class="mt-1 text-sm font-bold">{{ pendentes }}</p>
+  </div>
+  <form hx-post="/parcial/modo" hx-target="#cabecalho" hx-swap="outerHTML" class="flex items-center gap-2">
+    <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Modo</span>
+    <div class="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-900" role="group" aria-label="Modo de resposta">
+      <button name="modo" value="automatico" class="rounded-lg px-3 py-1.5 text-sm font-semibold {{ 'bg-white text-primaria shadow dark:bg-slate-700' if modo == 'automatico' else 'text-slate-500' }}" aria-pressed="{{ 'true' if modo == 'automatico' else 'false' }}">Automático</button>
+      <button name="modo" value="manual" class="rounded-lg px-3 py-1.5 text-sm font-semibold {{ 'bg-white text-primaria shadow dark:bg-slate-700' if modo == 'manual' else 'text-slate-500' }}" aria-pressed="{{ 'true' if modo == 'manual' else 'false' }}">Manual</button>
+    </div>
+  </form>
+  <form hx-post="/parcial/atraso" hx-trigger="change" hx-target="#cabecalho" hx-swap="outerHTML" class="flex items-center gap-2">
+    <label for="atraso" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Atraso (auto)</label>
+    <input id="atraso" name="atraso" type="number" min="0" max="10" step="0.5" value="{{ atraso }}" class="campo w-20"> <span class="text-xs text-slate-500">s</span>
+  </form>
+  <button class="btn-secundario ml-auto" hx-post="/parcial/recadastrar" hx-target="#cabecalho" hx-swap="outerHTML">Reenviar cadastro</button>
+  {% if ultimo_erro %}<p class="w-full text-sm text-red-600">{{ ultimo_erro }} · A0: <code>{{ a0_url }}</code></p>{% endif %}
+</section>

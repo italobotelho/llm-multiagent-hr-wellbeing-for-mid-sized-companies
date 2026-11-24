@@ -1,0 +1,31 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-89c2-a0400698bc37",
+  "acao": "a1.aplicar_decisao_rh",
+  "origem": "A0",
+  "destino": "A1",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-89c2-a0400698bc37"
+  },
+  "payload": {
+    "id_atestado": 1,
+    "decisao": "validar",
+    "motivo": null,
+    "adicionar_a_lista": false
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "RH",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": {
+    "nome": "Marina Souza Lima",
+    "canal": "portal",
+    "inicio_informado": "2026-11-20",
+    "dias_informados": 2
+  }
+}

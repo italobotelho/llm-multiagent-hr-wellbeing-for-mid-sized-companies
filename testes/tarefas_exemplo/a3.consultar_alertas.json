@@ -1,0 +1,24 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-bdcb-7e3de956c1d2",
+  "acao": "a3.consultar_alertas",
+  "origem": "A0",
+  "destino": "A3",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-bdcb-7e3de956c1d2"
+  },
+  "payload": {
+    "perfil": "RH",
+    "filtros": {}
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "RH",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

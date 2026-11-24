@@ -1,0 +1,60 @@
+{
+  "status": "OK",
+  "estado_proposto": "VALIDADO",
+  "payload": {
+    "id_atestado": "{{id_atestado}}",
+    "situacao_validacao": "VALIDADO_AUTOMATICO",
+    "divergencias": [],
+    "prazos_legais": {
+      "entrega_original": "{{prazo}}"
+    },
+    "atestado": {
+      "tipo": "{{tipo_atestado}}",
+      "nome_no_documento": "{{nome_completo}}",
+      "inicio": "{{inicio}}",
+      "fim": "{{fim}}",
+      "dias": "{{dias}}",
+      "data_emissao": "{{data_emissao}}",
+      "profissional": {
+        "nome": "{{profissional_nome}}",
+        "conselho": "{{profissional_conselho}}",
+        "numero": "{{profissional_numero}}",
+        "uf": "{{profissional_uf}}"
+      },
+      "clinica": "{{clinica}}"
+    }
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Atestado nº {{id_atestado}}",
+      "texto": "Pronto, {{nome}}! Seu atestado nº {{id_atestado}} foi registrado: {{dias}} dia(s) a partir de {{inicio_br}}.",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "atestado.registrado",
+      "dados": {
+        "id_atestado": "{{id_atestado}}",
+        "situacao_validacao": "VALIDADO_AUTOMATICO"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: registro validado_automatico",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

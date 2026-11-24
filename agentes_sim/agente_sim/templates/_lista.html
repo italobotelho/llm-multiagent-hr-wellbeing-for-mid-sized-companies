@@ -1,0 +1,24 @@
+{%- set st = {"pendente": "bg-amber-50 text-amber-700 ring-amber-200", "respondida": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+              "erro": "bg-red-50 text-red-700 ring-red-200"} -%}
+{% if not tarefas %}
+<div class="flex flex-col items-center gap-2 py-10 text-center text-slate-500">
+  <svg class="h-10 w-10 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+  <p>Nenhuma tarefa ainda. Use o SinergIA (http://localhost:8000) para gerar uma.</p>
+</div>
+{% else %}
+<ul class="divide-y divide-slate-100 dark:divide-slate-700">
+  {% for t in tarefas %}
+  <li>
+    <button class="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50"
+            hx-get="/parcial/tarefas/{{ t.id_mensagem }}" hx-target="#detalhe">
+      <span class="w-16 shrink-0 font-mono text-xs text-slate-500">{{ t.recebida_em[11:19] }}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-mono text-sm font-semibold">{{ t.acao }}</span>
+        <span class="block text-xs text-slate-500">caso {{ t.id_caso or "—" }} · colaborador {{ t.id_colaborador or "—" }} · {{ t.modo }}</span>
+      </span>
+      <span class="etiqueta {{ st.get(t.status, '') }}">{{ t.status }}</span>
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

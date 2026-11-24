@@ -1,0 +1,33 @@
+{
+  "status": "OK",
+  "estado_proposto": null,
+  "payload": {
+    "competencia": "{{competencia}}"
+  },
+  "saidas": [
+    {
+      "tipo": "aviso",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": 2
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Uma sugestão de benefício para você",
+      "texto": "Colaboradores com rotina parecida com a sua costumam aproveitar o convênio com academias (mensalidade reduzida).",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel",
+        "email"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [],
+  "decisao": {
+    "motivo": "Agente simulado: recomendação de exemplo",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

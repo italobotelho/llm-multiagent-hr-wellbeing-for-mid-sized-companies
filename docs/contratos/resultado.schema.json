@@ -1,0 +1,376 @@
+{
+  "$defs": {
+    "Correlacao": {
+      "additionalProperties": false,
+      "properties": {
+        "id_caso": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Caso"
+        },
+        "thread_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thread Id"
+        },
+        "id_tarefa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Tarefa"
+        }
+      },
+      "title": "Correlacao",
+      "type": "object"
+    },
+    "Decisao": {
+      "additionalProperties": false,
+      "properties": {
+        "motivo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motivo"
+        },
+        "usou_llm": {
+          "default": false,
+          "title": "Usou Llm",
+          "type": "boolean"
+        },
+        "confianca": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confianca"
+        },
+        "modelo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modelo"
+        }
+      },
+      "title": "Decisao",
+      "type": "object"
+    },
+    "Erro": {
+      "additionalProperties": false,
+      "properties": {
+        "codigo": {
+          "title": "Codigo",
+          "type": "string"
+        },
+        "mensagem": {
+          "title": "Mensagem",
+          "type": "string"
+        },
+        "reprocessavel": {
+          "default": false,
+          "title": "Reprocessavel",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "codigo",
+        "mensagem"
+      ],
+      "title": "Erro",
+      "type": "object"
+    },
+    "Evento": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "title": "Tipo",
+          "type": "string"
+        },
+        "dados": {
+          "additionalProperties": true,
+          "title": "Dados",
+          "type": "object"
+        }
+      },
+      "required": [
+        "tipo"
+      ],
+      "title": "Evento",
+      "type": "object"
+    },
+    "Para": {
+      "additionalProperties": false,
+      "properties": {
+        "perfil": {
+          "title": "Perfil",
+          "type": "string"
+        },
+        "id_colaborador": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id Colaborador"
+        }
+      },
+      "required": [
+        "perfil"
+      ],
+      "title": "Para",
+      "type": "object"
+    },
+    "Saida": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "default": "mensagem",
+          "enum": [
+            "mensagem",
+            "lembrete",
+            "aviso",
+            "alerta"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "para": {
+          "$ref": "#/$defs/Para"
+        },
+        "nivel_detalhe": {
+          "default": "individual",
+          "enum": [
+            "individual",
+            "pseudonimizado",
+            "agregado"
+          ],
+          "title": "Nivel Detalhe",
+          "type": "string"
+        },
+        "titulo": {
+          "title": "Titulo",
+          "type": "string"
+        },
+        "texto": {
+          "title": "Texto",
+          "type": "string"
+        },
+        "fontes": {
+          "items": {},
+          "title": "Fontes",
+          "type": "array"
+        },
+        "canais_sugeridos": {
+          "items": {
+            "enum": [
+              "painel",
+              "email"
+            ],
+            "type": "string"
+          },
+          "title": "Canais Sugeridos",
+          "type": "array"
+        },
+        "agendar_para": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agendar Para"
+        },
+        "sensivel": {
+          "default": false,
+          "title": "Sensivel",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "para",
+        "titulo",
+        "texto"
+      ],
+      "title": "Saida",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocolo": {
+      "const": "sinergia/1",
+      "default": "sinergia/1",
+      "title": "Protocolo",
+      "type": "string"
+    },
+    "id_mensagem": {
+      "format": "uuid",
+      "title": "Id Mensagem",
+      "type": "string"
+    },
+    "acao": {
+      "title": "Acao",
+      "type": "string"
+    },
+    "origem": {
+      "enum": [
+        "A0",
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "title": "Origem",
+      "type": "string"
+    },
+    "destino": {
+      "enum": [
+        "A0",
+        "A1",
+        "A2",
+        "A3"
+      ],
+      "title": "Destino",
+      "type": "string"
+    },
+    "correlacao": {
+      "$ref": "#/$defs/Correlacao"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    },
+    "tipo": {
+      "const": "RESULTADO",
+      "default": "RESULTADO",
+      "title": "Tipo",
+      "type": "string"
+    },
+    "em_resposta_a": {
+      "format": "uuid",
+      "title": "Em Resposta A",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "OK",
+        "PRECISA_HUMANO",
+        "ERRO"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "estado_proposto": {
+      "anyOf": [
+        {
+          "enum": [
+            "NOVO",
+            "RECEBIDO",
+            "VALIDADO",
+            "EM_VALIDACAO_RH",
+            "SEM_PENDENCIAS",
+            "DIVERGENCIA",
+            "ESCALADO",
+            "EM_ACOMPANHAMENTO",
+            "ENCERRADO"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estado Proposto"
+    },
+    "saidas": {
+      "items": {
+        "$ref": "#/$defs/Saida"
+      },
+      "title": "Saidas",
+      "type": "array"
+    },
+    "eventos": {
+      "items": {
+        "$ref": "#/$defs/Evento"
+      },
+      "title": "Eventos",
+      "type": "array"
+    },
+    "decisao": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Decisao"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "erro": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Erro"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "acao",
+    "origem",
+    "destino",
+    "em_resposta_a",
+    "status"
+  ],
+  "title": "Resultado",
+  "type": "object"
+}

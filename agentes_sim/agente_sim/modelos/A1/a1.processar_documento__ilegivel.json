@@ -1,0 +1,39 @@
+{
+  "status": "OK",
+  "estado_proposto": "NOVO",
+  "payload": {
+    "motivo": "ilegível"
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Foto ilegível",
+      "texto": "Não consegui ler a foto. Pode tirar outra, com boa luz e o documento inteiro?",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "atestado.invalido",
+      "dados": {
+        "motivo": "ilegível"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: ilegível",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

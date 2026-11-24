@@ -1,0 +1,43 @@
+{
+  "status": "OK",
+  "estado_proposto": "NOVO",
+  "payload": {
+    "motivo": "fim antes do início",
+    "faltando": [
+      "inicio",
+      "dias"
+    ]
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Confira as datas",
+      "texto": "A data de fim ({{fim_antes_br}}) ficou antes do início ({{inicio_br}}). Pode corrigir as datas?",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "atestado.invalido",
+      "dados": {
+        "motivo": "fim antes do início"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: dados inválidos",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

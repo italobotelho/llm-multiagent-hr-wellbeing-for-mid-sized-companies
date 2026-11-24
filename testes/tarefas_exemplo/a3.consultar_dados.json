@@ -1,0 +1,24 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-a844-a6b505ab3c30",
+  "acao": "a3.consultar_dados",
+  "origem": "A0",
+  "destino": "A3",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-a844-a6b505ab3c30"
+  },
+  "payload": {
+    "pergunta": "Qual o absenteísmo do mês?",
+    "perfil": "RH"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "RH",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

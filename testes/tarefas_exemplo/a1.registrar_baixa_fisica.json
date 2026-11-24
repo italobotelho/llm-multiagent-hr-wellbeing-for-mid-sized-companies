@@ -1,0 +1,30 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-9e08-5ca0453f2ae1",
+  "acao": "a1.registrar_baixa_fisica",
+  "origem": "A0",
+  "destino": "A1",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-9e08-5ca0453f2ae1"
+  },
+  "payload": {
+    "id_atestado": 1,
+    "recebido_por": "rh",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "RH",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": {
+    "nome": "Marina Souza Lima",
+    "canal": "portal",
+    "inicio_informado": "2026-11-20",
+    "dias_informados": 2
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "status": "OK",
+  "estado_proposto": null,
+  "payload": {
+    "id_solicitacao_epi": "{{id_solicitacao_epi}}"
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Solicitação de EPI nº {{id_solicitacao_epi}}",
+      "texto": "Sinto muito pelo EPI danificado, {{nome}}. Abri a solicitação de troca nº {{id_solicitacao_epi}}; o TST foi avisado e você retira o novo no almoxarifado. Até lá, não use o equipamento danificado.",
+      "fontes": [
+        "Procedimento interno PI-EPI-03 (fictício)"
+      ],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [
+    {
+      "tipo": "solicitacao_epi.aberta",
+      "dados": {
+        "id_solicitacao_epi": "{{id_solicitacao_epi}}",
+        "id_colaborador": "{{id_colaborador}}",
+        "descricao": "{{pergunta}}"
+      }
+    }
+  ],
+  "decisao": {
+    "motivo": "Agente simulado: relato de avaria",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

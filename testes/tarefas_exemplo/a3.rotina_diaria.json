@@ -1,0 +1,23 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "00000000-0000-4000-979a-a68b9ea7bf92",
+  "acao": "a3.rotina_diaria",
+  "origem": "A0",
+  "destino": "A3",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "00000000-0000-4000-979a-a68b9ea7bf92"
+  },
+  "payload": {
+    "data_referencia": "2026-11-24"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": null,
+    "perfil": "SISTEMA",
+    "canal": "painel",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

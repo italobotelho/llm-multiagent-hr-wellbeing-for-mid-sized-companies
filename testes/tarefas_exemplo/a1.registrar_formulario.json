@@ -1,0 +1,41 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-8305-d0bf3762cc4d",
+  "acao": "a1.registrar_formulario",
+  "origem": "A0",
+  "destino": "A1",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-8305-d0bf3762cc4d"
+  },
+  "payload": {
+    "formulario": {
+      "tipo": "ATESTADO_MEDICO",
+      "inicio": "2026-11-20",
+      "dias": 2,
+      "data_emissao": "2026-11-20",
+      "profissional": {
+        "nome": "Dra. Ana",
+        "conselho": "CRM",
+        "numero": "12345",
+        "uf": "SP"
+      },
+      "clinica": "Clínica Exemplo"
+    },
+    "arquivo": null
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 2,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": {
+    "nome": "Marina Souza Lima",
+    "canal": "portal",
+    "inicio_informado": "2026-11-20",
+    "dias_informados": 2
+  }
+}

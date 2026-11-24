@@ -1,0 +1,35 @@
+{
+  "status": "OK",
+  "estado_proposto": "NOVO",
+  "payload": {
+    "faltando": [
+      "inicio",
+      "dias"
+    ]
+  },
+  "saidas": [
+    {
+      "tipo": "mensagem",
+      "para": {
+        "perfil": "COLABORADOR",
+        "id_colaborador": "{{id_colaborador}}"
+      },
+      "nivel_detalhe": "individual",
+      "titulo": "Faltam dados",
+      "texto": "Qual foi o primeiro dia de ausência e quantos dias o atestado dá?",
+      "fontes": [],
+      "canais_sugeridos": [
+        "painel"
+      ],
+      "agendar_para": null,
+      "sensivel": false
+    }
+  ],
+  "eventos": [],
+  "decisao": {
+    "motivo": "Agente simulado: faltam início e dias",
+    "usou_llm": false,
+    "confianca": 1.0,
+    "modelo": null
+  }
+}

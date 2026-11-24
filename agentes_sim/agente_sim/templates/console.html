@@ -1,0 +1,70 @@
+{%- set cor = {"A1": "text-agente-a1", "A2": "text-agente-a2", "A3": "text-agente-a3"}[AGENTE] -%}
+{%- set fundo = {"A1": "bg-agente-a1", "A2": "bg-agente-a2", "A3": "bg-agente-a3"}[AGENTE] -%}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ AGENTE }} · Console · SinergIA</title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/sinergia.js" defer></script>
+</head>
+<body class="min-h-screen bg-fundo font-sans text-texto dark:bg-slate-900 dark:text-slate-100">
+  <div class="{{ fundo }} h-1.5 w-full"></div>
+  <header class="border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-700 dark:bg-slate-800/80">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3">
+      <span class="inline-flex items-center gap-2">
+        <img src="/static/img/simbolo.svg" alt="" class="h-8 w-8">
+        <span class="font-marca text-xl font-extrabold tracking-tight">Sinerg<span class="texto-gradiente">IA</span></span>
+      </span>
+      <span class="hidden h-6 w-px bg-slate-300 sm:block"></span>
+      <div>
+        <p class="font-marca text-lg font-bold {{ cor }}">{{ NOMES[AGENTE] }}</p>
+        <p class="text-xs text-slate-500">Agente simulado · console de observação</p>
+      </div>
+      <button type="button" data-tema class="btn-secundario ml-auto" aria-label="Alternar modo escuro">◐</button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+    <section id="cabecalho" hx-get="/parcial/cabecalho" hx-trigger="every 5s" hx-swap="outerHTML">
+      {% include "_cabecalho.html" %}
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-5">
+      <section class="cartao p-4 lg:col-span-2">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="subtitulo">Tarefas recebidas</h2>
+          <button class="btn-secundario text-xs" hx-post="/parcial/limpar" hx-target="#lista" hx-confirm="Apagar o histórico deste agente?">Limpar histórico</button>
+        </div>
+        <div id="lista" hx-get="/parcial/tarefas" hx-trigger="every 2s" hx-swap="innerHTML">{% include "_lista.html" %}</div>
+      </section>
+      <section id="detalhe" class="cartao p-4 lg:col-span-3">
+        <div class="flex h-full min-h-60 flex-col items-center justify-center gap-2 text-center text-slate-500">
+          <img src="/static/img/simbolo.svg" alt="" class="h-12 w-12 opacity-40">
+          <p>Clique numa tarefa para ver a TAREFA, o anexo e responder.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="cartao p-4">
+      <h2 class="subtitulo mb-1">Resposta padrão do modo automático</h2>
+      <p class="mb-3 text-sm text-slate-500">Escolha a variante que o agente usa para cada ação quando estiver em modo automático.</p>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for acao, padrao in padroes.items() %}
+        <form hx-post="/parcial/variante" hx-trigger="change" hx-swap="none" class="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+          <input type="hidden" name="acao" value="{{ acao }}">
+          <label class="rotulo font-mono text-xs" for="v-{{ loop.index }}">{{ acao }}</label>
+          <select id="v-{{ loop.index }}" name="variante" class="campo">
+            {% for v in opcoes[acao] %}<option value="{{ v }}" {% if v == padrao %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select>
+        </form>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+  <footer class="pb-6 text-center text-xs text-slate-500">SinergIA · Metalúrgica Horizonte · agente simulado (só desenvolvimento)</footer>
+  <div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2" aria-live="polite"></div>
+</body>
+</html>

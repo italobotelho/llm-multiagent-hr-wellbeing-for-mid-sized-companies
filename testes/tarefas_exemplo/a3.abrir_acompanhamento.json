@@ -1,0 +1,30 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-986d-6b4bc2d02030",
+  "acao": "a3.abrir_acompanhamento",
+  "origem": "A0",
+  "destino": "A3",
+  "correlacao": {
+    "id_caso": 1,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-986d-6b4bc2d02030"
+  },
+  "payload": {
+    "id_caso": 1,
+    "id_atestado": 1,
+    "periodo": {
+      "inicio": "...",
+      "fim": "..."
+    },
+    "origem": "FORMULARIO",
+    "situacao_validacao": "VALIDADO_AUTOMATICO"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 2,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}
