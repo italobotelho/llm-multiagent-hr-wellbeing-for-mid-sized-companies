@@ -8,15 +8,15 @@ Passo a passo para quem nunca usou Docker. Copie e cole os comandos no terminal.
 
 - Ubuntu (ou outro Linux) com **Docker Engine** e o plugin **compose** (`docker compose version` precisa responder).
 - `make` e `git` (`sudo apt install make git`).
-- 4 GB de RAM livres e as portas 5432, 8000, 8025, 1025, 8080, 8101, 8102 e 8103 livres.
+- 4 GB de RAM livres e as portas 5432, 8000, 8025, 1025, 8080, 8101 e 8103 livres. O console local do A2 usa 8112 por padrão.
 - Para rodar os testes no computador: [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`).
 
 ## 2. Preparar o `.env`
 
 ```bash
 cd /home/leaonid/Projetos/sinergia2
-cp .env.example .env
-cp agentes_sim/.env.example agentes_sim/.env
+cp -n .env.example .env
+cp -n agentes_sim/.env.example agentes_sim/.env
 # opcional: colar GROQ_API_KEY=gsk_... no .env (sem chave, o LLM fica em modo falso: regras e menu)
 ```
 
@@ -30,13 +30,22 @@ make status        # = docker compose ps                 (tudo "healthy"; o db-i
 
 A primeira vez demora alguns minutos (baixa as imagens e compila o CSS).
 
-## 4. Subir os agentes simulados
+## 4. Subir os agentes
 
 ```bash
-make agentes       # = docker compose -f agentes_sim/docker-compose.yml up -d --build
+make a2-indice     # prepare o índice na primeira instalação
+make agentes       # A1-Sinergia, A2-Sinergia e A3 simulado
 ```
 
-Eles se cadastram sozinhos no A0 com o código `dev-registro-1234`.
+Os agentes se cadastram no A0 com o código de `agentes_sim/.env`. A primeira
+ingestão pode baixar o modelo de embeddings. Para uma instalação que já usa
+o A2 simulado, siga a [sequência de troca](estudo/GUIA_AGENTES_REAIS.md#troca-do-a2).
+
+O A1-Sinergia usa as migrações `0008_a1_integracao.sql` e `0009_a1_vinculos_historicos.sql` do banco do núcleo. Em
+uma atualização, confirme que as migrações estão aplicadas antes de iniciar o
+novo A1. O comando `make agentes` constrói a imagem e para o A1 simulado
+antes de subir os agentes. Faça a troca depois de verificar se os casos pendentes do
+simulador têm vínculo com o registro correspondente. O painel exigirá aprovação do novo cadastro de A1.
 
 ## 5. Aprovar os agentes
 
@@ -46,9 +55,8 @@ Eles se cadastram sozinhos no A0 com o código `dev-registro-1234`.
 
 ## 6. Abrir os consoles dos agentes
 
-- A1: <http://localhost:8101> · A2: <http://localhost:8102> · A3: <http://localhost:8103>
-
-Cada console mostra as tarefas que chegam do A0, tem a chave **Automático / Manual** e permite responder à mão.
+- Para usar o A1-Sinergia diretamente, execute `make a1-console` e abra <http://localhost:8101>. O painel usa memória própria e dados de teste. Os testes da integração com o A0 ficam na página **Agentes**. O A3 simulado tem console em <http://localhost:8103>.
+- A2 em <http://127.0.0.1:8112> após `make a2-console` no host Linux. Abra **Atendimento**. O console roda mesmo com o A0 desligado.
 
 ## 7. Primeiro teste
 
@@ -83,9 +91,11 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | Alvo | Comando equivalente | Para quê |
 |---|---|---|
 | `make up` | `docker compose up -d --build` | Sobe o núcleo |
-| `make agentes` | `docker compose -f agentes_sim/docker-compose.yml up -d --build` | Sobe os 3 agentes simulados |
+| `make agentes` | Compose dos agentes, com configuração do núcleo e dos agentes | Sobe A1-Sinergia, A2-Sinergia e A3 |
+| `make a2-indice` | `docker compose -f agentes_sim/docker-compose.yml run --rm --build --no-deps a2-console python -m agente_a2 ingerir` | Prepara o índice local do A2 |
+| `make a2-console` | `docker compose -f agentes_sim/docker-compose.yml run --rm --no-deps a2-console` | Abre o atendimento local do A2 |
 | `make tudo` | `make up agentes` | Os dois |
-| `make down` | `docker compose -f agentes_sim/docker-compose.yml down; docker compose down` | Para tudo |
+| `make down` | `docker compose -f agentes_sim/docker-compose.yml --profile retorno-a1 --profile console-a1 --profile retorno-a2 --profile console-a2 down; docker compose down` | Para tudo |
 | `make reset` | idem com `-v` | Para e apaga os volumes |
 | `make status` | `docker compose ps` (núcleo e agentes) | Situação dos contêineres |
 | `make logs` / `logs-init` / `logs-a0` | `docker compose logs -f [serviço]` | Logs |
@@ -107,7 +117,7 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | O quê | Endereço | Acesso |
 |---|---|---|
 | SinergIA | <http://localhost:8000> | admin, rh, gestor, tst, auditor ou matrícula (ex.: 10002) — senha `1234` |
-| Consoles dos agentes | <http://localhost:8101>, <http://localhost:8102>, <http://localhost:8103> | sem login |
+| Consoles dos agentes | <http://127.0.0.1:8112>, <http://localhost:8103> | A2 local e A3 simulado. Teste o A1 pelo painel administrativo do A0. |
 | Mailpit | <http://localhost:8025> | — |
 | Adminer | <http://localhost:8080> | servidor `db`, usuário `admin`, senha `1234`, banco `sinergia` |
 | API do A0 | <http://localhost:8000/docs> | — |

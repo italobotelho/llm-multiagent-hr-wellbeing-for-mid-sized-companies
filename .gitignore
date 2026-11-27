@@ -9,3 +9,18 @@ servicos/a0/static/css/app.css
 agentes_sim/agente_sim/static/css/app.css
 /dados/
 *.sqlite3
+
+# Local configuration, credentials and database exports
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.sql.gz
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]

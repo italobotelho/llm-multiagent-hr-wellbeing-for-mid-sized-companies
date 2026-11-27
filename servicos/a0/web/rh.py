@@ -92,7 +92,9 @@ def baixa_original(request: Request, id_caso: int, u: dict = Depends(RH)):
                           payload={"id_atestado": k["id_atestado"], "recebido_por": u["login"], "data_hora": tempo.agora().isoformat()},
                           id_caso=id_caso, registro_inicial=k["registro_inicial"])
     auditoria.acesso("BAIXA_ORIGINAL", id_usuario=u["id_usuario"], login=u["login"], detalhe={"id_caso": id_caso})
-    if d.status == "RESPONDIDA" and d.resultado:
+    if d.status == "RESPONDIDA" and d.resultado and d.resultado["status"] == "ERRO":
+        aviso = ("erro", d.resultado["erro"]["mensagem"])
+    elif d.status == "RESPONDIDA" and d.resultado:
         processador.aplicar(processador.tarefa(d.id_mensagem), d.resultado)
         aviso = ("ok", f"Baixa do original do atestado nº {k['id_atestado']} registrada.")
     elif d.status == "AGUARDANDO":

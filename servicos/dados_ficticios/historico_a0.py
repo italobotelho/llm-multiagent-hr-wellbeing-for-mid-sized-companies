@@ -152,6 +152,8 @@ class HistoricoA0:
             atestado = g.novo_atestado(idc, tipo, inicio_doc, dias, situacao=situacao, origem=origem,
                                        fora=fora, clinica_fora=detalhe == "CLINICA_DESCONHECIDA",
                                        emissao=inicio_doc, baixa=False if situacao == "EM_VALIDACAO_RH" else None)
+        if atestado:
+            atestado["id_caso_a0"] = id_caso
         prof = atestado["_prof"] if atestado else {"nome": "Dra. " + g.fake.first_name_female() + " " + g.fake.last_name(),
                                                    "conselho": "CRM", "numero": str(r.randint(20000, 199999)), "uf": "SP"}
         clinica = atestado["clinica_texto"] if atestado else g._clinica(tipo)

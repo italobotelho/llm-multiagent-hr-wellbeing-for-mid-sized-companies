@@ -1,4 +1,4 @@
-# SinergIA 2 — agentes simulados A1, A2 e A3 (mesma imagem, variável AGENTE).
+# SinergIA 2 — A1-Sinergia e A2-Sinergia, com A3 simulado.
 # Suba o núcleo antes (ele cria a rede sinergia2-rede).
 name: sinergia2-agentes
 
@@ -10,9 +10,25 @@ x-agente: &agente
   networks: [rede]
   restart: unless-stopped
 
+x-a2: &a2
+  image: ${A2_IMAGEM:-sinergia2-a2}
+  build: { context: agente_sim/modelos/A2-sinergia }
+  env_file: .env
+  volumes:
+    - a2_dados:/app/dados
+    - a2_indice:/app/indice_local
+    - a2_embeddings:/app/cache_embeddings
+
+x-a2-env: &a2-env
+  TZ: America/Sao_Paulo
+  HF_HOME: /app/cache_embeddings
+  RAG_PASTA_BASES: /app/bases_pdf
+  RAG_INDICE_LOCAL: /app/indice_local
+
 services:
   agente-a1:
     <<: *agente
+    profiles: [retorno-a1]
     environment: { AGENTE: A1, PORTA: "8101", HOST_PUBLICO: agente-a1, TZ: America/Sao_Paulo }
     ports: ["8101:8101"]
     healthcheck: &saude
@@ -20,11 +36,79 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  a1-sinergia:
+    image: ${A1_IMAGEM:-sinergia2-a1}
+    build:
+      context: ..
+      dockerfile: agentes_sim/agente_sim/modelos/A1-sinergia/Dockerfile.integracao
+    env_file: .env
+    environment:
+      PORTA: "8101"
+      A1_HOST_PUBLICO: a1-sinergia
+      A1_MODO_LLM: ${A1_MODO_LLM:-mock}
+      A1_DATABASE_DSN: ${A1_DATABASE_DSN:-host=db dbname=${DB_NOME:-sinergia} user=a1_recepcao}
+      A1_DATABASE_PASSWORD: ${A1_DATABASE_PASSWORD:-${SENHA_PAPEIS:-1234}}
+      A1_ARQUIVO_TOKEN: /var/lib/sinergia-a1/token
+      DATABASE_URL: ""
+      POLITICA_CID: nao_extrair
+      WHO_ICD_ENABLED: "false"
+    expose: ["8101"]
+    volumes: [a1_cadastro:/var/lib/sinergia-a1]
+    networks: [rede]
+    restart: unless-stopped
+    healthcheck: *saude
+  a1-console:
+    profiles: [console-a1]
+    image: sinergia2-a1-console
+    build:
+      context: ..
+      dockerfile: agentes_sim/agente_sim/modelos/A1-sinergia/Dockerfile.integracao
+      target: painel
+    environment:
+      DATABASE_URL: ""
+      A1_MODO_REPO: memoria
+      A1_MODO_LLM: mock
+      ATESTADOS_STORAGE_DIR: /tmp/a1-atestados
+      WHO_ICD_ENABLED: "false"
+    ports: ["127.0.0.1:8101:8101"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   agente-a2:
     <<: *agente
+    profiles: [retorno-a2]
     environment: { AGENTE: A2, PORTA: "8102", HOST_PUBLICO: agente-a2, TZ: America/Sao_Paulo }
     ports: ["8102:8102"]
     healthcheck: *saude
+  a2-sinergia:
+    <<: *a2
+    environment:
+      <<: *a2-env
+      A2_HOST_API: 0.0.0.0
+      A2_PORTA_API: "8102"
+      A2_HOST_PUBLICO: a2-sinergia
+      A2_PORTA_PUBLICA: "8102"
+      A2_ESTADO_API: /app/dados/api_a0.sqlite3
+    expose: ["8102"]
+    networks: [rede]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8102/saude', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  a2-console:
+    <<: *a2
+    profiles: [console-a2]
+    environment:
+      <<: *a2-env
+      A0_URL: ""
+      CODIGO_REGISTRO: ""
+    network_mode: host
+    command: ["python", "-m", "agente_a2.web", "${A2_CONSOLE_PORTA:-8112}"]
   agente-a3:
     <<: *agente
     environment: { AGENTE: A3, PORTA: "8103", HOST_PUBLICO: agente-a3, TZ: America/Sao_Paulo }
@@ -32,7 +116,11 @@ services:
     healthcheck: *saude
 
 volumes:
+  a1_cadastro:
   agentes_sim_dados:
+  a2_dados:
+  a2_indice:
+  a2_embeddings:
 
 networks:
   rede:

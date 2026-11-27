@@ -115,17 +115,17 @@ def aplicar(t: dict, resultado: dict, *, chat: dict | None = None, seguir_em_fun
     resumo = {"aplicado": False, "estado": None, "estado_aceito": True, "saidas_chat": [], "eventos": resultado.get("eventos") or []}
     if (t.get("thread_id") or "").startswith("teste:"):
         return resumo  # TAREFA de teste do painel: só fica no tráfego
-    marcou = bd.executar("""UPDATE orquestracao.tarefa_agente SET aplicada_em = now()
-                            WHERE id_mensagem = :i AND aplicada_em IS NULL""", i=str(t["id_mensagem"]))
-    if not marcou:
-        return resumo | {"ja_aplicado": True}
-    resumo["aplicado"] = True
     id_caso = t.get("id_caso")
     payload = resultado.get("payload") or {}
     quem = resultado.get("origem")
     decisao = resultado.get("decisao") or {}
     emails: list[int] = []
     with bd.transacao() as con:
+        marcou = bd.executar("""UPDATE orquestracao.tarefa_agente SET aplicada_em = now()
+                                WHERE id_mensagem = :i AND aplicada_em IS NULL""", con, i=str(t["id_mensagem"]))
+        if not marcou:
+            return resumo | {"ja_aplicado": True}
+        resumo["aplicado"] = True
         if id_caso:
             _atualizar_caso(con, id_caso, payload)
             if resultado.get("estado_proposto"):

@@ -1,0 +1,33 @@
+# Use exclusivamente com um A0 de laboratório e sem outro serviço cadastrado como A1.
+services:
+  a1-sinergia:
+    build:
+      context: ..
+      dockerfile: agentes_sim/agente_sim/modelos/A1-sinergia/Dockerfile.integracao
+    image: sinergia2-a1-laboratorio
+    environment:
+      A0_URL: ${A1_LAB_A0_URL:?Informe o endereço interno do A0 de laboratório}
+      A1_CODIGO_REGISTRO: ${A1_LAB_CODIGO_REGISTRO:?Informe o código do A0 de laboratório}
+      A1_HOST_PUBLICO: a1-sinergia
+      A1_DATABASE_DSN: ${A1_LAB_DATABASE_DSN:?Informe o DSN do papel a1_recepcao de laboratório}
+      A1_DATABASE_PASSWORD: ${A1_LAB_DATABASE_PASSWORD:?Informe a senha do papel de laboratório}
+      A1_ARQUIVO_TOKEN: /var/lib/sinergia-a1/token
+      A1_MODO_LLM: mock
+      DATABASE_URL: ""
+      POLITICA_CID: nao_extrair
+      WHO_ICD_ENABLED: "false"
+    networks: [laboratorio]
+    volumes: [cadastro:/var/lib/sinergia-a1]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/saude', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  cadastro:
+
+networks:
+  laboratorio:
+    external: true
+    name: ${A1_LAB_REDE:?Informe a rede exclusiva do laboratório}

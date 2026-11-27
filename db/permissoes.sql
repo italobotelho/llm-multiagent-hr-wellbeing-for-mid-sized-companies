@@ -23,6 +23,7 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 -- ============ a0_orquestrador ============
 GRANT USAGE ON SCHEMA cadastro, afastamento, bem_estar, apoio, orquestracao, configuracao, relatorio TO a0_orquestrador;
 GRANT SELECT ON ALL TABLES IN SCHEMA cadastro, afastamento, bem_estar, apoio, orquestracao, configuracao, relatorio TO a0_orquestrador;
+REVOKE SELECT ON afastamento.resultado_a1 FROM a0_orquestrador;
 GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA orquestracao, configuracao TO a0_orquestrador;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA orquestracao, configuracao, cadastro TO a0_orquestrador;
 -- Tabelas só inserção: além do trigger, sem UPDATE/DELETE.

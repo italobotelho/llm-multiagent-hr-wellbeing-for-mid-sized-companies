@@ -111,9 +111,11 @@ def decidir(request: Request, id_caso: int, decisao: str = Form(...), motivo: st
                      detalhe={"id_caso": id_caso, "decisao": decisao, "motivo": motivo, "adicionados": adicionados})
     d = cliente.despachar("a1.aplicar_decisao_rh", contexto={"id_colaborador": k["id_colaborador"], "perfil": "RH", "canal": "painel"},
                           payload={"id_atestado": k["id_atestado"], "decisao": final, "motivo": motivo or None,
-                                   "adicionar_a_lista": decisao == "validar_adicionar"},
+                                   "adicionar_a_lista": decisao == "validar_adicionar", "decidido_por": u["login"]},
                           id_caso=id_caso, registro_inicial=k["registro_inicial"])
-    if d.status == "RESPONDIDA" and d.resultado:
+    if d.status == "RESPONDIDA" and d.resultado and d.resultado["status"] == "ERRO":
+        aviso = ("erro", d.resultado["erro"]["mensagem"])
+    elif d.status == "RESPONDIDA" and d.resultado:
         processador.aplicar(processador.tarefa(d.id_mensagem), d.resultado)
         texto = {"validar": "Atestado validado.", "pedir_correcao": "Correção pedida ao funcionário.", "rejeitar": "Atestado rejeitado."}[final]
         if adicionados:

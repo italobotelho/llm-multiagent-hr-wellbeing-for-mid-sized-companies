@@ -21,7 +21,7 @@ from langgraph.types import Command, interrupt
 from sinergia_comum.bd import url_psycopg
 from sinergia_comum.protecao import remover_dados_sensiveis
 
-from .. import bd, modelos_mensagem
+from .. import bd, llm, modelos_mensagem
 from ..agentes import cliente
 from ..casos import estados, processador
 from ..entrega import servico as entrega
@@ -122,10 +122,30 @@ def _menu(s: Estado, texto: str = "Posso ajudar em mais alguma coisa?") -> None:
     mensagens.publicar(s["id_conversa"], "A0", texto, "BOTOES", {"menu": True}, rastro={"rota": s.get("rota")})
 
 
+CUMPRIMENTOS = frozenset({
+    "oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "como vai",
+    "oi tudo bem", "ola tudo bem", "oi como vai", "ola como vai",
+})
+
+
 def responder_a0(s: Estado) -> dict:
     """Respostas do próprio A0 (sem agente): sensível, RH, fora do escopo, menu."""
     tipo, conv = s["tipo_rota"], s["id_conversa"]
     rastro = {"rota": s.get("rota"), "agentes": []}
+    entrada = s.get("entrada") or {}
+    texto = s.get("texto") or ""
+    if (tipo in ("MENU", "FORA_ESCOPO") and not entrada.get("botao")
+            and not entrada.get("id_arquivo") and assuntos.normalizar(texto) in CUMPRIMENTOS):
+        try:
+            resposta = llm.responder_cumprimento(texto)
+        except llm.LLMIndisponivel:
+            resposta = None
+        if resposta is not None:
+            conteudo, modelo = resposta
+            if conteudo.texto.strip():
+                mensagens.publicar(conv, "A0", conteudo.texto.strip(),
+                                   rastro=rastro | {"resposta_llm": {"modelo": modelo}})
+                return {}
     if tipo == "SENSIVEL":
         _, texto = modelos_mensagem.texto("acolhimento_sensivel", nome=s["nome"])
         with bd.transacao() as con:
@@ -193,7 +213,7 @@ def abrir_ou_carregar_caso(s: Estado) -> dict:
             confirmado["profissional"] = {**lidos["profissional"], **corrigidos["profissional"]}
         mudou = [k for k, v in corrigidos.items() if lidos.get(k) != v]
         return {"id_caso": aberto["id_caso"], "acao": "a1.confirmar", "registro_inicial": aberto["registro_inicial"],
-                "payload": {"atestado_confirmado": confirmado, "campos_corrigidos": mudou}}
+                "payload": {"atestado_confirmado": confirmado, "campos_corrigidos": mudou, "atestado_extraido": lidos}}
     if aberto:
         caso = aberto
     else:

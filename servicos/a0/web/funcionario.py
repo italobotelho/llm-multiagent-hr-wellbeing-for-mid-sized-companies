@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sinergia_comum import tempo
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as ArquivoRecebido
 
 from .. import arquivos, auditoria, bd, modelos_mensagem, seguranca
@@ -124,7 +125,7 @@ async def chat_mensagem(request: Request, u: dict = Depends(FUNC)):
         entrada["rotulo"] = "Corrigi os dados" if campos else "Confirmo os dados"
     if not (texto or botao or entrada.get("id_arquivo")):
         return HTMLResponse("", status_code=204)
-    grafo.conversar(u, entrada)
+    await run_in_threadpool(grafo.conversar, u, entrada)
     return HTMLResponse("", headers={"HX-Trigger": "novas"})
 
 
@@ -193,7 +194,7 @@ def registrar_ausencia(request: Request, tipo: str = Form(...), inicio: str = Fo
     if d.status == "RESPONDIDA" and d.resultado:
         processador.aplicar(processador.tarefa(d.id_mensagem), d.resultado)
         texto = next((s["texto"] for s in d.resultado.get("saidas") or []), f"Caso {id_caso} registrado.")
-        aviso = ("ok" if d.resultado["status"] != "ERRO" else "erro", texto)
+        aviso = ("erro", d.resultado["erro"]["mensagem"]) if d.resultado["status"] == "ERRO" else ("ok", texto)
     elif d.status == "AGUARDANDO":
         aviso = ("info", f"Recebido (caso {id_caso})! O A1 está respondendo em modo manual; você recebe um aviso quando ele terminar.")
     else:

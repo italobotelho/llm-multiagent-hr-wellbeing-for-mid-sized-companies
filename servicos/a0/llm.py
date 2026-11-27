@@ -40,6 +40,17 @@ class ClassificacaoAssunto(BaseModel):
     motivo: str = Field(description="uma frase curta explicando a escolha")
 
 
+class RespostaCumprimento(BaseModel):
+    texto: str = Field(min_length=1, max_length=240, description="Resposta breve em português brasileiro")
+
+
+def responder_cumprimento(texto: str) -> tuple[RespostaCumprimento, str] | None:
+    sistema = ("Você é o assistente SinergIA. Responda ao cumprimento em português brasileiro, "
+               "em até duas frases curtas, e pergunte como pode ajudar. "
+               "Não invente informações sobre a empresa nem afirme que executou ações.")
+    return _chamar("responder_cumprimento", RespostaCumprimento, sistema, texto)
+
+
 class ClassificacaoRH(BaseModel):
     intencao: Literal["CONSULTA_DADOS", "CONSULTA_ALERTAS", "CONSULTA_NORMA", "ACAO", "AJUDA"]
     confianca: float = Field(ge=0, le=1)

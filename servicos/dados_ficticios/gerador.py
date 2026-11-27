@@ -452,7 +452,7 @@ class Gerador:
         a = self.add("afastamento.atestado", id_atestado=ida, id_colaborador=idc, tipo=tipo, data_emissao=emissao, inicio=inicio,
                      fim=fim, dias=dias, id_profissional=id_prof, profissional_texto=texto,
                      clinica_texto=self._clinica(tipo, clinica_fora), origem_registro=origem, situacao_validacao=situacao,
-                     prazo_entrega_original=prazo, criado_em=dt(emissao, 10, self.rng.randint(0, 59)))
+                     prazo_entrega_original=prazo, criado_em=dt(emissao, 10, self.rng.randint(0, 59)), id_caso_a0=None)
         a["_prof"] = info
         self.ocupado[idc].append((inicio, fim, "atestado"))
         if baixa is None:

@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!src/
+!src/**
+!bases_pdf/
+!bases_pdf/**
+!fixtures/
+!fixtures/**
+!web/
+!web/dist/
+!web/dist/**
+**/__pycache__/

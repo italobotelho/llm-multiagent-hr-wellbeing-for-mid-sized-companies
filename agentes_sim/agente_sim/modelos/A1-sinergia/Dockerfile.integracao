@@ -1,0 +1,23 @@
+FROM python:3.12-slim AS base
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PYTHONPATH=/app/pacotes:/app/src
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir fastapi uvicorn httpx pydantic python-dotenv \
+       langchain-groq "psycopg[binary]" pillow numpy pymupdf rapidocr-onnxruntime
+
+COPY pacotes/sinergia_contratos /app/pacotes/sinergia_contratos
+COPY agentes_sim/agente_sim/modelos/A1-sinergia/src /app/src
+COPY agentes_sim/agente_sim/modelos/A1-sinergia/.storage/atestados/atestado_sem_cid_crm.pdf /app/amostra.pdf
+ENV A1_AMOSTRA_TESTE=/app/amostra.pdf
+RUN mkdir -p /var/lib/sinergia-a1 && chown 65534:65534 /var/lib/sinergia-a1
+FROM base AS painel
+RUN pip install --no-cache-dir streamlit jsonschema
+USER 65534:65534
+CMD ["streamlit", "run", "/app/src/sinergia/agentes/a1_recepcao/painel/app.py", "--server.address=0.0.0.0", "--server.port=8101", "--server.headless=true", "--browser.gatherUsageStats=false"]
+
+FROM base AS integracao
+USER 65534:65534
+CMD ["uvicorn", "sinergia.agentes.a1_recepcao.api_a0:app", "--host", "0.0.0.0", "--port", "8101", "--no-access-log"]
