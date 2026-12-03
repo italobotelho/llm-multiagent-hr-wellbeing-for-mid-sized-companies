@@ -1,0 +1,115 @@
+\section{Documentação dos Agentes}
+\label{sec:agentes}
+
+As Subseções~\ref{sec:a0} a~\ref{sec:a3} documentam os agentes na ordem canônica (\textbf{A0 $\rightarrow$ A1 $\rightarrow$ A2 $\rightarrow$ A3}) conforme o código-fonte verificado no repositório integrado; a Subseção~\ref{sec:guardrails} consolida a auditoria de guardrails. A pilha tecnológica completa e a formulação matemática do RAG são apresentadas nas Seções~\ref{sec:materiais} e~\ref{sec:rag-tratamento}, respectivamente.
+
+% ============================================================================
+\subsection{A0 --- Orquestrador (implementado e validado)}
+\label{sec:a0}
+
+\textbf{Objetivo e usuários.} Única porta de comunicação entre usuários (Colaborador, RH/DP, Gestor, TST, Auditor e Administrador) e agentes especialistas via portal web responsivo e notificações SMTP.
+
+\textbf{Entradas e processamento.} Recebe sessões web (\texttt{POST /entrar}), mensagens e anexos do chat (\texttt{POST /chat/mensagem}), formulário de ausência em 3 passos (\texttt{POST /ausencia}), decisões e consultas do RH (\texttt{/rh/fila}, \texttt{/rh/chat}), callbacks dos agentes (\texttt{/agentes/*}) e gatilhos do APScheduler, articulando cinco subsistemas determinísticos:
+\begin{itemize}
+    \item \textbf{Grafo LangGraph (11 nós):} em \texttt{servicos/a0/grafo/conversa.py}, cada mensagem percorre \texttt{receber} $\rightarrow$ \texttt{proteger} (mascaramento de CPF e senha) $\rightarrow$ \texttt{classificar} (precedência: botões especiais $\rightarrow$ anexo $\rightarrow$ chip escolhido $\rightarrow$ palavras-chave em \texttt{configuracao.assunto} $\rightarrow$ LLM rápido com confiança $\ge 0{,}5$ $\rightarrow$ menu) $\rightarrow$ ramificação para \texttt{responder\_a0} (acolhimento sensível com CVV~188 e caixa humana prioritária, falar com o RH, fora do escopo, cumprimentos e menu), \texttt{abrir\_ou\_carregar\_caso} (A1) ou \texttt{preparar\_a2} (A2) $\rightarrow$ \texttt{despachar} $\rightarrow$ \texttt{aguardar\_resultado} (\texttt{interrupt} em HTTP~202 com \textit{checkpoint} \texttt{PostgresSaver}, retomado por \texttt{POST /agentes/resultados}) $\rightarrow$ \texttt{aplicar\_resultado} $\rightarrow$ \texttt{tratar\_eventos} $\rightarrow$ \texttt{enfileirar\_entrega}.
+    \item \textbf{Máquina de estados e eventos:} controla 9 estados (\texttt{NOVO}, \texttt{RECEBIDO}, \texttt{VALIDADO}, \texttt{EM\_VALIDACAO\_RH}, \texttt{SEM\_PENDENCIAS}, \texttt{DIVERGENCIA}, \texttt{ESCALADO}, \texttt{EM\_ACOMPANHAMENTO}, \texttt{ENCERRADO}) em 18 transições com bloqueio transacional (\texttt{SELECT ... FOR UPDATE}) e trilha imutável (\texttt{caso\_transicao}, incluindo recusas com \texttt{aceita = false}), além de 9 eventos de domínio reagidos em segundo plano.
+    \item \textbf{Transporte \texttt{sinergia/1} e anexos:} gerencia auto-registro, aprovação administrativa, heartbeat (janela \texttt{online} de 150~s em \texttt{configuracao.vw\_agente}), despacho Bearer HTTP/HTTPS (até 2 repetições em erro de rede com o mesmo \texttt{id\_mensagem}) e links assinados de anexos (15~min, \texttt{SHA-256}).
+    \item \textbf{Turnos, desconexão e 7 jobs APScheduler:} utiliza \texttt{jornada\_inicio} e \texttt{jornada\_fim} por colaborador; \texttt{motivo\_espera()} retém avisos/lembretes em férias, afastamentos ou fora do turno até \texttt{\_proximo\_turno()}. Opera \textbf{7 jobs} em \texttt{America/Sao\_Paulo} (\texttt{servicos/a0/agendador/jobs.py}): \texttt{entregas} (1~min), \texttt{assincronas} (1~min), \texttt{confirmacoes} (1~h), \texttt{limpeza} (03:00), além dos jobs configuráveis que iniciam desativados em desenvolvimento \texttt{rotina\_a3} (07:00), \texttt{lembretes\_pausa} (15~min $\rightarrow$ \texttt{a2.gerar\_lembretes}) e \texttt{recomendacao} (dia 1, 09:00 $\rightarrow$ \texttt{a2.recomendar\_beneficios}, reservado).
+    \item \textbf{Chat de Dados do RH e Dashboards:} classifica perguntas do RH em 5 intenções (\texttt{CONSULTA\_DADOS}, \texttt{CONSULTA\_ALERTAS}, \texttt{CONSULTA\_NORMA} via A2, \texttt{ACAO} com dupla confirmação e \texttt{AJUDA}) e exibe painéis agregados ($k \ge 5$, \enquote{menos de 5}).
+\end{itemize}
+
+\textbf{Prompts e limitações verificadas em código.} O cliente único (\texttt{servicos/a0/llm.py}, \texttt{ChatGroq} \texttt{temperature = 0}, \texttt{max\_retries = 2}, saída \texttt{json\_schema} e modo falso determinístico) mantém quatro prompts: \texttt{classificar\_assunto}, \texttt{classificar\_intencao\_rh}, \texttt{responder\_cumprimento} (\texttt{openai/gpt-oss-20b}) e \texttt{decidir\_excecao} (\texttt{openai/gpt-oss-120b}). A auditoria do código atual identificou cinco pendências no A0: (i)~\texttt{protecao.py} mascara apenas CPF e senha (não mascara e-mail, telefone ou CID); (ii)~\texttt{decidir\_excecao} e \texttt{responder\_cumprimento} não possuem filtro pós-LLM determinístico; (iii)~\texttt{entrega/servico.py:66} exige \texttt{weekday() < 5} na verificação instantânea, bloqueando entregas na madrugada de sábado para turnos noturnos iniciados na sexta-feira; (iv)~o prompt \texttt{classificar\_assunto} (\texttt{llm.py:129}) e os rodapés SMTP (\texttt{entrega/servico.py:151,158}) mantêm menção fixa à empresa de demonstração \enquote{Metalúrgica Horizonte}; e (v)~em \texttt{configuracao\_inicial.py:33}, a palavra-chave \texttt{"13º"} no assunto \enquote{Falar com o RH} (ordem~3) intercepta dúvidas de 13.º salário antes do A2 (F2, ordem~20).
+
+% ============================================================================
+\subsection{A1 --- Recepção e Processamento (implementado no núcleo; parcial na extensão clínica)}
+\label{sec:a1}
+
+\textbf{Objetivo e superfície integrada.} Recepcionar atestados e declarações via chat ou formulário, extrair e validar campos sob conferência humana, gravar em \texttt{afastamento.atestado} (\texttt{a1\_recepcao}, bloqueio \texttt{pg\_advisory\_xact\_lock} e idempotência em \texttt{afastamento.resultado\_a1}) e aplicar decisões da fila e baixa física do RH. O adaptador REST (\texttt{api\_a0.py}) atende 6 ações (\texttt{a1.conversar}, \texttt{a1.processar\_documento}, \texttt{a1.confirmar}, \texttt{a1.registrar\_formulario}, \texttt{a1.aplicar\_decisao\_rh} e \texttt{a1.registrar\_baixa\_fisica}) validando origem, tamanho ($\le 10$~MB), páginas ($\le 5$), \textit{magic bytes} e \texttt{SHA-256} do anexo baixado por URL assinada. No Compose padrão, opera com \texttt{A1\_MODO\_LLM=mock}, \texttt{POLITICA\_CID=nao\_extrair} e \texttt{WHO\_ICD\_ENABLED=false}.
+
+\textbf{Divergência entre snapshot integrado e frente paralela externa.} A extensão clínica autônoma (\texttt{api.py}: \texttt{POST /executar}, \texttt{GET /health}) oferece limiar de confiança de \textbf{0,80 por campo} (zerando campos incertos), rejeição determinística de imagens com OCR $< 0{,}30$ (\texttt{ilegivel}, 0 gravações), verificação CID-10/CID-11 (DATASUS/OMS + fallback WHO ICD 2 níveis, fluxos 4A/4B sem inferir CID por sintomas~\cite{cfm2002res1658,cfm2024res2381,akkhawatthanakun2026icd,yin2026icdagent}) e restrição \texttt{NAO\_AUTORIZADO} para ações exclusivas de RH/Admin (\texttt{aplicar\_decisao\_rh} e \texttt{registrar\_baixa\_fisica}). Contudo, a revalidação do snapshot embutido em \texttt{agentes\_sim/agente\_sim/modelos/A1-sinergia/} constatou que a \textbf{retentativa guiada 2$\times$ (\texttt{atestado.escalado\_rh})} e o \textbf{bloqueio de edição pelo colaborador no espelho} existem apenas na frente paralela externa (\texttt{italobotelho/sinergia-a1}), estando ausentes no snapshot integrado (onde o A0 ainda envia \texttt{campos\_corrigidos} em \texttt{conversa.py:216}).
+
+\textbf{Lacunas P0 de segurança confirmadas no código do A1:}
+\begin{enumerate}
+    \item \textbf{Exposição de CID e condição de corrida (\texttt{api.py:101-154}):} na API autônoma sem autenticação de rota, \texttt{executar\_endpoint} lê \texttt{ultimo\_diagnostico\_cid} de um singleton compartilhado e grava até 13 cabeçalhos HTTP \texttt{X-Sinergia-Cid-*} (incluindo código e descrição de doença), gerando risco de vazamento cruzado entre requisições concorrentes e em logs de proxy;
+    \item \textbf{Bypass de \textit{path traversal} (\texttt{ocr.py:38-93}):} \texttt{\_resolver\_arquivo()} retorna imediatamente caminhos absolutos e URIs \texttt{file://} antes de validar contenção ao diretório \texttt{atestados\_storage\_dir} (mitigado no fluxo integrado apenas porque \texttt{api\_a0.py} baixa o arquivo para caminho temporário);
+    \item \textbf{Ausência de mascaramento PII pré-Groq e de guardrails em \texttt{a1.conversar}:} \texttt{prompts.py} escapa apenas tags XML literais (\texttt{<texto\_ocr>}, \texttt{<mensagem\_colaborador>}), enviando texto OCR bruto sem mascarar CPF/e-mail/telefone/CID e mantendo proteção anti-injeção/LGPD apenas em prompt, sem \textit{grounding} pós-LLM contra \texttt{texto\_ocr};
+    \item \textbf{Validação profissional permissiva e fallback WHO silencioso:} \texttt{exigir\_profissional=False} por padrão em \texttt{validador.py:924} permite gerar registro substituto (\texttt{CRM 000000-PENDENTE}) no módulo autônomo (embora o adaptador integrado encaminhe à fila do RH por \texttt{PROFISSIONAL\_FORA\_DA\_LISTA}).
+\end{enumerate}
+
+% ============================================================================
+\subsection{A2 --- Bem-Estar (núcleo RAG validado via REST; parcial em SQL, F6 e F7)}
+\label{sec:a2}
+
+\textbf{Objetivo e fluxo REST integrado.} Entregar orientações fundamentadas em 4 bases normativas transversais (190 Q\&As) via \texttt{a2.responder}, atendendo dúvidas do colaborador (F1--F5) e consultas de normas do RH (\texttt{CONSULTA\_NORMA}). A Tabela~\ref{tab:a2-funcionalidades} detalha a maturidade real de cada frente F1--F7.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Funcionalidades e estado real verificado no código do Agente A2 --- Bem-Estar.}
+    \label{tab:a2-funcionalidades}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.7cm} >{\raggedright\arraybackslash}p{2.7cm} Y >{\raggedright\arraybackslash}p{3.0cm}}
+        \toprule
+        \textbf{\#} & \textbf{Funcionalidade} & \textbf{Comportamento efetivo e estado atual} & \textbf{Gatilho / Maturidade} \\
+        \midrule
+        F1 & Pausas e ergonomia & Orientações NR-17~\cite{mte_nr17} integradas via \texttt{a2.responder}. A ação \texttt{a2.gerar\_lembretes} devolve \texttt{ACAO\_NAO\_IMPLEMENTADA} & Chat: \textbf{Implementado} \newline Agenda: \textbf{Não impl.} \\
+        \addlinespace
+        F2 & Direitos e benefícios & CLT e Lei~15.371/2026~\cite{senado2026licencapaternidade} na v1.1 (escala 5x2 EC~141/2026~\cite{brasil2026ec141} planejada na v1.2). A ação \texttt{a2.recomendar\_beneficios} devolve \texttt{ACAO\_NAO\_IMPLEMENTADA} & Chat: \textbf{Implementado} \newline Recom.: \textbf{Não impl.} \\
+        \addlinespace
+        F3 & Procedimentos e treinamentos & Camada extensível \texttt{procedimentos} sem carga padrão; sem documento corporativo, retorna \texttt{PRECISA\_HUMANO} para abertura de conversa com RH & Chat: \textbf{Implementado} \newline POPs: \textbf{Extensível} \\
+        \addlinespace
+        F4 & Saúde ocupacional & PCMSO (NR-07), riscos psicossociais (NR-01~\cite{mte2024portaria1419,stf2026adpf1316}), CAT, vacinas e acolhimento determinístico em crise (\texttt{SO-Q048}/\texttt{SO-Q049}) & Chat: \textbf{Implementado} \\
+        \addlinespace
+        F5 & Orientações e reposição de EPI & Orientações NR-06~\cite{mte_nr06} e roteiro de avaria/perda. No Compose atual (\textbf{sem \texttt{DATABASE\_URL}}), escala via \texttt{PRECISA\_HUMANO} (\texttt{TST}) sem gravar em \texttt{apoio.solicitacao\_epi} & Chat: \textbf{Implementado} \newline SQL EPI: \textbf{Parcial} \\
+        \addlinespace
+        F6 & Alertas de troca de EPI & Implementada no módulo \texttt{a2.orientar\_epi} (vencimento CA/vida útil), fora de \texttt{/cartao} do A2 e do catálogo A0 & \textbf{Implementado parcialmente} \\
+        \addlinespace
+        F7 & Acompanhamento / pós-retorno & Módulo \texttt{a2.acompanhar\_afastamento} fora de \texttt{/cartao} e do catálogo A0. \textit{Divergência em código:} ainda aceita marcos \texttt{meio} e \texttt{vespera\_retorno} durante a licença, exigindo refatoração para o marco exclusivo \texttt{retorno} & \textbf{Implementado parcialmente} \textit{(requer refatoração)} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Pipeline R+A+G, cache e integração SQL pendente.} Em \texttt{a2.responder} (síncrono HTTP~200, cache SQLite de 24~h com HTTP~409 para colisão de UUID), o A2 executa guardrails de entrada, reescrita contextualizada e busca híbrida (Seção~\ref{sec:rag-tratamento}), compondo a resposta com \texttt{ChatGroq} (\texttt{openai/gpt-oss-120b}, limite de 900 caracteres, campo opcional \enquote{Dica:} validado à parte) ou fallback extrativo automático após 1 tentativa de correção ou ausência de chave. \textit{Integração PostgreSQL (achado crítico):} embora o papel \texttt{a2\_bem\_estar} exista em \texttt{db/permissoes.sql}, o serviço \texttt{a2-sinergia} em \texttt{agentes\_sim/docker-compose.yml:86-97} \textbf{não recebe \texttt{DATABASE\_URL}} e opera com \texttt{db=None, repositorio=None} sobre índice local e SQLite (\texttt{interacoes.db}). Ademais, ativar a conexão SQL exige corrigir três incompatibilidades em \texttt{repositorio.py}: (i)~\texttt{SQL\_AFASTADO} referencia coluna inexistente \texttt{situacao} em \texttt{afastamento.atestado} (o DDL define \texttt{situacao\_validacao}) e o papel \texttt{a2\_bem\_estar} não possui \texttt{SELECT} em \texttt{afastamento}; e (ii)~\texttt{SQL\_ABRIR\_SOLICITACAO} tenta inserir colunas inexistentes (\texttt{situacao}, \texttt{origem}, \texttt{origem\_id\_mensagem}) em \texttt{apoio.solicitacao\_epi} (o DDL utiliza \texttt{motivo}).
+
+\textbf{Guardrails maduros e avaliação futura.} O A2 executa sanitização Unicode NFC, remoção de invisíveis, neutralização \texttt{<}/\texttt{>}, truncamento em 1.500 caracteres, detecção determinística de crise/emergência, 13 regras ponderadas de \textit{prompt injection} (PT/EN/ES, limiar $\ge 1{,}0$), bloqueio de terceiros, mascaramento de CPF, e-mail, telefone e CID (preservando \texttt{B91}), checagem de JSON, \texttt{ids\_usados}, números contra fonte/pergunta, bloqueio clínico/punitivo, validação do complemento \enquote{Dica:} ($\le 260$ chars, sem dígitos/leis/clínica) e fundamentação lexical frase a frase (fila de curadoria abaixo de $60\%$). Não há \textit{LLM-as-a-Judge} implementado (0 referências Python a \texttt{orquestracao.avaliacao\_judge}); sua ativação futura está especificada na Seção~\ref{sec:metricas}.
+
+% ============================================================================
+\subsection{A3 --- Simulador Operacional (atual) e Acolhimento Pós-Retorno (planejado)}
+\label{sec:a3}
+
+No ambiente integrado atual, \texttt{agente-a3} opera como simulador JSON determinístico sem LLM nem acesso ao PostgreSQL, respondendo às 6 ações \texttt{a3.*} (\texttt{abrir\_acompanhamento}, \texttt{avisar\_evento}, \texttt{verificar\_caso}, \texttt{rotina\_diaria}, \texttt{consultar\_dados}, \texttt{consultar\_alertas}) em modo automático (200) ou manual (202). Nos próximos passos (Seção~\ref{sec:proximos-passos}), será substituído pelo \textbf{A3 real --- Acolhimento Pós-Retorno}, atuando exclusivamente a partir do retorno ao trabalho (e-mail de boas-vindas, checagem voluntária de readaptação e agendamento opcional com profissionais de saúde) em alinhamento à OMS~\cite{who2022mentalhealth}, ao CFM/CFP~\cite{cfm2024res2381,cfp2025cartilha} e à LGPD~\cite{brasil2018lgpd}.
+
+% ============================================================================
+\subsection{Síntese comparativa de guardrails (A0 $\rightarrow$ A3)}
+\label{sec:guardrails}
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \caption{Matriz consolidada da auditoria de guardrails por agente (A0--A3).}
+    \label{tab:matriz-guardrails}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.8cm} Y >{\raggedright\arraybackslash}p{3.1cm} Y}
+        \toprule
+        \textbf{Agente} & \textbf{Guardrails validados em código} & \textbf{Apenas em prompt} & \textbf{Lacunas críticas verificadas} \\
+        \midrule
+        \textbf{A0} &
+        Argon2id + lockout; sessão \texttt{HttpOnly}/CSRF; Fernet; CSP/sandbox; RBAC + $k \ge 5$; regras-primeiro + \texttt{SENSIVEL}; silêncio em férias/licença e turnos; mascaramento CPF/senha; \texttt{somente\_insercao()} &
+        Proibição de CID/diagnóstico em \texttt{decidir\_excecao} e de alucinação em \texttt{responder\_cumprimento} &
+        \texttt{protecao.py} não mascara e-mail/tel./CID; sem filtro pós-LLM em \texttt{decidir\_excecao}; turno noturno sexta$\rightarrow$sábado bloqueado por \texttt{weekday() < 5}; colisão \texttt{"13º"} \\
+        \addlinespace
+        \textbf{A1} &
+        MIME/tamanho/páginas/\texttt{SHA-256}/\textit{magic bytes}; curto-circuito OCR $< 0{,}30$; política CID e limiar $0{,}80$; HITL obrigatório; baixa física \texttt{rh}/\texttt{admin}; \texttt{NAO\_AUTORIZADO} em ações restritas &
+        Anti-injection e vedação LGPD de pedir sintomas/CID em \texttt{a1.conversar} &
+        Headers \texttt{X-Sinergia-Cid-*} em singleton sem auth (\texttt{api.py}); path traversal (\texttt{ocr.py}); sem PII pré-Groq nem \textit{grounding}; \texttt{exigir\_profissional=False}; snapshot sem 2$\times$ retry/trava de espelho \\
+        \addlinespace
+        \textbf{A2} &
+        Sanitização + 1.500~chars; crise/emergência sem LLM; 13 regras \textit{injection}; bloqueio de terceiros; mascaramento CPF/CID/e-mail/tel.; validação JSON/IDs/números/clínico/punitivo; extrativo; fundamentação lexical &
+        Hierarquia normativa e tom empático &
+        \texttt{RAG\_EXIGIR\_APROVACAO=0} (4 bases \texttt{PENDENTE}); sem \texttt{DATABASE\_URL} + bug SQL em \texttt{repositorio.py}; F7 ainda contém marcos em licença; fundamentação só lexical \\
+        \addlinespace
+        \textbf{A3} &
+        Simulador determinístico JSON (sem LLM; contrato \texttt{sinergia/1}) &
+        Diretrizes de acolhimento pós-retorno especificadas &
+        A3 real não implementado; todos os guardrails de IA, LGPD e CFM/CFP pendentes de construção \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

@@ -1,0 +1,48 @@
+\section{Visão Geral da Solução}
+\label{sec:visao-geral}
+
+\subsection{Objetivo geral e objetivos específicos}
+
+O SinergIA promove o bem-estar e a segurança ocupacional de forma proativa, contextualizada ao turno contratual e auditável por meio de uma arquitetura multiagente em estrela. Priorizou-se no MVP a entrega de valor imediato e verificável (orquestração auditável, recepção validada de atestados e RAG normativo fundamentado), postergando modelos preditivos complexos para quando houver série histórica validada em produção. Os cinco objetivos específicos estruturam-se em:
+\begin{enumerate}
+    \item \textbf{Orquestração confiável, turnos e governança (A0):} comunicação em estrela (\texttt{sinergia/1}), entregas respeitando o turno individual, férias e afastamentos, dashboards setoriais com grupo mínimo ($k \ge 5$), auditoria imutável e tabela \texttt{orquestracao.avaliacao\_judge} reservada para avaliação futura~\cite{gu2024llmjudge}.
+    \item \textbf{Recepção e validação segura de atestados (A1):} extração OCR/LLM de atestados (chat ou formulário), validação de regras e profissionais de referência, fila do RH, controle de via física/marcos legais e, na frente clínica paralela, validação CID em dois níveis (DATASUS/OMS + WHO ICD), 2$\times$ retry e trava antifraude~\cite{mahbub2026clinical}.
+    \item \textbf{Pausas, ergonomia e saúde ocupacional (A2 --- F1 e F4):} esclarecimento fundamentado sobre NR-17~\cite{mte_nr17}, PCMSO (NR-07~\cite{mte_nr07}), vacinas, CAT e riscos psicossociais (NR-01~\cite{mte2024portaria1419,stf2026adpf1316}) via RAG híbrido~\cite{singh2025rag,speiser2026agentic}, preparando lembretes personalizáveis de micro-pausas~\cite{albulescu2022microbreaks,leppezamora2025breaks,guan2026jitai}.
+    \item \textbf{Direitos, benefícios e procedimentos internos (A2 --- F2 e F3):} orientação trabalhista atualizada (CLT e Lei~15.371/2026~\cite{senado2026licencapaternidade} na v1.1; escala 5x2 da EC~141/2026~\cite{brasil2026ec141} prevista na v1.2) e camada extensível \texttt{procedimentos} por empresa contratante (encaminhando ao RH via \texttt{PRECISA\_HUMANO} quando não carregada).
+    \item \textbf{EPIs e acolhimento pós-afastamento (A2 --- F5, F6, F7; A3 real):} orientação e escalonamento em avarias de EPI (NR-06~\cite{mte_nr06}, F5), avisos antecipados de troca (F6) e acolhimento exclusivo \textbf{após o retorno ao trabalho} (F7 após refatoração para suprimir marcos em licença e futuro A3 real~\cite{who2022mentalhealth,maheu2025icanwork,vitalatwork2026}).
+\end{enumerate}
+
+\subsection{Colaboração entre os agentes (A0 $\rightarrow$ A3) e princípios de projeto}
+
+Em topologia em estrela (\textit{hub-and-spoke}), os agentes não se invocam entre si: toda tarefa parte do \textbf{A0} via HTTP/REST em envelopes \texttt{sinergia/1} (\texttt{TAREFA}/\texttt{RESULTADO} com status \texttt{OK}, \texttt{PRECISA\_HUMANO} ou \texttt{ERRO}) autenticados por token Bearer. Essa opção arquitetural é respaldada pela taxonomia MAST (taxas de falha de $41{,}0\%$--$86{,}7\%$ em sistemas multiagente concentradas em desenho organizacional e desalinhamento inter-agentes~\cite{cemri2025mast}), pelo \textit{MultiAgentBench}~\cite{zhu2025multiagentbench} e por ganhos comprovados de papéis especializados em triagem e bem-estar~\cite{sahu2025occutriage,yang2025construction,zhu2026mentalhealthagents}, exigindo simultaneamente endurecimento rigoroso do orquestrador central~\cite{liu2026madbench}. A Tabela~\ref{tab:visao-geral-agentes} sintetiza papel, maturidade real verificada em código, entradas e saídas na ordem canônica \textbf{A0 $\rightarrow$ A1 $\rightarrow$ A2 $\rightarrow$ A3}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Visão geral, maturidade real verificada e matriz de colaboração dos agentes (A0--A3).}
+    \label{tab:visao-geral-agentes}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.7cm} Y}
+        \toprule
+        \textbf{Agente e estado real} & \textbf{Entradas recebidas} & \textbf{Responsabilidade e saídas produzidas} \\
+        \midrule
+        \textbf{A0 --- Orquestrador} \newline \textit{(implementado e validado; FastAPI / HTMX / LangGraph)} &
+        Credenciais; mensagens e anexos do chat; formulário de ausência; fila e chat do RH; callbacks 202; disparos APScheduler &
+        Porta única da plataforma: sessão Argon2id/CSRF, grafo LangGraph de \textbf{11 nós} com \texttt{interrupt}, máquina de 9 estados, 9 eventos, 7 jobs APScheduler, despacho \texttt{sinergia/1}, links assinados (15~min), acolhimento de crises, entregas por turno/desconexão, dashboards agregados e auditoria imutável. \\
+        \addlinespace
+        \textbf{A1 --- Recepção} \newline \textit{(implementado no núcleo em modo mock; parcial na extensão clínica)} &
+        \texttt{id\_colaborador} e contexto (A0); URL assinada (\texttt{SHA-256}) ou formulário; confirmação humana; decisões/baixa do RH &
+        Extrai (PyMuPDF/RapidOCR + regex/\texttt{ChatGroq}) e valida atestados gravando em \texttt{afastamento.atestado} (\texttt{a1\_recepcao}) e escalonando divergências. Na frente paralela \texttt{sinergia-a1}: WHO ICD 2 níveis, 2$\times$ retry e trava antifraude (\texttt{NAO\_AUTORIZADO}), ainda pendentes de sincronização no snapshot e correções P0. \\
+        \addlinespace
+        \textbf{A2 --- Bem-Estar} \newline \textit{(núcleo RAG validado via REST; parcial em F5/F6/F7 e sem SQL no Compose)} &
+        Perguntas do colaborador/RH (via A0), intenção, perfil resumido (sem atributos demográficos nem CID) e bases RAG (190 Q\&As) &
+        Responde F1--F5 via \texttt{a2.responder} com RAG híbrido, citações (\texttt{refs}) e guardrails pré/pós-geração. No Compose atual opera \textbf{sem \texttt{DATABASE\_URL}} (índice local + SQLite), escalando avarias de EPI ao TST sem gravar em \texttt{apoio.solicitacao\_epi}. F6/F7 estão fora do catálogo A0 (F7 requer restrição ao marco \texttt{retorno}); lembretes/recomendações devolvem \texttt{ACAO\_NAO\_IMPLEMENTADA}. \\
+        \addlinespace
+        \textbf{A3 --- Simulador / Pós-Retorno} \newline \textit{(simulador operacional; A3 real planejado)} &
+        \textit{Atual:} eventos de caso e consultas do chat RH via A0. \textit{Planejado:} retorno ao trabalho (sem CID) e respostas voluntárias &
+        \textit{Atual:} simulador JSON sem LLM (\texttt{agente-a3}) sustentando transições E2E e consultas do RH. \textit{Planejado:} agente acolhedor exclusivo do \textbf{pós-retorno} (boas-vindas, checagem voluntária de readaptação e agendamento opcional de saúde). \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Princípios de projeto}
+Sete princípios norteiam a arquitetura do SinergIA: (1)~\textbf{Cuidado, não vigilância e respeito à desconexão:} nenhum alerta punitivo a partir do ponto~\cite{llamasblazquez2025absenteeism}; entregas proativas seguem o turno individual (\texttt{jornada\_inicio}--\texttt{jornada\_fim}) e silenciam em férias e afastamentos (\texttt{motivo\_espera()}). (2)~\textbf{Regras primeiro, LLM só para critério:} decisões estruturais e guardrails são determinísticos, respaldados por evidência empírica de colapso de acurácia de modelos de raciocínio diante de alta complexidade composicional~\cite{shojaee2025illusion}. (3)~\textbf{\textit{Human-in-the-loop} com integridade:} conferência humana de atestados~\cite{mahbub2026clinical}, fila do RH, confirmação explícita de ações no chat do RH e acolhimento de crises em prioridade alta~\cite{cfp2025ia,cfp2025cartilha}. (4)~\textbf{Privacidade por desenho e uma identidade:} \texttt{id\_colaborador} único, papéis PostgreSQL de menor privilégio, ausência de CID no portal A0 e agregação $k \ge 5$. (5)~\textbf{Respostas fundamentadas:} RAG restrito a bases vigentes com citação de fonte e \texttt{refs}~\cite{singh2025rag}. (6)~\textbf{Rastreabilidade total:} trilhas \texttt{somente\_insercao()} e tabela \texttt{avaliacao\_judge} reservada~\cite{gu2024llmjudge}. (7)~\textbf{Comunicação em estrela:} protocolo \texttt{sinergia/1} centralizado no A0~\cite{cemri2025mast}.

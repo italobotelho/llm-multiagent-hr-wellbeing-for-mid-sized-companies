@@ -1,8 +1,6 @@
 # Agentes simulados
 
-Um código só (`agentes_sim/agente_sim`), três contêineres (`agente-a1` :8101, `agente-a2` :8102, `agente-a3` :8103)
-em `agentes_sim/docker-compose.yml`, na rede `sinergia2-rede`. **Não acessam o banco**: só recebem TAREFAs e
-devolvem RESULTADOs. Histórico local (últimas 500 tarefas) em SQLite no volume `agentes_sim_dados`.
+Um código só (`agentes_sim/agente_sim`) para os simuladores em `agentes_sim/docker-compose.yml`, na rede `sinergia2-rede`. Na configuração padrão atual, apenas o **`agente-a3`** (:8103) sobe como simulador; os simuladores **`agente-a1`** (:8101) e **`agente-a2`** (:8102) ficam sob os perfis opcionais `retorno-a1` e `retorno-a2` (pois os serviços padrão são `a1-sinergia` e `a2-sinergia`). **Não acessam o banco**: só recebem TAREFAs e devolvem RESULTADOs. Histórico local (últimas 500 tarefas) em SQLite no volume `agentes_sim_dados`.
 
 ## Ciclo de vida
 
@@ -31,7 +29,7 @@ um valor que é só `"{{dias}}"` vira número. Variantes "virtuais":
 O texto de `a3.avisar_evento` muda com o `tipo` do evento (em análise, validado, rejeitado, correção, nova mensagem).
 Para testar a fila do RH, deixe `a1.registrar_formulario` com padrão `div_profissional` no console do A1.
 
-## Console (`http://localhost:8101`, `:8102`, `:8103`)
+## Console (`http://localhost:8103` para A3; `:8101` / `:8102` nos perfis `retorno-a1` / `retorno-a2`)
 
 Cabeçalho com situação do cadastro, último sinal, chave Automático/Manual, atraso e **Reenviar cadastro**. Lista de
 tarefas (atualiza a cada 2 s); ao abrir: TAREFA colorida, miniatura do anexo (A1 baixa pelo link temporário e confere

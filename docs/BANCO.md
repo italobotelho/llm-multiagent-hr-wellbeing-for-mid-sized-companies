@@ -10,9 +10,9 @@ inteiro a cada execução do db-init (revoga tudo e concede de novo: o arquivo �
 | Schema | Quem grava | Conteúdo |
 |---|---|---|
 | `cadastro` | carga; A0 só em `usuario`, `usuario_setor`, `profissional_saude`, `clinica`, `parametro_sistema` e nas colunas de contato de `colaborador` | Empresa, pessoas, ponto, férias, SST, benefícios, feriados, parâmetros, listas de referência |
-| `afastamento` | A1 (futuro) | Atestados, arquivos, campos, divergências, baixa física (sem CID) |
-| `bem_estar` | A2 (futuro) | Pausas, preferências, lembretes, recomendações |
-| `apoio` | A3 (futuro); A2 só insere em `solicitacao_epi` | Alertas, histórico, avisos, EPIs, indicadores |
+| `afastamento` | A1 (`a1-sinergia` via `a1_recepcao`) | Atestados, arquivos, campos, divergências, baixa física, `resultado_a1` (sem CID no núcleo) |
+| `bem_estar` | A2 (`a2_bem_estar` provisionado; sem `DATABASE_URL` no Compose atual) | Pausas, preferências, lembretes, `recomendacao_beneficio` (reservada) |
+| `apoio` | A3 (`a3_apoio`, simulador atual não grava); A2 só insere em `solicitacao_epi` (pendente de `DATABASE_URL` e alinhamento DDL) | Alertas, histórico, avisos, EPIs, indicadores |
 | `orquestracao` | A0 | Casos, transições, conversas, tráfego (`tarefa_agente`), entregas, caixa do RH, sessões, auditoria |
 | `configuracao` | A0 | Assuntos, agentes, códigos de registro, integrações, modelos de mensagem, jobs, histórico |
 | `relatorio` | ninguém (visões) | Agregados com grupo mínimo |
@@ -54,7 +54,7 @@ S = SELECT, I/U/D = INSERT/UPDATE/DELETE, T = TRUNCATE. Testada em `testes/banco
 
 | Papel | cadastro | afastamento | bem_estar | apoio | orquestracao | configuracao | relatorio | langgraph |
 |---|---|---|---|---|---|---|---|---|
-| `a0_orquestrador` | S; IUD em usuario, usuario_setor, profissional_saude, clinica, parametro_sistema; U só em `colaborador(email, email_confirmado_em, telefone, preferencia_aviso)` | S | S | S | SIUD (só I em caso_transicao, log_acesso) | SIUD (só I em historico) | S | dono (CREATE) |
+| `a0_orquestrador` | S; IUD em usuario, usuario_setor, profissional_saude, clinica, parametro_sistema; U só em `colaborador(email, email_confirmado_em, telefone, preferencia_aviso)` | S (exceto `resultado_a1`) | S | S | SIUD (só I em caso_transicao, log_acesso) | SIUD (só I em historico) | S | dono (CREATE) |
 | `a1_recepcao` | S | SIUD | — | — | — | — | — | — |
 | `a2_bem_estar` | S | — | SIUD | S+I só em solicitacao_epi | — | — | — | — |
 | `a3_apoio` | S | S | S | SIUD (só I em alerta_historico) | — | — | S | — |

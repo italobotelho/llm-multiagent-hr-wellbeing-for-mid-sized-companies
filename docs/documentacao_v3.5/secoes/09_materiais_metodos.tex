@@ -1,0 +1,73 @@
+\section{Materiais e Métodos}
+\label{sec:materiais}
+
+\subsection{Ferramentas da versão final consolidada}
+
+A Tabela~\ref{tab:ferramentas-materiais} consolida a pilha tecnológica em operação no repositório principal integrado, distinguindo o escopo efetivo de dependências específicas de cada serviço.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Ferramentas e tecnologias da versão final consolidada do projeto SinergIA.}
+    \label{tab:ferramentas-materiais}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.5cm} Y}
+        \toprule
+        \textbf{Categoria} & \textbf{Tecnologia consolidada} \\
+        \midrule
+        Portal Web Único (A0) & FastAPI + Jinja2 + HTMX~2 + Tailwind~CSS~4 (CLI standalone sem CDN) + Chart.js~4, atendendo os 6 perfis \\
+        \addlinespace
+        Orquestração e Agentes & LangGraph + \texttt{langgraph-checkpoint-postgres} (11 nós e \texttt{interrupt} no A0) e LangChain + \texttt{langchain-groq} (A1 e A2) \\
+        \addlinespace
+        LLM e Embeddings & Groq Cloud (\texttt{openai/gpt-oss-20b} rápido no A0 e \texttt{openai/gpt-oss-120b} principal no A0/A1/A2, com contingência determinística/extrativa); \texttt{sentence-transformers} (MiniLM-L12-v2, 384d) + BM25 no A2 \\
+        \addlinespace
+        Banco de Dados & PostgreSQL~16 (8 schemas, 61 tabelas nas migrações, 11 visões e 7 papéis RBAC; suporte a \texttt{pgvector} e RLS na extensão clínica); SQLite (cache 24~h e telemetria do A2); SQLAlchemy Core e \texttt{psycopg}~3 \\
+        \addlinespace
+        APIs, OCR e Serviços & FastAPI + Uvicorn; \texttt{httpx}; PyMuPDF + RapidOCR (A1); \texttt{pypdf} + ReportLab (A2); API WHO ICD opcional (extensão A1); Mailpit (SMTP) e Adminer \\
+        \addlinespace
+        Segurança e Agendamento & Argon2id (\texttt{argon2-cffi}), Fernet (\texttt{cryptography}), proteção CSRF, sessões \texttt{HttpOnly}, CSP sem \texttt{unsafe-eval}, links assinados (15~min) e APScheduler (7 jobs no A0) \\
+        \addlinespace
+        Qualidade e Infraestrutura & VS~Code, \LaTeX{}/XeLaTeX + Biber, Docker Compose, Pydantic, \texttt{uv} + \texttt{ruff} (A0), \texttt{jsonschema} (validação de schema no A1) e \texttt{pytest} (290 \texttt{def test\_} no repositório principal) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Frentes paralelas e estratégia de padronização pós-MVP}
+\label{sec:padronizacao}
+
+O desenvolvimento em frentes paralelas independentes (A0, A1, A2 e base inicial) acelerou a entrega sob o contrato \texttt{sinergia/1}, gerando heterogeneidades pontuais registradas na Tabela~\ref{tab:padronizacao-stack} para convergência pós-MVP.
+
+\begin{table}[htbp]
+    \centering
+    \footnotesize
+    \caption{Análise de padronização tecnológica entre os agentes para refatoração pós-MVP.}
+    \label{tab:padronizacao-stack}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.1cm} Y}
+        \toprule
+        \textbf{Camada / Dimensão} & \textbf{Decisão} & \textbf{Justificativa técnica} \\
+        \midrule
+        Contratos e guardrails de PII / segurança &
+        \textbf{Padronizar} (Crítica) &
+        Hoje o mascaramento diverge (A2 mascara CPF/e-mail/tel./CID; A0 mascara CPF/senha; A1 não mascara pré-LLM). Extrair \texttt{sinergia-guardrails} corrige lacunas LGPD de forma uniforme. \\
+        \addlinespace
+        Empacotamento, dependências e linter &
+        \textbf{Padronizar} (Alta) &
+        Adotar \texttt{uv} + \texttt{uv.lock} + \texttt{ruff} do A0 nos demais agentes e remover as 8 dependências não importadas herdadas no \texttt{pyproject.toml} do A1 (\texttt{crewai}, \texttt{langgraph}, \texttt{pgvector}, \texttt{sentence-transformers}, \texttt{alembic}, \texttt{apscheduler}, \texttt{argon2-cffi}, \texttt{pyjwt}). \\
+        \addlinespace
+        Interface de usuário em produção &
+        \textbf{Padronizar} (Alta) &
+        Manter exclusivamente o \textbf{Portal Web A0 (HTMX + Tailwind~4)} em produção, deixando consoles locais (\texttt{a1-console}, \texttt{a2-console}) restritos a depuração em laboratório. \\
+        \addlinespace
+        Configuração e persistência &
+        \textbf{Padronizar} (Média) &
+        Uniformizar variáveis via \texttt{pydantic-settings}, corrigir o \texttt{RepositorioSQL} do A2 e consolidar índice vetorial e telemetria no PostgreSQL + \texttt{pgvector}. \\
+        \addlinespace
+        Orquestração e domínio especializado &
+        \textbf{Manter livre} (Não forçar) &
+        A0 demanda \texttt{LangGraph} para estado persistente e \texttt{interrupt}; A1 (PyMuPDF/RapidOCR) e A2 (MiniLM/BM25) são serviços \textit{request-response} desacoplados por especialidade. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Metodologia de desenvolvimento}
+
+O ciclo iterativo combinou: (i)~\textbf{pesquisa exploratória e regulatória:} sondagens via Google Forms com colaboradores ($N = 42$ no PDF arquivado; pendência de conciliação do CSV bruto na Seção~\ref{sec:contexto}) e profissionais de RH ($n = 3$, 01/12/2026), trianguladas com Dados Abertos do INSS~\cite{inss2025saudemental,datacajuina2026inss}, MPS~\cite{mps2025informe}, SmartLab~\cite{smartlab2025sst}, OMS~\cite{who2022mentalhealth}, literatura peer-reviewed e marco normativo 2026; (ii)~\textbf{ideação via CBL} (\textit{Big Idea} Bem-Estar, personas e evolução para arquitetura estrela centrada no cuidado); (iii)~\textbf{construção incremental do A0 em 9 fases} e integração REST com A1 e A2 sobre \texttt{sinergia/1}; e (iv)~\textbf{validação automatizada em camadas} (Seção~\ref{sec:validacao}).

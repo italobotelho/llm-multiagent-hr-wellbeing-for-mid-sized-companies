@@ -1,0 +1,49 @@
+\section{Próximos Passos}
+\label{sec:proximos-passos}
+
+O roteiro de evolução após esta consolidação organiza-se na ordem canônica (\textbf{Transversal $\rightarrow$ A0 $\rightarrow$ A1 $\rightarrow$ A2 $\rightarrow$ A3}) priorizando segurança P0, alinhamento de código e validações empíricas reais.
+
+\subsection{Curto prazo --- Correções críticas, alinhamento de código e validação real}
+
+\begin{enumerate}
+    \item \textbf{Transversal e governança documental (P0/P1):}
+    \begin{itemize}
+        \item Extrair pacotes compartilhados \texttt{sinergia-contratos} e \texttt{sinergia-guardrails} (portando o mascaramento completo de PII e anti-injection do A2 para A0, A1 e futuro A3) e padronizar \texttt{uv.lock}/\texttt{ruff} removendo dependências ociosas do A1 (Seção~\ref{sec:padronizacao});
+        \item Auditar o CSV bruto da sondagem de colaboradores ($N = 42$ vs.\ $N = 44$), substituir os links \enquote{Acesso Negado!} da LGPD no NotebookLM, validar juridicamente as normas de 2026 e capturar os 5 prints reais do portal A0 para o Anexo~\ref{sec:anexo-usabilidade}.
+    \end{itemize}
+
+    \item \textbf{Orquestrador A0 (P1):}
+    \begin{itemize}
+        \item Ampliar \texttt{protecao.py} para e-mail, telefone e CID, e incluir filtro pós-LLM determinístico em \texttt{decidir\_excecao};
+        \item Corrigir a verificação de turno noturno sexta$\rightarrow$sábado em \texttt{entrega/servico.py:66} e parametrizar dias de escala móveis (EC~141/2026~\cite{brasil2026ec141});
+        \item Parametrizar o nome/segmento da empresa a partir de \texttt{cadastro.empresa} em \texttt{llm.py:129} e \texttt{entrega/servico.py:151,158}, remover a colisão da palavra-chave \texttt{"13º"} e eliminar o arquivo residual \texttt{sinergia-cumprimentos.patch};
+        \item Executar benchmark com Groq real (\textit{Macro-F1}, falsos negativos em \texttt{SENSIVEL}, tokens e latência p95) e habilitar TLS/HTTPS em produção.
+    \end{itemize}
+
+    \item \textbf{Agente A1 (P0 --- maior prioridade de endurecimento):}
+    \begin{itemize}
+        \item \textit{P0:} eliminar condição de corrida em singleton e remover os 13 headers \texttt{X-Sinergia-Cid-*}, adicionando autenticação em \texttt{api.py}; bloquear caminhos absolutos e \texttt{file://} fora do storage em \texttt{ocr.py}; mascarar PII antes do Groq em \texttt{a1.conversar} e no texto OCR;
+        \item \textit{P1:} portar guardrails anti-injection/crise/clínico para \texttt{a1.conversar}; implementar \textit{grounding} contra \texttt{texto\_ocr}; exigir \texttt{exigir\_profissional=True} e status explícito \texttt{PENDENTE\_VALIDACAO\_CID} quando WHO ICD falhar; aplicar pré-processamento de imagem antes do RapidOCR;
+        \item \textit{P2:} sincronizar o snapshot integrado com a frente paralela \texttt{sinergia-a1} (retentativa guiada 2$\times$ e espelho somente leitura no chat do A0) e executar bateria com \texttt{ChatGroq} real aferindo CER/WER e calibração do limiar $0{,}80$.
+    \end{itemize}
+
+    \item \textbf{Agente A2 (P0/P1):}
+    \begin{itemize}
+        \item Refatorar \texttt{acoes/acompanhar\_afastamento.py} removendo os marcos \texttt{meio} e \texttt{vespera\_retorno} (restringindo F7 ao marco exclusivo \texttt{retorno}) antes de expor \texttt{a2.orientar\_epi} (F6) e F7 no catálogo do A0;
+        \item Configurar \texttt{DATABASE\_URL} no Compose e corrigir \texttt{repositorio.py} (\texttt{situacao\_validacao}, permissões e colunas de \texttt{apoio.solicitacao\_epi}) para habilitar persistência direta de EPIs;
+        \item Publicar a v1.2 de \texttt{direitos\_beneficios} com a escala 5x2 (EC~141/2026~\cite{brasil2026ec141}), homologar \texttt{RAG\_EXIGIR\_APROVACAO=1} e executar benchmark \textbf{\textit{hold-out} inédito} com Groq real (medindo \textit{Recall@1/3}, MRR, RAGAs, latência p95 e tokens/custo).
+    \end{itemize}
+
+    \item \textbf{Testes com usuários (P0):}
+    \begin{itemize}
+        \item Executar o protocolo moderado da Seção~\ref{sec:testes-usuarios} (tarefas T1--T4) coletando conclusão, tempo, escore SUS~\cite{brooke1996sus} e NASA-TLX~\cite{hart1988nasatlx,hart2006nasatlx}, e incorporar melhorias ergonômicas de interface.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Médio e longo prazo --- Agente A3 real, Judge e auditoria de fairness}
+
+\begin{enumerate}
+    \item \textbf{Agente A3 real --- Acolhimento Pós-Retorno:} substituir o simulador \texttt{agente-a3} por agente completo mantendo \textbf{silêncio proativo total durante licenças médicas} e atuando exclusivamente pós-retorno~\cite{who2022mentalhealth,maheu2025icanwork,vitalatwork2026} (e-mail de boas-vindas com exame NR-07~\cite{mte_nr07}, checagem voluntária de readaptação encaminhada ao RH e agendamento opcional com profissionais de saúde, aderente ao CFM/CFP/LGPD).
+    \item \textbf{Worker \textit{LLM-as-a-Judge} e auditoria de \textit{fairness}:} ativar avaliação assíncrona sobre \texttt{orquestracao.avaliacao\_judge} calibrada em português ($\kappa$ ponderado, troca de posição e relato de cobertura~\cite{gu2024llmjudge,chen2026longjudgebench,rao2026agreement,dogruoz2026multilingualjudge}), e executar o protocolo de testes contrafactuais de \textit{fairness} em PT-BR (Seção~\ref{sec:avaliacao-etica}) antes de habilitar qualquer recomendador de benefícios (\texttt{a2.recomendar\_beneficios}).
+    \item \textbf{Escala corporativa:} consolidar índice vetorial em \texttt{pgvector}, implementar \textit{cooldown} anti-fadiga (\textit{JITAIs})~\cite{guan2026jitai}, grafos de risco ocupacional~\cite{speiser2026agentic} e conectores Entra ID, Teams e ERPs de RH/DP.
+\end{enumerate}

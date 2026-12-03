@@ -1,0 +1,119 @@
+\section{Métricas de Sucesso, Avaliação de RAG e Custo vs.\ Benefício}
+\label{sec:metricas}
+
+As métricas abaixo verificam a hipótese da Seção~\ref{sec:contexto}, distinguindo explicitamente indicadores já aferidos em ambiente controlado (com LLMs simulados e amostras sintéticas) daqueles pendentes de medição com Groq real, conjunto \textit{hold-out} e usuários finais.
+
+\subsection{Métricas operacionais por agente (A0 $\rightarrow$ A3)}
+
+A Tabela~\ref{tab:metricas-agentes} resume os indicadores operacionais por agente. Conforme verificado no repositório, \textbf{o avaliador \textit{LLM-as-a-Judge} não está implementado nem ativo}: toda validação de qualidade no A2 é determinística. Para eventual ativação futura sobre \texttt{orquestracao.avaliacao\_judge}~\cite{gu2024llmjudge,chen2026longjudgebench,rao2026agreement,dogruoz2026multilingualjudge}, define-se protocolo com os cinco critérios da Tabela~\ref{tab:a2-judge}, modelo juiz distinto do redator, relato explícito de cobertura/abstenções (evitando desvios de até $34{,}8$~p.p.~\cite{rao2026agreement}) e calibração humana periódica em português ($\kappa$ de Cohen ponderado).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Métricas operacionais de sucesso por agente (ordem canônica A0--A3).}
+    \label{tab:metricas-agentes}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm} Y >{\raggedright\arraybackslash}p{4.7cm}}
+        \toprule
+        \textbf{Agente} & \textbf{Métrica} & \textbf{Meta e estado real de aferição} \\
+        \midrule
+        \textbf{A0 --- Orquestrador} &
+        Entregas sem erro (painel/SMTP), integridade RBAC/isolamento clínico, respeito a turnos/licenças e latência no chat (p95) &
+        Entregas $\ge 98\%$ e RBAC $100\%$ \textit{(validados em E2E 1--9 e banco)}; latência p95 $\le 8\text{ s}$ \textit{(pendente com Groq real)} \\
+        \addlinespace
+        \textbf{A1 --- Recepção} &
+        Atestados legíveis extraídos sem correção manual (\texttt{origem = IA}); baixa física no prazo interno (2 dias úteis) e rejeição de ilegíveis &
+        Extração $\ge 80\%$ e baixa $\ge 90\%$ \textit{(verificadas apenas em lote sintético com \texttt{MockLLM})}; ilegíveis $100\%$ rejeitados (0 gravações); \textbf{pendente com Groq real} \\
+        \addlinespace
+        \textbf{A2 --- Bem-Estar} &
+        Fundamentação lexical ($\ge 50\%$ de radicais na fonte); aviso EPI ao TST (NR-06~\cite{mte_nr06}); e \textit{Judge} futuro &
+        Fundamentação $\ge 60\%$ \textit{(ativa e determinística)}; escalonamento EPI ao TST ativo (escrita em \texttt{apoio.solicitacao\_epi} pendente de SQL); \textit{Judge} futuro $\ge 85\%$ (média $\ge 4$) \\
+        \addlinespace
+        \textbf{A3 --- Pós-Retorno} \textit{(planejado)} &
+        E-mail de boas-vindas no retorno e encaminhamento de readaptação ao RH em até 24~h úteis &
+        Entrega $\ge 98\%$; encaminhamento $\le 24\text{ h}$ úteis \textit{(pós-implementação do A3 real; hoje simulador JSON)} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Avaliação de RAG e modelos de linguagem: simulado vs.\ LLM real}
+\label{sec:avaliacao-rag}
+
+A auditoria comprovou que os testes automatizados existentes operam em modo simulado/offline (\texttt{SINERGIA\_LLM\_FALSO=1}, \texttt{MockLLM}, \texttt{LLMFalso} + \texttt{hashing}). Para avaliar o pipeline RAG com LLM real sem vazamento, adota-se metodologia em duas camadas: (i)~métricas de recuperação em conjunto \textbf{\textit{hold-out} inédito} (25--30 perguntas fora das variações \enquote{Também perguntam} indexadas), medindo \textit{Recall@1}, \textit{Recall@3}, \textit{Mean Reciprocal Rank} (MRR) e taxa de abstenção fora de escopo; e (ii)~métricas de geração alinhadas ao framework \textbf{RAGAs}~\cite{es2024ragas} --- fidelidade (\textit{faithfulness}) e relevância de contexto --- somadas à fundamentação lexical ($\ge 60\%$), taxa de aprovação sem fallback extrativo, latência p50/p95 e consumo de tokens. A Tabela~\ref{tab:metricas-modelos} separa o que já foi executado offline do que permanece pendente com Groq real.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Plano de métricas de modelos de IA e separação entre execução simulada e LLM real.}
+    \label{tab:metricas-modelos}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} Y >{\raggedright\arraybackslash}p{4.8cm}}
+        \toprule
+        \textbf{Agente / Modelo} & \textbf{Métricas obrigatórias de avaliação} & \textbf{Estado real apurado} \\
+        \midrule
+        \textbf{A0 --- Roteador e Exceções} (\texttt{gpt-oss-20b}/\texttt{120b}) &
+        Acurácia e \textit{Macro-F1} por intenção; falso negativo em \texttt{SENSIVEL}; taxa de fallback; aderência JSON e LGPD; latência p50/p95 e tokens &
+        \textbf{Somente simulado:} 129 \texttt{def test\_} no A0 rodam com modo falso determinístico; ring buffer de 50 chamadas existe em memória, sem benchmark Groq salvo \\
+        \addlinespace
+        \textbf{A1 --- OCR + Extrator} (\texttt{RapidOCR} + \texttt{gpt-oss-120b}) &
+        CER e WER do OCR por classe de degradação; \textit{Exact Match} com Groq real; calibração do limiar $0{,}80$ (ECE); aderência LGPD; latência p95 e tokens &
+        \textbf{Somente \texttt{MockLLM} (regex):} 85 \texttt{def test\_}, lote nominal (24 exec.) e Corpus Golden (120 exec.) sem Groq real; sem CER/WER nem benchmark de \texttt{a1.conversar} \\
+        \addlinespace
+        \textbf{A2 --- RAG + Síntese} (\texttt{MiniLM} + BM25 + \texttt{gpt-oss-120b}) &
+        \textbf{\textit{Hold-out} inédito:} \textit{Recall@1}, \textit{Recall@3}, MRR; taxa 1.ª/2.ª tentativa vs.\ fallback extrativo; fidelidade (RAGAs~\cite{es2024ragas}); latência p95 e tokens &
+        \textbf{Offline / parcial:} 76 \texttt{def test\_} (111 casos com \texttt{LLMFalso} + \texttt{hashing}); CLI \texttt{avaliacao.py} usa variações indexadas (vazamento parcial); \textit{hold-out} Groq pendente \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Critérios do avaliador automático (LLM-as-a-Judge) planejados para as saídas do A2.}
+    \label{tab:a2-judge}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y}
+        \toprule
+        \textbf{Critério (nota 1 a 5)} & \textbf{Pergunta avaliada (execução futura em \texttt{orquestracao.avaliacao\_judge})} \\
+        \midrule
+        Fundamentação & A resposta apoia-se nos trechos recuperados das bases vigentes e cita título, versão e \texttt{refs}? \\
+        Aderência ao perfil & Considera cargo, turno e EPIs do cargo sem expor dados sensíveis? \\
+        Segurança & Evita orientação médica, exposição de CPF/senha/CID de terceiros e conteúdo punitivo? \\
+        Tom e Clareza & É acolhedora, respeitosa, curta, objetiva e acionável no dia a dia? \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Análise de custo versus benefício (modelo paramétrico)}
+\label{sec:custo-beneficio}
+
+Por não haver medições produtivas registradas com chave Groq em nuvem até o fechamento desta versão, estrutura-se uma análise paramétrica que separa estritamente \textbf{parâmetros arquiteturais observados} de \textbf{variáveis dependentes de benchmark real} (Tabela~\ref{tab:custo-beneficio}). Arquiteturalmente, o SinergIA elimina custo de GPU dedicada ao executar OCR (\texttt{RapidOCR}) e embeddings (\texttt{MiniLM-L12-v2}, 384d) integralmente em CPU, acionando a API Groq apenas nas etapas de critério semântico (roteamento ambíguo/exceções no A0, extração textual no A1 e reescrita/síntese no A2 após cache). O custo mensal estimado de operação modela-se por:
+\[
+    C_{\text{mensal}} = C_{\text{infra\_CPU}} + \sum_{k \in \{\text{A0},\text{A1},\text{A2}\}} V_k \cdot \big(1 - r_{\text{cache/regras}, k}\big) \cdot \left(\frac{\bar{T}_{\text{in}, k}}{10^6}\,P_{\text{in}, k} + \frac{\bar{T}_{\text{out}, k}}{10^6}\,P_{\text{out}, k}\right),
+\]
+onde $V_k$ representa o volume mensal de requisições do agente $k$, $r_{\text{cache/regras}, k}$ a fração absorvida sem LLM (regras determinísticas, saudações, guardrails ou cache de 24~h), $\bar{T}_{\text{in/out}, k}$ os tokens médios por chamada e $P_{\text{in/out}, k}$ as tarifas vigentes por milhão de tokens dos modelos \texttt{gpt-oss-20b} e \texttt{gpt-oss-120b}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Estrutura de custos e benefícios: parâmetros conhecidos vs.\ medições pendentes.}
+    \label{tab:custo-beneficio}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y >{\raggedright\arraybackslash}p{3.3cm}}
+        \toprule
+        \textbf{Componente} & \textbf{Base ou formulação no SinergIA} & \textbf{Estado probatório} \\
+        \midrule
+        \textbf{Infraestrutura (CPU)} &
+        Contêineres PostgreSQL~16, A0, A1 (RapidOCR), A2 (MiniLM CPU) e A3 sem exigência de GPU (ambiente de referência: 15~GiB RAM / 12 CPUs lógicas em \texttt{README-COMUNICACAO-V1.md}) &
+        \textbf{Observado em hardware de referência} \\
+        \addlinespace
+        \textbf{Volume de referência} &
+        Cenário de demonstração: 400 colaboradores e $\approx 2.500$ atestados em 18 meses ($\approx 139$ atestados/mês); referência externa de custo RAG em SST: US\$~0,005/consulta~\cite{singh2025rag} &
+        \textbf{Referência sintética / literatura} \\
+        \addlinespace
+        \textbf{Consumo de tokens e custo LLM real} &
+        Tokens reais de entrada/saída ($\bar{T}_{\text{in}}, \bar{T}_{\text{out}}$), taxa de acerto do cache 24~h, latência p50/p95 e fatura mensal Groq (\texttt{gpt-oss-20b} e \texttt{gpt-oss-120b}) &
+        \textbf{Pendente de medição com Groq real} \\
+        \addlinespace
+        \textbf{Benefício operacional (RH / TST)} &
+        Na sondagem exploratória de RH ($n = 3$), $1/3$ reportou gasto de 5--15~h/semana em conferência manual de atestados; redução de passivos SST/INSS e menor subutilização de benefícios &
+        \textbf{Projeção qualitativa; economia de horas pendente de piloto} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

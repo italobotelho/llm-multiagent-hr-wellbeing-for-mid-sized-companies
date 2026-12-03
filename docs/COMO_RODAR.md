@@ -14,7 +14,7 @@ Passo a passo para quem nunca usou Docker. Copie e cole os comandos no terminal.
 ## 2. Preparar o `.env`
 
 ```bash
-cd /home/leaonid/Projetos/sinergia2
+cd <pasta-do-repositorio>
 cp -n .env.example .env
 cp -n agentes_sim/.env.example agentes_sim/.env
 # opcional: colar GROQ_API_KEY=gsk_... no .env (sem chave, o LLM fica em modo falso: regras e menu)

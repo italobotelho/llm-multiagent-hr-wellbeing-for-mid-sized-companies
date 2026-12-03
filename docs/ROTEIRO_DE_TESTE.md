@@ -53,13 +53,14 @@ Os roteiros 1 a 9 também rodam sozinhos em `make teste-e2e`.
 
 ## 10. Agente fora do ar
 ```bash
-docker compose -f agentes_sim/docker-compose.yml stop agente-a2
+docker compose -f agentes_sim/docker-compose.yml stop a2-sinergia
+# (use agente-a2 se estiver executando com o perfil retorno-a2)
 ```
 - No chat: "Posso dividir minhas férias?" → "O A2 (orientação) está indisponível agora…". Em Agentes, o A2 fica
-  **offline** em até ~2,5 min (sem sinal de vida). Volte com `docker compose -f agentes_sim/docker-compose.yml start agente-a2`.
+  **offline** em até ~2,5 min (sem sinal de vida). Volte com `docker compose -f agentes_sim/docker-compose.yml start a2-sinergia`.
 
 ## 11. Tarefa assíncrona expirada
-- Admin → Agentes → A1 → Conexão: tempo limite assíncrono = 1 min (ou 2). Console do A1 em Manual. Mande um anexo no
+- Admin → Agentes → A1 → Conexão: tempo limite assíncrono = 1 min (ou 2). Este roteiro usa o modo **Manual** do simulador A1 (suba com `--profile retorno-a1`). Mande um anexo no
   chat e não responda. Em até 1–2 min o job `assincronas` marca **EXPIRADA** (tráfego) e o chat avisa "não respondeu a tempo".
   Volte o tempo para 120 e o A1 para Automático.
 

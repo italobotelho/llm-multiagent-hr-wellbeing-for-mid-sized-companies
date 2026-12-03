@@ -1,0 +1,48 @@
+\section{Fluxograma da Solução}
+\label{sec:fluxograma}
+
+O SinergIA articula-se em topologia estrela a partir do \textbf{Orquestrador A0}, que concentra autenticação, grafo LangGraph de \textbf{11 nós}, máquina de 9 estados, entregas sensíveis ao turno/afastamento e coordenação REST (\texttt{sinergia/1}) com A1, A2 e A3 simulado. Os diagramas visuais detalhados permanecem indexados na Tabela~\ref{tab:anexos-fluxogramas} em ordem canônica \textbf{A0 $\rightarrow$ A1 $\rightarrow$ A2}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Anexos digitais dos fluxogramas operacionais da plataforma SinergIA.}
+    \label{tab:anexos-fluxogramas}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} Y >{\raggedright\arraybackslash}p{2.8cm}}
+        \toprule
+        \textbf{Fluxograma} & \textbf{Escopo detalhado no diagrama} & \textbf{Anexo digital} \\
+        \midrule
+        Grafo Conversacional do A0 &
+        11 nós LangGraph: proteção PII, classificação híbrida, despacho \texttt{sinergia/1}, \texttt{interrupt} HTTP~202, eventos e entrega &
+        \href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/12_a0_grafo_langgraph.png}{Diagrama 12 (GitHub)} \\
+        \addlinespace
+        Ciclo de Entrega no A0 &
+        Estados \texttt{ENFILEIRADA} $\rightarrow$ \texttt{ENTREGUE}/\texttt{ENVIADA} $\rightarrow$ \texttt{LIDA}, turnos/licenças, retentativa SMTP e alerta ao RH &
+        \href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/22_a0_ciclo_mensagem.png}{Diagrama 22 (GitHub)} \\
+        \addlinespace
+        Recepção e Validação (A1) &
+        OCR/LLM, validação CID 4A/4B e fila do RH \textit{(retentativa 2$\times$ e trava antifraude na frente paralela \texttt{sinergia-a1})} &
+        \href{https://github.com/italobotelho/sinergia-a1/blob/main/docs/diagramas/08_a1_recepcao.png}{Diagrama 08 (GitHub)} \\
+        \addlinespace
+        Atendimento RAG (A0 $\leftrightarrow$ A2) &
+        Colaborador, A0, A2 via REST e busca híbrida nas 4 bases \textit{(conexão PostgreSQL direta do A2 pendente no Compose atual)} &
+        \href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/02_a2_pergunta_chat.png}{Diagrama 02 (GitHub)} \\
+        \addlinespace
+        Lembretes Programados (Alvo) &
+        Fluxo-alvo de \texttt{a2.gerar\_lembretes} condicionado ao turno individual e silêncio em férias/afastamentos &
+        \href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/01_a2_lembretes_programados.png}{Diagrama 01 (GitHub)} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Descrição do fluxo ponta a ponta}
+
+\begin{enumerate}
+    \item \textbf{Identidade e sessão (A0 --- implementado):} login Argon2id (\texttt{POST /entrar}) com cookie \texttt{HttpOnly}, CSRF e aceite de privacidade resolve o \texttt{id\_colaborador} e o perfil de acesso.
+    \item \textbf{Proteção e classificação no chat (A0 --- implementado):} mensagens percorrem \texttt{receber} $\rightarrow$ \texttt{proteger} $\rightarrow$ \texttt{classificar} (botões $\rightarrow$ anexo $\rightarrow$ chip $\rightarrow$ palavras-chave $\rightarrow$ \texttt{gpt-oss-20b} $\ge 0{,}5$ $\rightarrow$ menu). Relatos sensíveis acionam acolhimento imediato (CVV~188), caixa humana de prioridade \texttt{ALTA} e escalonamento sem agentes externos.
+    \item \textbf{Recepção e fila do RH (A0 $\leftrightarrow$ A1 --- implementado em modo mock):} anexos no chat (\texttt{a1.processar\_documento} $\rightarrow$ \texttt{a1.confirmar}) ou formulário (\texttt{a1.registrar\_formulario}) baixam o original por link assinado (\texttt{SHA-256}), executam PyMuPDF/RapidOCR e validam vínculo, nome, datas e referências. Divergências vão a \texttt{EM\_VALIDACAO\_RH} para decisão humana (\texttt{a1.aplicar\_decisao\_rh}) e baixa física (\texttt{a1.registrar\_baixa\_fisica}), observando prazos do INSS (16.º dia~\cite{brasil1991lei8213}) e NR-07 ($\ge 30$ dias~\cite{mte_nr07}).
+    \item \textbf{Orientação e EPIs no chat (A0 $\leftrightarrow$ A2 --- implementado; SQL EPI pendente):} intenções F1--F5 acionam \texttt{a2.responder} via REST, executando guardrails pré/pós-geração e RAG completo com citação de fontes. Relatos de avaria de EPI (F5/NR-06~\cite{mte_nr06}) no Compose atual escalam via \texttt{PRECISA\_HUMANO} ao TST sem escrita SQL direta enquanto \texttt{DATABASE\_URL} não for habilitada; temas sem cobertura retornam \texttt{PRECISA\_HUMANO} oferecendo abertura de conversa com o RH.
+    \item \textbf{Entregas proativas e pós-retorno (planejado / em alinhamento):} entregas fora de conversa passam por \texttt{motivo\_espera()} (retenção em férias, licenças ou fora do turno). Ações \texttt{a2.orientar\_epi} (F6), \texttt{a2.acompanhar\_afastamento} (F7, pendente de restrição ao marco exclusivo \texttt{retorno}) e \texttt{a2.gerar\_lembretes} (F1) permanecem fora do catálogo ativo do A0, enquanto a tabela \texttt{orquestracao.avaliacao\_judge} segue reservada.
+    \item \textbf{Acompanhamento de casos e Chat de Dados do RH (A0 $\leftrightarrow$ A3 simulado):} eventos de domínio acionam o simulador \texttt{agente-a3} nas transições de caso e consultas do RH, previsto para evolução ao Agente~A3 real exclusivamente no pós-retorno.
+    \item \textbf{Assincronismo e rastreabilidade (A0 --- implementado):} respostas HTTP~202 pausam o grafo via \texttt{interrupt} até \texttt{POST /agentes/resultados} (ou expiração no job \texttt{assincronas}), gravando entregas (\texttt{ENFILEIRADA} $\rightarrow$ \texttt{ENTREGUE}/\texttt{ENVIADA} $\rightarrow$ \texttt{LIDA}) e trilhas \texttt{somente\_insercao()}.
+\end{enumerate}

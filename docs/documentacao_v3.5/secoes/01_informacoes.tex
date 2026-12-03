@@ -1,0 +1,23 @@
+\section{Informações Gerais}
+\label{sec:info}
+
+\begin{itemize}
+    \item \textbf{Nome do grupo:} SinergIA
+    \item \textbf{Integrantes:} Ítalo, João Pedro, Leonid, Luana, Natália e Tiago
+    \item \textbf{Data:} 03/12/2026
+    \item \textbf{Versão:} 3.5 (consolidação técnica, científica e editorial sobre a versão v3.4.1: revalidação integral contra o código-fonte do repositório principal e dos snapshots integrados; incorporação de seções dedicadas de \textbf{Avaliação Ética, Privacidade e Mitigação de Vieses}, \textbf{MLOps/AIOps}, \textbf{Contratos de API}, \textbf{Custo vs.\ Benefício} e \textbf{Protocolo de Testes com Usuários}; correção de inconsistências nos dados primários e nos diagramas arquiteturais; e eliminação de redundâncias textuais).
+    \item \textbf{Repositório principal (plataforma integrada):} \url{https://github.com/khipucode/llm-multiagent-hr-wellbeing-for-mid-sized-companies} \textit{(orquestrador A0, banco PostgreSQL, contrato \texttt{sinergia/1} e composição Docker com os serviços A1, A2 e A3 simulado; frentes paralelas na Seção~\ref{sec:repositorio})}.
+\end{itemize}
+
+\paragraph{Resumo executivo.}
+O \textbf{SinergIA} é uma plataforma multiagente em topologia estrela (\textit{hub-and-spoke}) voltada à promoção proativa do bem-estar, à segurança ocupacional e à gestão segura de afastamentos. O \textbf{Orquestrador A0} centraliza portal web único para seis perfis, autenticação, controle de entregas por turno/desconexão, proteção por grupo mínimo agregado ($k \ge 5$) e auditoria imutável. O \textbf{A1} recepciona e valida atestados sob conferência humana; o \textbf{A2} entrega orientações fundamentadas em quatro bases normativas (190 Q\&As via RAG híbrido) com guardrails determinísticos pré e pós-geração; e o \textbf{A3} opera atualmente como simulador JSON determinístico, previsto para evoluir ao agente de acolhimento pós-retorno. O repositório principal reúne \textbf{290 funções de teste (\texttt{def test\_})} distribuídas entre o núcleo A0 (129 funções, automatizando os roteiros E2E 1--9), o snapshot A1 (85 funções) e o snapshot A2 (76 funções, expandindo-se em 111 casos offline por parametrização), somadas a 87 verificações históricas do subsistema RAG base e aos roteiros operacionais 10--14 (Seção~\ref{sec:validacao}).
+
+\paragraph{Convenção de maturidade e rastreabilidade.}
+Para evitar ambiguidades entre protótipo em execução e evolução futura, toda a documentação classifica cada capacidade em quatro estados explícitos:
+\begin{enumerate}
+    \item \textbf{Implementado e validado:} Orquestrador~A0 em execução conteinerizada (grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler), PostgreSQL~16 (8 schemas, 61 tabelas nas migrações, 11 visões, 7 papéis RBAC), adaptador REST do A1 em modo determinístico (\texttt{A1\_MODO\_LLM=mock}), motor RAG e guardrails determinísticos do A2 via REST (\texttt{a2.responder}) e simulador determinístico do A3.
+    \item \textbf{Implementado parcialmente:} extensão clínica do A1 (\texttt{api.py}, WHO ICD em 2 níveis, bloqueio de edição no módulo externo e \texttt{a1.confirmar}), com lacunas P0 de segurança abertas e descompasso entre o snapshot integrado no repositório principal e a frente paralela \texttt{sinergia-a1}; ações \texttt{a2.orientar\_epi} (F6) e \texttt{a2.acompanhar\_afastamento} (F7) presentes no motor do A2, ainda fora do catálogo do A0 e com F7 contendo marcos durante a licença que exigem restrição ao retorno; e abertura direta em \texttt{apoio.solicitacao\_epi} pelo A2, desabilitada no Compose atual por ausência de \texttt{DATABASE\_URL} e divergência de colunas SQL.
+    \item \textbf{Planejado / reservado:} ativação de \texttt{a2.gerar\_lembretes} (F1 agendado), homologação formal \texttt{RAG\_EXIGIR\_APROVACAO=1}, benchmark com Groq real e conjunto \textit{hold-out}, execução do protocolo de testes com usuários (SUS e NASA-TLX), trabalhador assíncrono sobre \texttt{orquestracao.avaliacao\_judge}, recomendação de benefícios (\texttt{bem\_estar.recomendacao\_beneficio}) e Agente~A3 real de Acolhimento Pós-Retorno.
+    \item \textbf{Não implementado:} suíte Playwright automatizada (\texttt{make teste-tela}), monitoramento externo Prometheus/Grafana, múltiplos canais corporativos (WhatsApp/Teams) e avaliação experimental de \textit{fairness}.
+\end{enumerate}
+Os artefatos extensos (migrações SQL, JSON Schemas, scripts e relatórios) permanecem referenciados por links diretos aos repositórios oficiais (Seção~\ref{sec:repositorio}).

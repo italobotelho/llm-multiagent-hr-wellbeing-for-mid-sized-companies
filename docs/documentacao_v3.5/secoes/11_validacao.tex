@@ -1,0 +1,122 @@
+\section{Validação e Protocolo de Testes com Usuários}
+\label{sec:validacao}
+
+A validação executada compreende testes integrados ponta a ponta do Orquestrador~A0 (com agentes simulados, banco PostgreSQL e Mailpit) e testes modulares offline dos snapshots de A1 e A2. A avaliação moderada com usuários finais e os experimentos com Groq real encontram-se formalizados como protocolos prontos para execução, sem fabricação de resultados.
+
+\subsection{Cenários de teste e evidências executáveis}
+
+A Tabela~\ref{tab:cobertura-testes} consolida a cobertura efetivamente verificada no repositório principal, separando funções \texttt{def test\_} de casos expandidos por parametrização (\texttt{@pytest.mark.parametrize}) e diferenciando roteiros E2E automatizados dos roteiros operacionais manuais.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Inventário real de testes automatizados e roteiros de validação verificados no repositório.}
+    \label{tab:cobertura-testes}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.3cm} Y}
+        \toprule
+        \textbf{Frente / Suíte} & \textbf{Contagem real} & \textbf{Escopo e condições de execução verificadas} \\
+        \midrule
+        \textbf{Núcleo A0 e Banco} \newline (\texttt{testes/}) &
+        \textbf{129} \texttt{def test\_} &
+        Unitários com Groq simulada (38); banco/permissões dos 7 papéis e triggers imutáveis (11); dados fictícios/padrões plantados (24); agente simulado (15); integração de painéis, agendador e chat do RH (31); e \textbf{E2E automatizados dos Roteiros 1--9} + checagem de ausência de doença no formulário em \texttt{test\_roteiros.py} (10, executando contra simuladores). \textit{Nota:} Roteiros 10--14 constam em \texttt{ROTEIRO\_DE\_TESTE.md} com cobertura parcial de integração e execução manual. \\
+        \addlinespace
+        \textbf{Snapshot A1} \newline (\texttt{A1-sinergia/tests/}) &
+        \textbf{85} \texttt{def test\_} &
+        Contrato \texttt{sinergia/1}, OCR e proteção anti-UNC, prompts, extrator \texttt{MockLLM}, divergências, idempotência, WHO ICD, baixa física, painel Streamlit e baterias sintéticas: lote nominal (12 pares = 24 execuções) e Corpus Golden (60 amostras = 120 execuções, Tabela~\ref{tab:resultados-golden}). \\
+        \addlinespace
+        \textbf{Snapshot A2} \newline (\texttt{A2-sinergia/tests/}) &
+        \textbf{76} \texttt{def test\_} \newline \textit{(111 casos param.)} &
+        Contrato, parser das 190 Q\&As, RAG híbrido (RRF/MMR/vizinhos), roteamento, guardrails de entrada/saída, cordialidade, interações SQLite e console web, usando \texttt{LLMFalso} e embeddings \texttt{hashing}. \\
+        \addlinespace
+        \textbf{Base histórica RAG} \newline (\texttt{residencia-sinergia}) &
+        \textbf{87} testes &
+        Limpeza, segmentação e recuperação híbrida no repositório inicial (externo ao repositório principal integrado). \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Resultados observados (ambiente simulado e sintético)}
+
+As Tabelas~\ref{tab:resultados-validacao} e~\ref{tab:resultados-golden} confrontam os resultados verificados com as metas da Seção~\ref{sec:metricas}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Resultados observados frente às metas da Seção~\ref{sec:metricas} (ordem canônica A0--A2).}
+    \label{tab:resultados-validacao}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{2.2cm} Y}
+        \toprule
+        \textbf{Métrica / Frente} & \textbf{Meta} & \textbf{Resultado observado (com escopo probatório)} \\
+        \midrule
+        \textbf{A0 --- Orquestração E2E, RBAC, turnos e entregas} &
+        Entregas $\ge 98\%$; RBAC $100\%$; p95 $\le 8\text{ s}$ &
+        \textbf{129 \texttt{def test\_}} (E2E 1--9, 7 papéis, triggers, turnos/afastamentos, Mailpit, Chat RH). Latência p95 com Groq real pendente. \\
+        \addlinespace
+        \textbf{A1 --- Extração sem correção manual} \textit{(lote sintético, \texttt{MockLLM})} &
+        $\ge 80\%$ &
+        Extração bruta \textbf{100,0\%} (16/16); confirmação \texttt{origem = IA} \textbf{87,5\%} (14/16); bloqueio de CID \textbf{100,0\%} (16/16); \texttt{SHA-256} \textbf{100,0\%} (24/24). Avaliação com Groq real pendente. \\
+        \addlinespace
+        \textbf{A1 --- Rejeição de ilegíveis e baixa física no prazo} &
+        $100\%$ ilegíveis; $\ge 90\%$ baixa &
+        \textbf{100,0\%} (8/8) ilegíveis rejeitados (0 gravações); baixa física no prazo de \textbf{100,0\%} (16/16) nominal e \textbf{90,0\%} (9/10) estendido. \\
+        \addlinespace
+        \textbf{A1 --- Corpus Golden} (60 amostras / 120 exec., \texttt{MockLLM}) &
+        Diagnóstico adverso &
+        Legibilidade \textbf{100,00\%}; datas/conselho/UF \textbf{99,17\%}; CID \textbf{98,33\%}; nome \textbf{95,83\%}; \texttt{municipio} \textbf{58,33\%}; registro completo \textbf{55,83\%} (67/120), degradado em \texttt{baixa\_resolucao} (20,00\%) e \texttt{ruido} (40,91\%). \\
+        \addlinespace
+        \textbf{A2 --- RAG, guardrails e REST} &
+        Fundamentação $\ge 60\%$ &
+        \textbf{76 \texttt{def test\_}} / 111 casos (\texttt{LLMFalso} + \texttt{hashing}) sobre 190 Q\&As + contrato REST integrado. \textit{Hold-out} com Groq real e conexão PostgreSQL pendentes. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Acurácia por campo no teste sintético adverso (Corpus Golden do A1: 60 amostras $\times$ 2 formatos = 120 execuções, \texttt{MockLLM}).}
+    \label{tab:resultados-golden}
+    \begin{tabularx}{\textwidth}{Y >{\raggedleft\arraybackslash}p{2.0cm} >{\raggedleft\arraybackslash}p{2.0cm} >{\raggedleft\arraybackslash}p{2.4cm}}
+        \toprule
+        \textbf{Campo avaliado} & \textbf{Acertos} & \textbf{Total} & \textbf{Taxa} \\
+        \midrule
+        \texttt{legibilidade} (inclui 24/24 ilegíveis) & 120 & 120 & 100,00\% \\
+        \texttt{inicio}, \texttt{fim}, \texttt{data\_emissao}, \texttt{conselho}, \texttt{numero}, \texttt{uf} & 119 & 120 & 99,17\% \\
+        \texttt{cid} & 118 & 120 & 98,33\% \\
+        \texttt{nome} & 115 & 120 & 95,83\% \\
+        \texttt{municipio} & 70 & 120 & 58,33\% \\
+        \midrule
+        \textbf{Registro completo exato (10 campos)} & \textbf{67} & \textbf{120} & \textbf{55,83\%} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Protocolo de testes com usuários (pendente de execução)}
+\label{sec:testes-usuarios}
+
+\textbf{Estado atual:} os testes moderados de usabilidade com usuários reais sobre o portal em execução (\texttt{http://localhost:8000}) \textbf{ainda não foram realizados} até a consolidação desta versão; portanto, nenhum número de participantes ou escore empírico é reportado. Para cumprir rigorosamente a validação humano-centrada~\cite{yang2025construction}, define-se o protocolo padronizado da Tabela~\ref{tab:protocolo-usuarios}, com medição objetiva de \textbf{taxa de conclusão}, \textbf{tempo por tarefa}, escore de usabilidade \textbf{SUS} (\textit{System Usability Scale}, 10 itens Likert, escala 0--100~\cite{brooke1996sus}) e carga cognitiva percebida pelo \textbf{NASA-TLX} (seis subescalas: demanda mental, física, temporal, desempenho, esforço e frustração, 0--100~\cite{hart1988nasatlx,hart2006nasatlx}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Protocolo de testes moderados com usuários por perfil operacional (execução pendente).}
+    \label{tab:protocolo-usuarios}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.8cm} Y >{\raggedright\arraybackslash}p{3.0cm}}
+        \toprule
+        \textbf{Tarefa} & \textbf{Perfil} & \textbf{Roteiro operacional e foco de observação} & \textbf{Métricas / Status} \\
+        \midrule
+        \textbf{T1} --- Consulta normativa (A2) & Colaborador & Formular dúvida sobre direitos ou EPI avariado em \path{/chat} e localizar fonte citada (\texttt{refs}) & Conclusão, tempo, SUS, NASA-TLX \newline \textbf{Pendente} \\
+        \textbf{T2} --- Envio de atestado (A1) & Colaborador & Enviar documento sintético via \path{/ausencia} ou \path{/chat}, conferir dados e acompanhar protocolo em \path{/atestados} & Conclusão, tempo, SUS, NASA-TLX \newline \textbf{Pendente} \\
+        \textbf{T3} --- Fila e Chat RH & RH / DP & Inspecionar divergência em \path{/rh/fila}, decidir caso, baixar via física e consultar norma/indicador em \path{/rh/chat} & Conclusão, tempo, SUS, NASA-TLX \newline \textbf{Pendente} \\
+        \textbf{T4} --- Sigilo setorial & Gestor / TST & Consultar indicadores em \path{/dashboard} e interpretar corretamente a supressão $k \ge 5$ (\enquote{menos de 5}) & Compreensão de sigilo, SUS \newline \textbf{Pendente} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Validação da hipótese}
+
+\textbf{Critério de julgamento.} A hipótese (Seção~\ref{sec:contexto}) é \textit{confirmada} quando metas integradas e métricas com LLM/usuários são atingidas em cenário realista; \textit{parcialmente confirmada} quando a orquestração e os módulos demonstram viabilidade técnica offline/simulada com pendências de validação real; e \textit{refutada} quando falham em segurança, privacidade ou qualidade.
+\begin{itemize}
+    \item[$\square$] Confirmada \qquad $\boxtimes$ \textbf{Parcialmente confirmada} \qquad $\square$ Refutada
+\end{itemize}
+\textbf{Justificativa.} A integração do A0 com A1 e A2 via \texttt{sinergia/1} e as 290 funções \texttt{def test\_} comprovam em ambiente conteinerizado a segurança de sessão/RBAC, o controle de turnos e desconexão, o acolhimento de crises, o fluxo de atestados (em modo \texttt{mock}) e a fundamentação determinística sobre 190 Q\&As. Conforme alerta a literatura contra avaliações puramente offline~\cite{zhu2026mentalhealthagents}, a confirmação integral depende do benchmark com Groq real e conjunto \textit{hold-out}, da execução do protocolo de testes com usuários (SUS/NASA-TLX), da correção das falhas P0 do A1, do alinhamento SQL/F7 do A2 e da validação sobre amostra autorizada de atestados reais.

@@ -1,15 +1,15 @@
 # SinergIA 2
 
-Sistema multiagente de gestão de atestados, afastamentos e bem-estar do trabalhador para a empresa **fictícia**
-Metalúrgica Horizonte S.A. (Campinas, SP). Esta construção tem o **banco com dados fictícios**, o orquestrador **A0**
-com o frontend e três agentes **simulados** (A1 atestados, A2 orientação, A3 apoio) para observar o sistema funcionando.
+Sistema multiagente de gestão de atestados, afastamentos e bem-estar do trabalhador (instância de demonstração na empresa **fictícia**
+Metalúrgica Horizonte S.A., Campinas, SP). Esta construção reúne o **banco com dados fictícios**, o orquestrador **A0**
+com o portal web único e a composição integrada dos serviços reais **A1-Sinergia** (atestados) e **A2-Sinergia** (orientação via RAG) acompanhados pelo simulador determinístico **A3** (`agente-a3`). Os simuladores de A1 e A2 permanecem disponíveis apenas nos perfis opcionais `retorno-a1` e `retorno-a2`.
 
 > ⚠️ **Só desenvolvimento.** As senhas `1234`, a `CHAVE_MESTRA` e o `SEGREDO_SESSAO` do `.env.example` são públicas.
 > Troque tudo antes de usar fora do seu computador. Todos os dados são fictícios.
 
 ```bash
 cp .env.example .env && cp agentes_sim/.env.example agentes_sim/.env
-make up && make agentes
+make up && make a2-indice && make agentes
 # abra http://localhost:8000, entre com admin / 1234 e aprove os agentes em "Agentes"
 ```
 
@@ -24,3 +24,5 @@ make up && make agentes
 | [docs/AGENTES_SIMULADOS.md](docs/AGENTES_SIMULADOS.md) | Agentes simulados e seus consoles |
 | [docs/FRONTEND.md](docs/FRONTEND.md) | Identidade visual e comportamento das telas |
 | [docs/DECISOES.md](docs/DECISOES.md) | Decisões tomadas na construção |
+| [README-COMUNICACAO-V1.md](README-COMUNICACAO-V1.md) | Topologia Docker, portas (`expose` vs `ports`) e comunicação |
+| [README-SOFTWARE-VE.md](README-SOFTWARE-VE.md) | Arquitetura de software detalhada por agente |

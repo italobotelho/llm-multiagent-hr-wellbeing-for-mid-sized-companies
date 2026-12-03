@@ -1,0 +1,60 @@
+\section{Riscos e Limitações}
+\label{sec:riscos}
+
+\subsection{Riscos identificados e estratégias de mitigação}
+
+A Tabela~\ref{tab:riscos-mitigacoes} consolida os oito principais riscos técnicos, clínicos, regulatórios e éticos do SinergIA, articulados à análise aprofundada da Seção~\ref{sec:avaliacao-etica}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Matriz de riscos identificados e estratégias de mitigação da solução SinergIA.}
+    \label{tab:riscos-mitigacoes}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.6cm} >{\raggedright\arraybackslash}p{5.2cm} Y}
+        \toprule
+        \textbf{\#} & \textbf{Risco identificado} & \textbf{Estratégia de mitigação (com estado real)} \\
+        \midrule
+        1 &
+        Respostas incorretas, sem fonte ou com extrapolação clínica pelo A2~\cite{cfp2025ia,cfp2025cartilha} &
+        RAG sobre bases vigentes com citação de título, versão e \texttt{refs}~\cite{singh2025rag,speiser2026agentic}; guardrails de saída (IDs, números, bloqueio clínico e fallback extrativo); fundamentação lexical $\ge 60\%$; tabela \texttt{avaliacao\_judge} reservada~\cite{gu2024llmjudge,dogruoz2026multilingualjudge}. \\
+        \addlinespace
+        2 &
+        Erros de OCR, classificação CID ou gravação indevida no A1~\cite{mahbub2026clinical,akkhawatthanakun2026icd} &
+        Limiar $0{,}80$ por campo (campos incertos viram \texttt{null}); rejeição segura $< 0{,}30$ com 0 gravações; fila do RH e bloqueio transacional; na frente paralela \texttt{sinergia-a1}: WHO ICD 2 níveis, 2$\times$ retry e trava antifraude~\cite{gosmar2026madp}. \\
+        \addlinespace
+        3 &
+        Exposição de dados sensíveis de saúde (CID e atestados --- LGPD Art.~11~\cite{brasil2018lgpd}) &
+        Ausência de CID no portal A0; 7 papéis PostgreSQL; dashboards $k \ge 5$; URLs assinadas (15~min, \texttt{SHA-256}) e \texttt{log\_acesso}; mascaramento no A2 e parcial no A0; correções P0 do A1 (\texttt{api.py}, \texttt{ocr.py}, PII pré-Groq) pendentes. \\
+        \addlinespace
+        4 &
+        Execução de atividade de risco com EPI avariado ou vencido (NR-06~\cite{mte_nr06}) &
+        Roteiro F5 integrado orientando interrupção de risco e escalando ao TST (\texttt{PRECISA\_HUMANO}); persistência direta em \texttt{apoio.solicitacao\_epi} e avisos F6 (\texttt{a2.orientar\_epi}) pendentes de ativação SQL/catálogo. \\
+        \addlinespace
+        5 &
+        Percepção de vigilância, uso punitivo do ponto ou contato em licença~\cite{llamasblazquez2025absenteeism} &
+        Sem alertas punitivos de ponto; respeito a turno individual e silêncio em férias/afastamentos (\texttt{motivo\_espera()}); F7 mantido fora do catálogo até remoção dos marcos em licença; A3 real exclusivo pós-retorno. \\
+        \addlinespace
+        6 &
+        Falhas multiagente, \textit{prompt injection} ou acesso não autorizado~\cite{cemri2025mast,liu2026madbench} &
+        Estrela \texttt{sinergia/1} com Bearer/Fernet; Argon2id + lockout + CSRF + CSP; triggers \texttt{somente\_insercao()}; 13 regras de injeção no A2; endurecimento P0 mapeado no A1 (\texttt{api.py}, \texttt{ocr.py}, \texttt{a1.conversar}). \\
+        \addlinespace
+        7 &
+        Dependência excessiva da IA ou vieses linguísticos/documentais~\cite{shojaee2025illusion,neplenbroek2025debiasing} &
+        Princípio \textit{regras primeiro, LLM só para critério}; decisões humanas obrigatórias; minimização demográfica e controles anti-viés (Seção~\ref{sec:avaliacao-etica}). \\
+        \addlinespace
+        8 &
+        Indisponibilidade da Groq, WHO ICD ou queda de agente &
+        Modo falso no A0, fallback extrativo no A2, detecção offline após 150~s (\texttt{vw\_agente}), expiração de tarefas 202 e retentativa SMTP. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Limitações atuais}
+
+\begin{itemize}
+    \item \textbf{A2 sem conexão PostgreSQL no Compose e desalinhamento SQL/F7:} no ambiente integrado atual, \texttt{a2-sinergia} opera sem \texttt{DATABASE\_URL}; sua conexão direta ao PostgreSQL depende de corrigir em \texttt{repositorio.py} a coluna inexistente \texttt{situacao} (\texttt{situacao\_validacao}), o privilégio de leitura em \texttt{afastamento} e as colunas de \texttt{apoio.solicitacao\_epi}. Além disso, \texttt{a2.acompanhar\_afastamento} (F7) ainda contém os marcos \texttt{meio} e \texttt{vespera\_retorno} em código (mantido fora do catálogo até refatoração para \texttt{retorno} exclusivo).
+    \item \textbf{Defasagem do snapshot A1 e lacunas P0 abertas:} o snapshot embutido de A1 no repositório principal não inclui a retentativa guiada 2$\times$ (\texttt{atestado.escalado\_rh}) nem o bloqueio de edição no espelho pelo colaborador; permanecem abertas as falhas P0 em \texttt{api.py} (13 headers CID em singleton sem auth), \texttt{ocr.py} (\textit{path traversal}), \texttt{validador.py} (\texttt{exigir\_profissional=False}) e ausência de PII pré-Groq/guardrails em \texttt{a1.conversar}.
+    \item \textbf{Pendências pontuais no A0:} \texttt{protecao.py} cobre apenas CPF e senha; \texttt{entrega/servico.py:66} bloqueia entregas na madrugada de sábado para turnos noturnos iniciados na sexta (\texttt{weekday() < 5}); o prompt \texttt{llm.py:129} e os e-mails mantêm texto fixo \enquote{Metalúrgica Horizonte}; a palavra-chave \texttt{"13º"} em \enquote{Falar com o RH} intercepta dúvidas de F2; e \texttt{sinergia-cumprimentos.patch} segue como arquivo residual na raiz.
+    \item \textbf{Ausência de validação empírica com LLM real, \textit{hold-out} e usuários:} todas as suítes automatizadas (290 \texttt{def test\_}) rodaram offline/simuladas (\texttt{SINERGIA\_LLM\_FALSO=1}, \texttt{MockLLM}, \texttt{LLMFalso} + \texttt{hashing}). Seguem pendentes: benchmark Groq real (latência p95, tokens/custo, \textit{Macro-F1}, CER/WER e \textit{hold-out} RAG), testes com usuários (SUS/NASA-TLX), captura das 5 telas reais no Anexo~\ref{sec:anexo-usabilidade}, substituição do \texttt{agente-a3} simulado e ativação de \texttt{orquestracao.avaliacao\_judge}.
+    \item \textbf{Dados primários, higiene do caderno científico e validade externa:} permanece pendente a conciliação do CSV bruto da pesquisa com colaboradores ($N = 42$ no PDF confirmado ao vivo no NotebookLM vs.\ $N = 44$ em rascunhos anteriores), bem como a higienização no caderno NotebookLM (239 fontes) dos 3 links \enquote{Acesso Negado!} da LGPD e do arquivo vazio \texttt{2026\_tcc\_dvsousa.pdf}. Na literatura de apoio, mantêm-se as limitações amostrais e de escopo das evidências externas citadas~\cite{cameron2025umbrella,who2022mentalhealth,albulescu2022microbreaks,guan2026jitai,llamasblazquez2025absenteeism,maheu2025icanwork,vitalatwork2026}.
+\end{itemize}
