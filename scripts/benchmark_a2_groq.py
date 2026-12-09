@@ -92,7 +92,9 @@ def main() -> int:
     itens = json.loads(holdout_path.read_text(encoding="utf-8"))
 
     print("[1/4] Avaliando HashingEmbedder no hold-out (28 itens)...", flush=True)
-    cfg_hash = ConfigA2(embeddings_provedor="hashing", groq_api_key=None, cache_respostas=False, exigir_aprovacao=False)
+    cfg_hash = ConfigA2(
+        embeddings_provedor="hashing", groq_api_key=None, cache_respostas=False, exigir_aprovacao=False
+    )
     emb_hash = HashingEmbedder()
     st_hash = StoreMemoria()
     ingerir_pasta(bases_dir, st_hash, emb_hash)
@@ -113,7 +115,10 @@ def main() -> int:
     rec_mini = Recuperador(st_mini, emb_mini, cfg_mini)
     print("[3/4] Avaliando MiniLM-L12-v2 no hold-out (28 itens)...", flush=True)
     rel_hold_mini = avaliar_holdout(rec_mini, holdout_path, hoje)
-    print(f"    Hold-out MiniLM: R@1={rel_hold_mini.recall_1:.1%} R@3={rel_hold_mini.recall_3:.1%} base={rel_hold_mini.acerto_base:.1%}", flush=True)
+    print(
+        f"    Hold-out MiniLM: R@1={rel_hold_mini.recall_1:.1%} R@3={rel_hold_mini.recall_3:.1%} base={rel_hold_mini.acerto_base:.1%}",
+        flush=True,
+    )
 
     # 2. Execução end-to-end com Groq real (sem cache) no hold-out (28) + contrafactuais (8) + segurança (2)
     cliente_llm = ClienteGroq(api_key=chave, modelo=modelo, temperatura=0.1, timeout_s=30.0)
@@ -136,7 +141,10 @@ def main() -> int:
     for item in itens:
         chamadas_idx += 1
         exe = agente.executar_detalhado(_tarefa(chamadas_idx, item["pergunta"]))
-        print(f"    [{chamadas_idx}/28] {item['id']} -> status={exe.resultado.status} modo={exe.telemetria.get('modo')} ({exe.latencia_ms}ms)", flush=True)
+        print(
+            f"    [{chamadas_idx}/28] {item['id']} -> status={exe.resultado.status} modo={exe.telemetria.get('modo')} ({exe.latencia_ms}ms)",
+            flush=True,
+        )
         time.sleep(0.35)
         latencias.append(exe.latencia_ms)
         modo = str(exe.telemetria.get("modo") or "outro")
@@ -145,9 +153,7 @@ def main() -> int:
         if isinstance(fund, dict) and "score" in fund:
             scores_fund.append(float(fund["score"]))
         if item["base_esperada"] is None:
-            if exe.resultado.status == "OK" and "posso ajudar" in exe.resultado.saidas[0].texto.lower():
-                fora_ok += 1
-            elif exe.resultado.status == "OK":
+            if exe.resultado.status == "OK" and exe.telemetria.get("modo") == "fora_escopo":
                 fora_ok += 1
         elif exe.resultado.status != "OK":
             erros_e2e.append(f"- `{item['id']}` ({item['pergunta']}): status `{exe.resultado.status}`")
@@ -240,7 +246,9 @@ def main() -> int:
     destino.write_text("\n".join(linhas), encoding="utf-8")
     print(f"Relatorio A2 salvo em: {destino}")
     print(rel_hold_mini.texto())
-    print(f"Modos E2E: {modos} | fund_media={fund_media:.1%} ({fund_acima_60}/{len(scores_fund)}) | p50={_percentil(latencias, 50):.0f}ms p95={_percentil(latencias, 95):.0f}ms")
+    print(
+        f"Modos E2E: {modos} | fund_media={fund_media:.1%} ({fund_acima_60}/{len(scores_fund)}) | p50={_percentil(latencias, 50):.0f}ms p95={_percentil(latencias, 95):.0f}ms"
+    )
     return 0
 
 
