@@ -3,13 +3,12 @@
 import json
 from datetime import date
 
-from conftest import json_llm
-
 from agente_a2 import AgenteA2
 from agente_a2.guardrails.saida import fundamentacao, validar_complemento
 from agente_a2.llm.cliente import LLMFalso
 from agente_a2.rag.consulta import heuristico, planejar
 from agente_a2.rag.recuperador import Recuperador
+from conftest import json_llm
 
 HOJE = date(2026, 11, 25)
 

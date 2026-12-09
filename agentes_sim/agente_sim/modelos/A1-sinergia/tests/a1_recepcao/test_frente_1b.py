@@ -14,7 +14,6 @@ from typing import Any, Self
 
 import pytest
 from pydantic import ValidationError
-
 from sinergia.agentes.a1_recepcao import (
     AtestadoExtraido,
     PayloadBaixaFisicaTarefa,

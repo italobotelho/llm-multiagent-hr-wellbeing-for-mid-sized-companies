@@ -133,8 +133,8 @@ def parse_documento(texto: str, base: str, arquivo: str, sha256: str) -> Documen
 
     # Cabeçalho: tudo antes da primeira seção numerada ou do primeiro ID.
     fim_cab = len(linhas)
-    for i, l in enumerate(linhas):
-        s = l.strip()
+    for i, linha in enumerate(linhas):
+        s = linha.strip()
         if _RE_ID.match(s) or (_RE_SECAO.match(s) and not s.startswith(("1.0", "2.0"))):
             fim_cab = i
             break

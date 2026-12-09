@@ -55,7 +55,7 @@ def ingerir_pasta(pasta: Path, store: Store, embedder: Embedder) -> dict[str, di
                                                                  ensure_ascii=False)).encode()).hexdigest()
         trechos = gerar_trechos(doc, extras=extras_base)
         vetores = embedder.embed_documentos([t.texto_indexado for t in trechos])
-        for t, v in zip(trechos, vetores):
+        for t, v in zip(trechos, vetores, strict=False):
             t.embedding = v
         gravou = store.salvar_documento(base.slug, trechos)
         relatorio[base.slug] = {

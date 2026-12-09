@@ -6,9 +6,8 @@ Cada teste reproduz um problema observado e trava a correção.
 import json
 import re
 
-from conftest import json_llm
-
 from agente_a2.llm.cliente import LLMFalso
+from conftest import json_llm
 
 
 def _ids(msgs):

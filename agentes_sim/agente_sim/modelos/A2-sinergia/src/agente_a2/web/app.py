@@ -251,9 +251,9 @@ def feedback(id_interacao: int, p: PedidoFeedback) -> dict:
     try:
         return _registro().registrar_feedback(id_interacao, **p.model_dump())
     except KeyError:
-        raise HTTPException(404, "Interação não encontrada")
+        raise HTTPException(404, "Interação não encontrada") from None
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
 
 
 class PedidoSituacao(BaseModel):
@@ -265,7 +265,7 @@ def atualizar_feedback(id_feedback: int, p: PedidoSituacao) -> dict:
     try:
         return _registro().atualizar_feedback(id_feedback, p.situacao)
     except KeyError:
-        raise HTTPException(404, "Feedback não encontrado")
+        raise HTTPException(404, "Feedback não encontrado") from None
 
 
 @app.get("/api/feedback/categorias", tags=["interações"])

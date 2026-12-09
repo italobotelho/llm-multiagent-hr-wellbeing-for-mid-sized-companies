@@ -1,7 +1,6 @@
 from datetime import date
 
 import pytest
-
 from agente_a2.avaliacao import avaliar
 from agente_a2.rag.recuperador import Recuperador
 

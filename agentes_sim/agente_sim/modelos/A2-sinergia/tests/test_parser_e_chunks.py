@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from agente_a2.rag.catalogo import BASES, base_do_id
 from agente_a2.rag.chunking import gerar_trechos
 from agente_a2.rag.parser_pdf import ler_pdf

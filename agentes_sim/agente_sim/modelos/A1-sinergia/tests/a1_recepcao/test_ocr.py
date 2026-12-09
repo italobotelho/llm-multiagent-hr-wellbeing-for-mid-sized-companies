@@ -9,7 +9,6 @@ from pathlib import Path
 import pymupdf
 import pytest
 from PIL import Image
-
 from sinergia.agentes.a1_recepcao import (
     construir_mensagens_extracao,
     gerar_atestados_golden,

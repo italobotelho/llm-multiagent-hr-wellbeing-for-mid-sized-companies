@@ -21,7 +21,7 @@ Os textos já estão mascarados (vêm assim do banco) e o colaborador aparece s�
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -51,7 +51,7 @@ def _local(dt: datetime | None, fuso: ZoneInfo) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(fuso).replace(tzinfo=None)   # Excel não aceita fuso
 
 
@@ -65,7 +65,7 @@ def coletar(registro: RegistroInteracoes, *, dias: int | None = None, fuso: str 
     tz = ZoneInfo(fuso)
     q = select(Interacao).order_by(Interacao.id)
     if dias:
-        q = q.where(Interacao.criado_em >= datetime.now(timezone.utc) - timedelta(days=dias))
+        q = q.where(Interacao.criado_em >= datetime.now(UTC) - timedelta(days=dias))
 
     abas: dict[str, list[dict]] = defaultdict(list)
     citacoes: Counter = Counter()

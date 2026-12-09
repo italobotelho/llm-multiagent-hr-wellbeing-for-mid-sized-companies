@@ -10,7 +10,6 @@ from typing import Any
 
 import httpx
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AgenteA1,

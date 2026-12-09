@@ -7,7 +7,8 @@ objeto com ``gerar(mensagens) -> str`` e ``nome`` serve — os testes usam
 
 from __future__ import annotations
 
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 Mensagens = list[tuple[str, str]]  # [("system", ...), ("user", ...), ("assistant", ...)]
 

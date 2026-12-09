@@ -27,21 +27,34 @@ import time
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
-
 from sinergia_contratos import Decisao, Evento, Saida, Tarefa
 
 from ..guardrails import textos
 from ..guardrails.entrada import analisar, neutralizar_contexto
-from ..guardrails.saida import (RelatoEPI, RespostaLLM, fundamentacao, limpar_formato, validar,
-                                validar_complemento)
+from ..guardrails.saida import (
+    RelatoEPI,
+    RespostaLLM,
+    fundamentacao,
+    limpar_formato,
+    validar,
+    validar_complemento,
+)
 from ..llm import prompts
 from ..rag.catalogo import BASE_RESERVADA_F3, BASES, base_da_intencao
 from ..rag.consulta import planejar as planejar_consulta
 from ..rag.recuperador import ResultadoBusca, termos_do_lexico
 from ..texto import dobrar, tokens
 from . import cordialidade
-from .comum import (Dependencias, Parcial, agora, fontes_de, para_colaborador, primeiro_nome,
-                    sem_referencias_internas, texto_corrido)
+from .comum import (
+    Dependencias,
+    Parcial,
+    agora,
+    fontes_de,
+    para_colaborador,
+    primeiro_nome,
+    sem_referencias_internas,
+    texto_corrido,
+)
 from .relato_epi import detectar as detectar_epi
 from .relato_epi import nome_com_artigo, tem_sinal_de_problema
 

@@ -114,7 +114,7 @@ def gerar(slug: str, origem: Path | None = None, destino: Path | None = None) ->
         for p in secao["perguntas"]:
             bloco = [Paragraph(f"{escape(p['id'])} | {escape(p['titulo'])}", est["pergunta"]),
                      Paragraph("Também perguntam: " + escape(" | ".join(p["variacoes"])), est["variacoes"])]
-            bloco += [_linha_resposta(l.strip(), est, negrito) for l in p["resposta"].split("\n") if l.strip()]
+            bloco += [_linha_resposta(linha.strip(), est, negrito) for linha in p["resposta"].split("\n") if linha.strip()]
             bloco.append(Paragraph("Fonte: " + escape(p["fonte"]), est["fonte"]))
             historia.append(KeepTogether(bloco))
 

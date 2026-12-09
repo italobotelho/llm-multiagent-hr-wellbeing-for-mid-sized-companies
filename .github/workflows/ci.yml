@@ -1,0 +1,44 @@
+name: CI SinergIA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint-e-testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências do núcleo (A0) e lint
+        run: uv sync --all-extras
+
+      - name: Lint (Ruff)
+        run: uv run ruff check .
+
+      - name: Testes unitários do núcleo A0
+        run: uv run pytest testes/unitarios -q
+
+      - name: Testes offline do A1-Sinergia
+        working-directory: agentes_sim/agente_sim/modelos/A1-sinergia
+        run: |
+          PYTHONPATH=src uv run --isolated \
+            --with pytest --with fastapi --with httpx --with pydantic \
+            --with pydantic-settings --with python-dotenv --with jsonschema \
+            --with pillow --with pymupdf --with rapidocr-onnxruntime \
+            --with langchain-groq --with sqlalchemy --with numpy --with streamlit \
+            pytest tests/a1_recepcao -q
+
+      - name: Testes offline do A2-Sinergia
+        working-directory: agentes_sim/agente_sim/modelos/A2-sinergia
+        run: |
+          PYTHONPATH=src uv run --isolated \
+            --with pytest --with fastapi --with httpx --with pydantic \
+            --with python-dotenv --with pypdf --with openpyxl \
+            --with reportlab --with langchain-groq --with sqlalchemy \
+            pytest tests -q

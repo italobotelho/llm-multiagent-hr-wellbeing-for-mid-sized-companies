@@ -46,7 +46,7 @@ def _vigente(t: Trecho, hoje: date, exigir_aprovacao: bool) -> bool:
 
 
 def _cos(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))  # vetores já normalizados
+    return sum(x * y for x, y in zip(a, b, strict=False))  # vetores já normalizados
 
 
 class StoreMemoria:
@@ -187,7 +187,7 @@ class StorePGVector:
 
         with self.engine.connect() as cx:
             linhas = cx.execute(text(self._SELECT + "WHERE " + self._filtro_vigencia()), {"hoje": hoje}).mappings()
-            return [Trecho(**dict(l)) for l in linhas]
+            return [Trecho(**dict(linha)) for linha in linhas]
 
     def buscar_vetorial(self, vetor: list[float], k: int, hoje: date) -> list[tuple[Trecho, float]]:
         from sqlalchemy import text
@@ -197,8 +197,8 @@ class StorePGVector:
         with self.engine.connect() as cx:
             linhas = cx.execute(text(sql), {"q": self._vec(vetor), "k": k, "hoje": hoje}).mappings()
             saida = []
-            for l in linhas:
-                d = dict(l)
+            for linha in linhas:
+                d = dict(linha)
                 sim = float(d.pop("similaridade"))
                 saida.append((Trecho(**d), sim))
             return saida

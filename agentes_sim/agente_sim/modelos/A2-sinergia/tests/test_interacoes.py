@@ -3,11 +3,10 @@
 import json
 
 import pytest
-from conftest import json_llm
-
 from agente_a2 import AgenteA2
 from agente_a2.interacoes import RegistroInteracoes
 from agente_a2.llm.cliente import LLMFalso
+from conftest import json_llm
 
 
 @pytest.fixture

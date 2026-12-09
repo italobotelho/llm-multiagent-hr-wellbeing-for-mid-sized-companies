@@ -2,11 +2,10 @@
 
 from datetime import date
 
-from openpyxl import load_workbook
-
 from agente_a2 import AgenteA2
 from agente_a2.extracao import coletar, extrair, perguntas_do_indice
 from agente_a2.interacoes import RegistroInteracoes
+from openpyxl import load_workbook
 
 
 def test_extrair_planilha_e_dataset(tmp_path, store, embedder, config, repositorio, tarefa):

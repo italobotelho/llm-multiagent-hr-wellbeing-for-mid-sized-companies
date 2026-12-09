@@ -94,12 +94,12 @@ def sem_referencias_internas(texto: str) -> str:
 def texto_corrido(resposta: str, max_chars: int) -> str:
     """Resposta da base em texto corrido de chat (sem bullets), cortada em frase."""
     resposta = sem_referencias_internas(resposta)
-    linhas = [re.sub(r"^(•|\d{1,2})\s*", "", l).strip() for l in resposta.split("\n") if l.strip()]
+    linhas = [re.sub(r"^(•|\d{1,2})\s*", "", linha).strip() for linha in resposta.split("\n") if linha.strip()]
     texto = ""
-    for l in linhas:
+    for linha in linhas:
         if texto and not texto.endswith((".", ":", ";", "!", "?")):
             texto += ";"
-        texto = f"{texto} {l}".strip()
+        texto = f"{texto} {linha}".strip()
     texto = re.sub(r":;", ":", texto)
     if len(texto) <= max_chars:
         return texto

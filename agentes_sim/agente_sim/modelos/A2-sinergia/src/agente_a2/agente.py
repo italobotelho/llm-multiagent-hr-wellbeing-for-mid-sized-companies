@@ -15,13 +15,13 @@ import logging
 import time
 import uuid
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
-
 from sinergia_contratos import Erro, Resultado, Tarefa
 
 from .acoes import acompanhar_afastamento, orientar_epi, responder

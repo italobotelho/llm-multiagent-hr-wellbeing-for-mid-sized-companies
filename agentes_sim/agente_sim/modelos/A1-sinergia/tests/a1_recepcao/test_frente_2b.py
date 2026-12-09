@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     GabaritoAtestadoSintetico,

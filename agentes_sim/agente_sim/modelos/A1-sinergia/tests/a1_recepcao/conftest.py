@@ -11,7 +11,6 @@ Fornece:
 from __future__ import annotations
 
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     GabaritoAtestadoSintetico,
     MockLLM,

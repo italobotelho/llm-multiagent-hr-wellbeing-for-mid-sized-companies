@@ -2,11 +2,10 @@
 
 import json
 
-from conftest import json_llm
-
 from agente_a2 import AgenteA2
 from agente_a2.interacoes import RegistroInteracoes
 from agente_a2.llm.cliente import LLMFalso
+from conftest import json_llm
 
 
 def test_oi_recebe_boas_vindas_sem_llm(agente, tarefa):

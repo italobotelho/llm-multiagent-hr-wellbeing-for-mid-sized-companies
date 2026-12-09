@@ -24,3 +24,4 @@ agentes_sim/agente_sim/static/css/app.css
 venv/
 __pycache__/
 *.py[cod]
+*.egg-info/

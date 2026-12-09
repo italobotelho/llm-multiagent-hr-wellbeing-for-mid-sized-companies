@@ -64,7 +64,7 @@ class ResultadoBusca:
 def _similaridade(a: Trecho, b: Trecho) -> float:
     """Cosseno entre os embeddings; sem embedding (pgvector), Jaccard dos tokens."""
     if a.embedding and b.embedding:
-        return sum(x * y for x, y in zip(a.embedding, b.embedding))
+        return sum(x * y for x, y in zip(a.embedding, b.embedding, strict=False))
     ta, tb = set(tokens(a.texto_indexado)), set(tokens(b.texto_indexado))
     return len(ta & tb) / max(1, len(ta | tb))
 
@@ -136,7 +136,7 @@ class Recuperador:
         indice = self._indice(hoje)
         bm25 = indice.pontuar(pergunta)
         por_id: dict[str, tuple[Trecho, float, float]] = {}
-        for t, s in zip(indice.trechos, bm25):
+        for t, s in zip(indice.trechos, bm25, strict=False):
             if s > 0:
                 por_id[t.id_trecho] = (t, 0.0, s)
         for t, cos in self.store.buscar_vetorial(self.embedder.embed_consulta(pergunta), cfg.candidatos, hoje):

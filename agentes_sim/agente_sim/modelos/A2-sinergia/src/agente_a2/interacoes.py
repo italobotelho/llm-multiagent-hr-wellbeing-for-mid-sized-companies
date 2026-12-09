@@ -28,11 +28,24 @@ import json
 import logging
 import re
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine, delete,
-                        func, or_, select)
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    delete,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
 log = logging.getLogger(__name__)
@@ -61,7 +74,7 @@ MOTIVOS_FILA = {
 
 
 def _agora() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -108,7 +121,7 @@ class Interacao(Base):
     telemetria: Mapped[dict] = mapped_column(JSON, default=dict)   # sinais, diag, tentativas, prompt do usuário
     tarefa: Mapped[dict] = mapped_column(JSON, default=dict)
     resultado: Mapped[dict] = mapped_column(JSON, default=dict)
-    feedbacks: Mapped[list["Feedback"]] = relationship(back_populates="interacao", cascade="all, delete-orphan",
+    feedbacks: Mapped[list[Feedback]] = relationship(back_populates="interacao", cascade="all, delete-orphan",
                                                         order_by="Feedback.criado_em")
 
 
@@ -142,7 +155,7 @@ def _iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
     if dt.tzinfo is None:            # SQLite devolve sem fuso
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.isoformat(timespec="seconds")
 
 
@@ -415,7 +428,7 @@ class RegistroInteracoes:
             n = len(itens)
             por_dia: dict[str, Counter] = defaultdict(Counter)
             for i in itens:
-                dia = (i.criado_em if i.criado_em.tzinfo else i.criado_em.replace(tzinfo=timezone.utc)) \
+                dia = (i.criado_em if i.criado_em.tzinfo else i.criado_em.replace(tzinfo=UTC)) \
                     .astimezone(timezone(timedelta(hours=-3))).date().isoformat()
                 por_dia[dia][i.status] += 1
             guardrails = Counter(sx["tipo"] for i in itens for sx in (i.telemetria or {}).get("sinais", [])

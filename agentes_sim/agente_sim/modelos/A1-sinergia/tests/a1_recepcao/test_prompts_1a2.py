@@ -17,7 +17,6 @@ from typing import Any
 import pytest
 from langchain_groq import ChatGroq
 from pydantic import ValidationError
-
 from sinergia.agentes.a1_recepcao.config import obter_config_a1
 from sinergia.agentes.a1_recepcao.prompts import (
     SYSTEM_PROMPT_CONVERSAR_A1,

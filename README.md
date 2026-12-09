@@ -1,8 +1,9 @@
 # SinergIA 2
 
 Sistema multiagente de gestão de atestados, afastamentos e bem-estar do trabalhador para a empresa **fictícia**
-Metalúrgica Horizonte S.A. (Campinas, SP). Esta construção tem o **banco com dados fictícios**, o orquestrador **A0**
-com o frontend e três agentes **simulados** (A1 atestados, A2 orientação, A3 apoio) para observar o sistema funcionando.
+Metalúrgica Horizonte S.A. (Campinas, SP). Esta construção integra o **banco PostgreSQL com dados fictícios**, o orquestrador **A0**
+com o frontend, os agentes **reais A1 (Recepção e Atestados com OCR + FastAPI autenticado)** e **A2 (Bem-estar, RAG híbrido F1–F7)**
+em `agentes_sim/`, além do agente **simulado A3** (apoio/alertas preventivos) para observar o fluxo multiagente completo.
 
 > ⚠️ **Só desenvolvimento.** As senhas `1234`, a `CHAVE_MESTRA` e o `SEGREDO_SESSAO` do `.env.example` são públicas.
 > Troque tudo antes de usar fora do seu computador. Todos os dados são fictícios.
@@ -12,6 +13,13 @@ cp .env.example .env && cp agentes_sim/.env.example agentes_sim/.env
 make up && make agentes
 # abra http://localhost:8000, entre com admin / 1234 e aprove os agentes em "Agentes"
 ```
+
+## Segurança, Telemetria e CI/CD
+
+- **A1 (Recepção):** autenticação Bearer (`A1_API_TOKEN`) obrigatória em `POST /executar`, remoção de cabeçalhos `X-Sinergia-Cid-*` com dado de saúde, contenção de arquivos no diretório de storage, mascaramento de PII pré-LLM e verificação de *grounding* pós-LLM.
+- **A0 (Orquestrador):** mascaramento de senha, CPF, e-mail, telefone e CID (preservando B31/B91), persistência de chamadas e custo estimado (US$/R$) em `orquestracao.chamada_llm` (visível em `/admin/saude` e `/admin/integracoes`), além de roteamento ajustado para turnos noturnos e `"13º"`.
+- **A2 (Bem-estar):** alinhamento SQL (`situacao_validacao`, `apoio.solicitacao_epi`), `DATABASE_URL` e `RAG_EXIGIR_APROVACAO=1` habilitados no Compose, ação `a2.orientar_epi` (F6) exposta no cartão REST e `a2.acompanhar_afastamento` (F7) restrita ao marco `"retorno"`.
+- **Qualidade e CI:** pipeline GitHub Actions em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executando `ruff check .` e as suítes offline do A0, A1 e A2.
 
 | Documento | Conteúdo |
 |---|---|

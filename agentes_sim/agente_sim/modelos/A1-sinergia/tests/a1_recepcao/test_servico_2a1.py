@@ -17,7 +17,6 @@ import jsonschema
 import psycopg
 import pytest
 from PIL import Image
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     MockLLM,

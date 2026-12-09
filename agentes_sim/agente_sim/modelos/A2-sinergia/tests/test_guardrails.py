@@ -1,5 +1,4 @@
 import pytest
-
 from agente_a2.guardrails.entrada import analisar
 from agente_a2.guardrails.saida import validar
 
