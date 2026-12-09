@@ -24,6 +24,8 @@ ACOES: dict[str, tuple[str, str, dict]] = {
                                   {"id_atestado": 1, "recebido_por": "rh", "data_hora": "2026-11-24T10:00:00-03:00"}),
     "a2.responder": ("A2", "Responde pergunta de um assunto do A2 (F1–F5) com fontes",
                      {"pergunta": "Posso dividir minhas férias?", "intencao": "F2", "perfil": "COLABORADOR", "historico_resumo": ""}),
+    "a2.orientar_epi": ("A2", "F6: aviso de troca/CA de EPI a partir de alerta.epi do A3",
+                        {"id_alerta": 901, "id_colaborador": 57, "id_epi": 12, "situacao": "vida_util_15d"}),
     "a2.gerar_lembretes": ("A2", "Gera lembretes de pausa para a janela", {"janela": {"de": "...", "ate": "..."}}),
     "a2.recomendar_beneficios": ("A2", "Recomendação mensal de benefícios", {"competencia": "2026-11-01"}),
     "a3.abrir_acompanhamento": ("A3", "Abre o acompanhamento do atestado registrado (e-mail de confirmação e prazos)",

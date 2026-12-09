@@ -2,9 +2,8 @@
 
 import json
 
-from conftest import json_llm
-
 from agente_a2.llm.cliente import LLMFalso
+from conftest import json_llm
 from sinergia_contratos import Resultado
 
 
@@ -139,23 +138,27 @@ def test_orientar_epi_em_ferias_reagenda(agente, tarefa):
     assert res.saidas[0].agendar_para == "2026-12-03T08:00:00-03:00"
 
 
-def test_acompanhar_afastamento_meio(agente, tarefa):
-    t = tarefa({"id_caso": 105, "marco": "meio", "dias": 5, "prazos_legais": []},
+def test_acompanhar_afastamento_retorno(agente, tarefa):
+    t = tarefa({"id_caso": 105, "marco": "retorno", "dias": 5, "prazos_legais": []},
                acao="a2.acompanhar_afastamento",
                registro_inicial={"id_colaborador": 42, "nome": "Carla S.", "inicio_informado": "2026-11-23",
                                  "dias_informados": 5})
     t["correlacao"]["id_caso"] = 105
     res = agente().executar(t)
     s = res.saidas[0]
-    assert s.texto == "Olá, Carla. Seu afastamento vai até sexta. Se precisar de algo para o retorno, é só escrever aqui."
+    assert "Que bom ter você de volta, Carla!" in s.texto
     assert s.agendar_para == "2026-11-25T10:00:00-03:00" and res.correlacao.id_caso == 105
 
 
-def test_vespera_com_exame_retorno_cita_fonte(agente, tarefa):
-    t = tarefa({"id_caso": 99, "marco": "vespera_retorno", "dias": 30, "prazos_legais": ["exame_retorno"]},
+def test_retorno_com_exame_cita_fonte_e_bloqueia_marcos_antigos(agente, tarefa):
+    t = tarefa({"id_caso": 99, "marco": "retorno", "dias": 30, "prazos_legais": ["exame_retorno"]},
                acao="a2.acompanhar_afastamento", registro_inicial={"nome": "Carla S."})
     res = agente().executar(t)
     assert "exame de retorno" in res.saidas[0].texto and res.saidas[0].fontes[0].refs == ["SO-Q010"]
+    for marco_proibido in ("meio", "vespera_retorno"):
+        t_inv = tarefa({"id_caso": 99, "marco": marco_proibido, "dias": 5, "prazos_legais": []},
+                       acao="a2.acompanhar_afastamento", registro_inicial={"nome": "Carla S."})
+        assert agente().executar(t_inv).erro.codigo == "PAYLOAD_INVALIDO"
 
 
 def test_erros_de_contrato(agente, tarefa):

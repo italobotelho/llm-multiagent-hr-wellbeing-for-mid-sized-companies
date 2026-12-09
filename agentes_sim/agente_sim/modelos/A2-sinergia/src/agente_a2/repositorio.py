@@ -99,6 +99,22 @@ class RepositorioMemoria:
         return sid
 
 
+MOTIVO_POR_SITUACAO = {
+    "avariado": "AVARIA",
+    "avaria": "AVARIA",
+    "perdido": "PERDA",
+    "perda": "PERDA",
+    "tamanho_inadequado": "TAMANHO",
+    "tamanho": "TAMANHO",
+    "nao_recebido": "OUTRO",
+    "outro": "OUTRO",
+}
+
+
+def normalizar_motivo_epi(situacao: str) -> str:
+    return MOTIVO_POR_SITUACAO.get(str(situacao or "").strip().lower(), "OUTRO")
+
+
 class RepositorioSQL:
     # Consultas isoladas para ajuste fácil ao DDL final do banco semente.
     SQL_COLABORADOR = """
@@ -109,10 +125,13 @@ class RepositorioSQL:
         WHERE c.id_colaborador = :id"""
     SQL_AFASTADO = """
         SELECT fim FROM afastamento.atestado
-        WHERE id_colaborador = :id AND situacao IN ('VALIDADO', 'REGISTRADO') AND :dia BETWEEN inicio AND fim
+        WHERE id_colaborador = :id
+          AND situacao_validacao IN ('VALIDADO_AUTOMATICO', 'EM_VALIDACAO_RH', 'VALIDADO_RH')
+          AND :dia BETWEEN inicio AND fim
         ORDER BY fim DESC LIMIT 1"""
     SQL_FERIAS = """
-        SELECT fim FROM cadastro.ferias WHERE id_colaborador = :id AND :dia BETWEEN inicio AND fim
+        SELECT fim FROM cadastro.ferias
+        WHERE id_colaborador = :id AND situacao <> 'CANCELADA' AND :dia BETWEEN inicio AND fim
         ORDER BY fim DESC LIMIT 1"""
     SQL_EPI = "SELECT id_epi, nome FROM cadastro.epi WHERE id_epi = :id"
     SQL_EPIS_CARGO = """
@@ -125,8 +144,8 @@ class RepositorioSQL:
     SQL_SOLICITACAO_EXISTENTE = "SELECT id_solicitacao FROM apoio.solicitacao_epi WHERE origem_id_mensagem = :m"
     SQL_ABRIR_SOLICITACAO = """
         INSERT INTO apoio.solicitacao_epi
-            (id_colaborador, id_epi, situacao, descricao, status, origem, origem_id_mensagem)
-        VALUES (:c, :e, :s, :d, 'ABERTA', 'A2', :m)
+            (id_colaborador, id_epi, motivo, descricao, status, origem_id_mensagem)
+        VALUES (:c, :e, :s, :d, 'ABERTA', :m)
         ON CONFLICT (origem_id_mensagem) DO NOTHING
         RETURNING id_solicitacao"""
 
@@ -171,7 +190,11 @@ class RepositorioSQL:
 
         with self.engine.begin() as cx:
             novo = cx.execute(text(self.SQL_ABRIR_SOLICITACAO), {
-                "c": id_colaborador, "e": id_epi, "s": situacao, "d": descricao[:500], "m": origem_id_mensagem,
+                "c": id_colaborador,
+                "e": id_epi,
+                "s": normalizar_motivo_epi(situacao),
+                "d": descricao[:500],
+                "m": origem_id_mensagem,
             }).scalar()
             if novo is not None:
                 return int(novo)

@@ -21,17 +21,16 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, ValidationError
-from starlette.concurrency import run_in_threadpool
-
 from sinergia_contratos import Tarefa
 from sinergia_contratos.modelos import Correlacao
+from starlette.concurrency import run_in_threadpool
 
 from . import __version__
 from .agente import PENDENTES, criar_agente_a2
 from .config import RAIZ
 
 log = logging.getLogger(__name__)
-ACOES_A0 = {"a2.responder"} | PENDENTES
+ACOES_A0 = {"a2.responder", "a2.orientar_epi"} | PENDENTES
 
 
 class ContextoA0(BaseModel):
@@ -63,7 +62,7 @@ def cartao() -> dict:
     return {
         "agente": "A2", "nome": "A2 — Bem-estar e orientação",
         "versao": __version__, "protocolo": "sinergia/1", "transporte": "REST",
-        "simulado": False, "modo": "automatico", "acoes": ["a2.responder"],
+        "simulado": False, "modo": "automatico", "acoes": ["a2.responder", "a2.orientar_epi"],
     }
 
 
@@ -106,8 +105,8 @@ class Estado:
 
             if teste:
                 if self.agente_teste is None:
-                    from .demo import repositorio_demo
                     from .config import ConfigA2
+                    from .demo import repositorio_demo
 
                     config = ConfigA2()
                     self.agente_teste = criar_agente_a2(

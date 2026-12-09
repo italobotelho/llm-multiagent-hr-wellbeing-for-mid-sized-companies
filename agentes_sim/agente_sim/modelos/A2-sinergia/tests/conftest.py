@@ -5,7 +5,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from agente_a2 import AgenteA2, ConfigA2
 from agente_a2.rag.embeddings import HashingEmbedder
 from agente_a2.rag.ingestao import ingerir_pasta
@@ -17,7 +16,14 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="session")
 def config() -> ConfigA2:
-    return ConfigA2(embeddings_provedor="hashing", groq_api_key=None, cache_respostas=True)
+    # Suíte principal usa bases do protótipo com aprovação PENDENTE;
+    # o bloqueio com exigir_aprovacao=True é testado explicitamente em test_holdout_e_fairness.py.
+    return ConfigA2(
+        embeddings_provedor="hashing",
+        groq_api_key=None,
+        cache_respostas=True,
+        exigir_aprovacao=False,
+    )
 
 
 @pytest.fixture(scope="session")

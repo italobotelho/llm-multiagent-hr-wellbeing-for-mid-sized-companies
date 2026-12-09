@@ -79,6 +79,16 @@
         "historico_resumo": ""
       }
     },
+    "a2.orientar_epi": {
+      "agente": "A2",
+      "descricao": "F6: aviso de troca/CA de EPI a partir de alerta.epi do A3",
+      "exemplo": {
+        "id_alerta": 901,
+        "id_colaborador": 57,
+        "id_epi": 12,
+        "situacao": "vida_util_15d"
+      }
+    },
     "a2.gerar_lembretes": {
       "agente": "A2",
       "descricao": "Gera lembretes de pausa para a janela",

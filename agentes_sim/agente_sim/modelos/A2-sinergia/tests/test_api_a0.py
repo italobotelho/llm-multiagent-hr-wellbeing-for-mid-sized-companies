@@ -4,10 +4,9 @@ import json
 import time
 from uuid import uuid4
 
+from agente_a2 import api_a0
 from fastapi.testclient import TestClient
 from httpx import AsyncClient, MockTransport, Response
-
-from agente_a2 import api_a0
 
 
 def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
@@ -51,7 +50,7 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
         while cliente.get("/saude").json()["situacao_cadastro"] != "APROVADO":
             assert time.monotonic() < prazo
             time.sleep(0.01)
-        assert cliente.get("/cartao").json()["acoes"] == ["a2.responder"]
+        assert cliente.get("/cartao").json()["acoes"] == ["a2.responder", "a2.orientar_epi"]
         assert cliente.post("/tarefas", json=tarefa).status_code == 401
         assert cliente.post("/tarefas", json={**tarefa, "destino": "A3"}, headers=bearer).status_code == 422
         resposta = cliente.post("/tarefas", json=tarefa, headers=bearer)
@@ -65,6 +64,19 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
         assert saida["titulo"] and saida["texto"] and saida["fontes"]
         assert cliente.post("/tarefas", json=tarefa, headers=bearer).json() == resultado
         assert cliente.post("/tarefas", json={**tarefa, "payload": {}}, headers=bearer).status_code == 409
+
+        id_epi = str(uuid4())
+        tarefa_epi = {
+            **tarefa,
+            "id_mensagem": id_epi,
+            "acao": "a2.orientar_epi",
+            "correlacao": {"thread_id": "epi-57", "id_tarefa": id_epi},
+            "contexto": {**tarefa["contexto"], "id_colaborador": 57},
+            "payload": {"id_alerta": 901, "id_colaborador": 57, "id_epi": 12, "situacao": "vida_util_15d"},
+        }
+        resp_epi = cliente.post("/tarefas", json=tarefa_epi, headers=bearer)
+        assert resp_epi.status_code == 200
+        assert resp_epi.json()["payload"]["base"] == "epi"
 
     assert chamadas == ["/agentes/registrar", "/agentes/A2/sinal"]
     with TestClient(api_a0.app) as cliente:

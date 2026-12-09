@@ -57,9 +57,8 @@ class ConfigA2:
     rag_reescrita: bool = field(default_factory=lambda: _env("RAG_REESCRITA", "1") == "1")
     rag_complemento: bool = field(default_factory=lambda: _env("RAG_COMPLEMENTO", "1") == "1")
 
-    # Documento vigente: no protótipo as 4 bases estão com aprovação PENDENTE.
-    # Em produção, ligar para exigir aprovação antes de responder.
-    exigir_aprovacao: bool = field(default_factory=lambda: _env("RAG_EXIGIR_APROVACAO", "0") == "1")
+    # Em produção/compose exige aprovação explícita das bases (RAG_EXIGIR_APROVACAO=1).
+    exigir_aprovacao: bool = field(default_factory=lambda: _env("RAG_EXIGIR_APROVACAO", "1") == "1")
 
     # Guardrails
     max_chars_pergunta: int = field(default_factory=lambda: int(_env("A2_MAX_CHARS_PERGUNTA", "1500")))

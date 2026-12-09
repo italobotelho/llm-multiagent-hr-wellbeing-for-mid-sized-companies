@@ -17,7 +17,7 @@ def modulo(tmp_path_factory):
     antes = dict(os.environ)
     os.environ.update({"EMBEDDINGS_PROVEDOR": "hashing", "RAG_INDICE_LOCAL": str(pasta / "idx"),
                        "INTERACOES_DB_URL": f"sqlite:///{(pasta / 'i.db').as_posix()}", "GROQ_API_KEY": "",
-                       "DATABASE_URL": ""})
+                       "DATABASE_URL": "", "RAG_EXIGIR_APROVACAO": "0"})
     from agente_a2.web import app as m
 
     m._ctx = None

@@ -92,6 +92,8 @@ services:
       A2_HOST_PUBLICO: a2-sinergia
       A2_PORTA_PUBLICA: "8102"
       A2_ESTADO_API: /app/dados/api_a0.sqlite3
+      DATABASE_URL: postgresql+psycopg://a2_bem_estar:${SENHA_PAPEIS:-sinergia_dev}@bd:5432/${DB_NOME:-sinergia}
+      RAG_EXIGIR_APROVACAO: ${RAG_EXIGIR_APROVACAO:-1}
     expose: ["8102"]
     networks: [rede]
     restart: unless-stopped
