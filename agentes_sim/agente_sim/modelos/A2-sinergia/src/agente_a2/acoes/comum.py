@@ -24,7 +24,7 @@ class Dependencias:
     llm: ClienteLLM | None = None
     repositorio: Repositorio | None = None
     cache: dict[str, Any] = field(default_factory=dict)
-    llm_planejador: ClienteLLM | None = None    # reescrita da pergunta (pré-recuperação)
+    llm_planejador: ClienteLLM | None = None  # reescrita da pergunta (pré-recuperação)
 
 
 @dataclass
@@ -94,7 +94,9 @@ def sem_referencias_internas(texto: str) -> str:
 def texto_corrido(resposta: str, max_chars: int) -> str:
     """Resposta da base em texto corrido de chat (sem bullets), cortada em frase."""
     resposta = sem_referencias_internas(resposta)
-    linhas = [re.sub(r"^(•|\d{1,2})\s*", "", linha).strip() for linha in resposta.split("\n") if linha.strip()]
+    linhas = [
+        re.sub(r"^(•|\d{1,2})\s*", "", linha).strip() for linha in resposta.split("\n") if linha.strip()
+    ]
     texto = ""
     for linha in linhas:
         if texto and not texto.endswith((".", ":", ";", "!", "?")):
@@ -105,7 +107,7 @@ def texto_corrido(resposta: str, max_chars: int) -> str:
         return texto
     corte = texto[:max_chars]
     fim = max(corte.rfind(". "), corte.rfind("; "))
-    return (corte[: fim + 1] if fim > 60 else corte.rsplit(" ", 1)[0] + "…").rstrip(";") .strip()
+    return (corte[: fim + 1] if fim > 60 else corte.rsplit(" ", 1)[0] + "…").rstrip(";").strip()
 
 
 def primeiro_nome(nome: str | None) -> str | None:

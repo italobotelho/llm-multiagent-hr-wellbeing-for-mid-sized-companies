@@ -20,20 +20,27 @@ from sinergia_contratos import Decisao, Saida, Tarefa
 from .comum import Dependencias, Parcial, agora, fontes_de, iso, mais_horas, no_horario, para_colaborador
 
 MODELOS = {
-    "vida_util": ("O seu {epi} chega ao fim da vida útil em {dias} dias. O TST já foi avisado e vai providenciar "
-                  "a troca. Se ele estragar antes disso, é só pedir a reposição aqui no chat.",
-                  ["EPI-Q031", "EPI-Q032"]),
-    "ca_vencendo": ("O Certificado de Aprovação (CA) do seu {epi} vence em {dias} dias. O TST já foi avisado e vai "
-                    "providenciar a troca.", ["EPI-Q031", "EPI-Q006"]),
-    "novo_epi_cargo": ("O seu cargo agora exige {epi}, e ainda não há entrega registrada. O TST já foi avisado. Até "
-                       "receber, por favor, não faça a atividade de risco que exige esse EPI.",
-                       ["EPI-Q031", "EPI-Q033"]),
+    "vida_util": (
+        "O seu {epi} chega ao fim da vida útil em {dias} dias. O TST já foi avisado e vai providenciar "
+        "a troca. Se ele estragar antes disso, é só pedir a reposição aqui no chat.",
+        ["EPI-Q031", "EPI-Q032"],
+    ),
+    "ca_vencendo": (
+        "O Certificado de Aprovação (CA) do seu {epi} vence em {dias} dias. O TST já foi avisado e vai "
+        "providenciar a troca.",
+        ["EPI-Q031", "EPI-Q006"],
+    ),
+    "novo_epi_cargo": (
+        "O seu cargo agora exige {epi}, e ainda não há entrega registrada. O TST já foi avisado. Até "
+        "receber, por favor, não faça a atividade de risco que exige esse EPI.",
+        ["EPI-Q031", "EPI-Q033"],
+    ),
 }
 # Sem número de dias informado
 MODELOS_SEM_DIAS = {
     "vida_util": "O seu {epi} está chegando ao fim da vida útil. O TST já foi avisado e vai providenciar a troca.",
     "ca_vencendo": "O Certificado de Aprovação (CA) do seu {epi} está para vencer. O TST já foi avisado e vai "
-                   "providenciar a troca.",
+    "providenciar a troca.",
 }
 
 
@@ -87,11 +94,26 @@ def executar(tarefa: Tarefa, dep: Dependencias) -> Parcial:
     trechos = dep.recuperador.por_ids(ids, momento.date())
 
     return Parcial(
-        payload={"base": "epi", "id_alerta": p.id_alerta, "situacao": tipo, "dias": dias,
-                 "ids_trechos": [t.id_pergunta for t in trechos]},
-        saidas=[Saida(tipo="mensagem", para=para_colaborador(tarefa, p.id_colaborador), texto=texto,
-                      fontes=fontes_de(trechos), agendar_para=agendar)],
+        payload={
+            "base": "epi",
+            "id_alerta": p.id_alerta,
+            "situacao": tipo,
+            "dias": dias,
+            "ids_trechos": [t.id_pergunta for t in trechos],
+        },
+        saidas=[
+            Saida(
+                tipo="mensagem",
+                para=para_colaborador(tarefa, p.id_colaborador),
+                texto=texto,
+                fontes=fontes_de(trechos),
+                agendar_para=agendar,
+            )
+        ],
         telemetria={"modo": "fixo_f6"},
-        decisao=Decisao(motivo=f"modelo fixo F6 ({tipo})" + ("; reagendado para o retorno" if agendar else ""),
-                        usou_llm=False, confianca=1.0),
+        decisao=Decisao(
+            motivo=f"modelo fixo F6 ({tipo})" + ("; reagendado para o retorno" if agendar else ""),
+            usou_llm=False,
+            confianca=1.0,
+        ),
     )

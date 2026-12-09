@@ -58,7 +58,7 @@ class HashingEmbedder:
         v = [0.0] * self.dim
         t = dobrar(texto)
         palavras = re.findall(r"[a-z0-9]+", t)
-        feats = palavras + [f"#{p[i:i + 4]}" for p in palavras if len(p) > 4 for i in range(len(p) - 3)]
+        feats = palavras + [f"#{p[i : i + 4]}" for p in palavras if len(p) > 4 for i in range(len(p) - 3)]
         for f in feats:
             h = int(hashlib.md5(f.encode()).hexdigest(), 16)
             v[h % self.dim] += 1.0 if (h >> 8) & 1 else -1.0

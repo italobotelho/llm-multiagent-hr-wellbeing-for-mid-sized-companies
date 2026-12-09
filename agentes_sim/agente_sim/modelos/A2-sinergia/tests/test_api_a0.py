@@ -32,16 +32,26 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
         assert request.headers["Authorization"] == "Bearer token-ficticio"
         return Response(200, json={"situacao": "APROVADO"})
 
-    monkeypatch.setattr(api_a0.httpx, "AsyncClient", lambda **kwargs: AsyncClient(transport=MockTransport(a0), **kwargs))
+    monkeypatch.setattr(
+        api_a0.httpx, "AsyncClient", lambda **kwargs: AsyncClient(transport=MockTransport(a0), **kwargs)
+    )
     real = agente()
     monkeypatch.setattr(api_a0, "criar_agente_a2", lambda: real)
     id_mensagem = str(uuid4())
     tarefa = {
-        "protocolo": "sinergia/1", "tipo": "TAREFA", "id_mensagem": id_mensagem,
-        "origem": "A0", "destino": "A2", "acao": "a2.responder",
+        "protocolo": "sinergia/1",
+        "tipo": "TAREFA",
+        "id_mensagem": id_mensagem,
+        "origem": "A0",
+        "destino": "A2",
+        "acao": "a2.responder",
         "correlacao": {"thread_id": "portal-42", "id_tarefa": id_mensagem},
-        "contexto": {"perfil": "FUNCIONARIO", "id_colaborador": 42,
-                     "canal": "portal", "data_hora": "2026-11-25T09:00:00-03:00"},
+        "contexto": {
+            "perfil": "FUNCIONARIO",
+            "id_colaborador": 42,
+            "canal": "portal",
+            "data_hora": "2026-11-25T09:00:00-03:00",
+        },
         "payload": {"pergunta": "posso vender minhas férias?", "intencao": "F2"},
     }
     bearer = {"Authorization": "Bearer token-ficticio"}

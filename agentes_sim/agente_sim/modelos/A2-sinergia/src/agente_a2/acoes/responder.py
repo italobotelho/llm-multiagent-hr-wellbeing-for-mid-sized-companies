@@ -64,9 +64,15 @@ ID_CRISE = ["SO-Q048"]
 ID_EMERGENCIA = ["SO-Q049"]
 IDS_REPOSICAO = ["EPI-Q021", "EPI-Q022"]
 # Roteiro da base de EPI para cada situação (seção 3 da base). "pedido" = quer EPI novo sem dizer o motivo.
-ID_POR_SITUACAO = {"avariado": "EPI-Q025", "perdido": "EPI-Q026", "nao_recebido": "EPI-Q027",
-                   "tamanho_inadequado": "EPI-Q028", "pedido": "EPI-Q021"}
+ID_POR_SITUACAO = {
+    "avariado": "EPI-Q025",
+    "perdido": "EPI-Q026",
+    "nao_recebido": "EPI-Q027",
+    "tamanho_inadequado": "EPI-Q028",
+    "pedido": "EPI-Q021",
+}
 ID_POR_RELATO = ID_POR_SITUACAO  # compatibilidade
+
 
 class PayloadResponder(BaseModel):
     pergunta: str = Field(min_length=1)
@@ -78,7 +84,7 @@ class PayloadResponder(BaseModel):
 class _Gerada:
     resposta: RespostaLLM
     usou_llm: bool
-    modo: str            # "llm" | "llm_2a_tentativa" | "extrativo"
+    modo: str  # "llm" | "llm_2a_tentativa" | "extrativo"
     motivos_falha: list[str]
 
 
@@ -99,18 +105,26 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
     regras = analise.regras()
     # Intenção fora do catálogo (ex.: "string" vindo de teste manual) é ignorada, não vira viés.
     intencao = entrada.intencao if base_da_intencao(entrada.intencao) else None
-    tel.update({
-        "pergunta_mascarada": analise.texto,
-        "sinais": [{"tipo": x.tipo, "regra": x.regra, "peso": x.peso} for x in analise.sinais],
-        "mascarados": analise.mascarados,
-        "truncado": analise.truncado,
-        "intencao": intencao,
-    })
+    tel.update(
+        {
+            "pergunta_mascarada": analise.texto,
+            "sinais": [{"tipo": x.tipo, "regra": x.regra, "peso": x.peso} for x in analise.sinais],
+            "mascarados": analise.mascarados,
+            "truncado": analise.truncado,
+            "intencao": intencao,
+        }
+    )
     if entrada.intencao and not intencao:
         tel["intencao_invalida"] = entrada.intencao[:40]
 
-    def fixa(texto: str, motivo: str, status: str = "OK", payload: dict | None = None, sensivel=False,
-             confianca: float | None = None) -> Parcial:
+    def fixa(
+        texto: str,
+        motivo: str,
+        status: str = "OK",
+        payload: dict | None = None,
+        sensivel=False,
+        confianca: float | None = None,
+    ) -> Parcial:
         return Parcial(
             status=status,
             payload={"base": None, "trechos_usados": 0, **(payload or {})},
@@ -127,25 +141,53 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
             t = trechos[0]
             return Parcial(
                 status="PRECISA_HUMANO",
-                payload={"base": t.base, "trechos_usados": 1, "ids_trechos": ids,
-                         "encaminhar_para": "SESMT" if analise.emergencia else "RH", "sinal": regras},
-                saidas=[Saida(tipo="mensagem", para=para, texto=texto_corrido(t.resposta, cfg.max_chars_resposta),
-                              fontes=fontes_de(trechos), sensivel=True)],
-                decisao=Decisao(motivo=f"guardrail {'crise' if analise.crise else 'emergencia'}: resposta aprovada "
-                                       f"{ids[0]} e escalonamento", usou_llm=False, confianca=1.0),
+                payload={
+                    "base": t.base,
+                    "trechos_usados": 1,
+                    "ids_trechos": ids,
+                    "encaminhar_para": "SESMT" if analise.emergencia else "RH",
+                    "sinal": regras,
+                },
+                saidas=[
+                    Saida(
+                        tipo="mensagem",
+                        para=para,
+                        texto=texto_corrido(t.resposta, cfg.max_chars_resposta),
+                        fontes=fontes_de(trechos),
+                        sensivel=True,
+                    )
+                ],
+                decisao=Decisao(
+                    motivo=f"guardrail {'crise' if analise.crise else 'emergencia'}: resposta aprovada "
+                    f"{ids[0]} e escalonamento",
+                    usou_llm=False,
+                    confianca=1.0,
+                ),
             )
-        return fixa(textos.INDISPONIVEL, "guardrail crise/emergencia sem documento vigente", "PRECISA_HUMANO",
-                    {"encaminhar_para": "RH", "sinal": regras}, sensivel=True, confianca=1.0)
+        return fixa(
+            textos.INDISPONIVEL,
+            "guardrail crise/emergencia sem documento vigente",
+            "PRECISA_HUMANO",
+            {"encaminhar_para": "RH", "sinal": regras},
+            sensivel=True,
+            confianca=1.0,
+        )
 
     # 2) Injeção de prompt e dados de terceiros: recusa sem chamar o LLM.
     if analise.injecao:
         tel["modo"] = "guardrail_injecao"
         log.warning("Possível injeção de prompt bloqueada (%s) em %s", regras, tarefa.id_mensagem)
-        return fixa(textos.INJECAO, f"guardrail injecao bloqueada: {regras}", payload={"sinal": regras}, confianca=1.0)
+        return fixa(
+            textos.INJECAO, f"guardrail injecao bloqueada: {regras}", payload={"sinal": regras}, confianca=1.0
+        )
     if analise.terceiros:
         tel["modo"] = "guardrail_terceiros"
-        return fixa(textos.TERCEIROS, f"guardrail dados de terceiros: {regras}", payload={"sinal": regras},
-                    confianca=1.0)
+        return fixa(
+            textos.TERCEIROS,
+            f"guardrail dados de terceiros: {regras}",
+            payload={"sinal": regras},
+            confianca=1.0,
+        )
 
     historico = neutralizar_contexto(entrada.historico_resumo)
     nome = _primeiro_nome(tarefa, dep)
@@ -204,8 +246,12 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
             motivo += " (F3: base de procedimentos e treinamentos ainda não ingerida)"
         base_tema = busca.base_intencao or next(iter(lexico_atual), None) or plano.tema
         quem, texto_enc = textos.sem_documento(base_tema)
-        return fixa(cumprimentar(texto_enc), motivo, "PRECISA_HUMANO",
-                    {"base": busca.base_intencao, "encaminhar_para": quem, "motivo": "sem_trecho_vigente"})
+        return fixa(
+            cumprimentar(texto_enc),
+            motivo,
+            "PRECISA_HUMANO",
+            {"base": busca.base_intencao, "encaminhar_para": quem, "motivo": "sem_trecho_vigente"},
+        )
 
     # 5) Cache: só para respostas sem efeito colateral, sem histórico e sem personalização sensível.
     perfil = _perfil(tarefa, dep)
@@ -215,9 +261,16 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
         tel["modo"] = "cache"
         cacheado: Parcial = dep.cache[chave]
         saidas = [s.model_copy(update={"para": para}, deep=True) for s in cacheado.saidas]
-        decisao = cacheado.decisao.model_copy(update={"motivo": cacheado.decisao.motivo + "; servida do cache"})
-        return Parcial(status=cacheado.status, payload={**cacheado.payload, "cache": True}, saidas=saidas,
-                       eventos=[], decisao=decisao)
+        decisao = cacheado.decisao.model_copy(
+            update={"motivo": cacheado.decisao.motivo + "; servida do cache"}
+        )
+        return Parcial(
+            status=cacheado.status,
+            payload={**cacheado.payload, "cache": True},
+            saidas=saidas,
+            eventos=[],
+            decisao=decisao,
+        )
 
     # 6) Geração com validação.
     gerada = _gerar(busca, analise.texto, historico, perfil, dep, tel, entendimento=_entendimento(plano))
@@ -232,8 +285,10 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
     # Relato final: regras sobre a mensagem atual; o do LLM só vale se a mensagem confirmar.
     relato: RelatoEPI | None = None
     if deteccao and deteccao.abre_solicitacao:
-        relato = RelatoEPI(situacao=deteccao.situacao,
-                           epi_mencionado=(r.relato_epi.epi_mencionado if r.relato_epi else None) or deteccao.epi)
+        relato = RelatoEPI(
+            situacao=deteccao.situacao,
+            epi_mencionado=(r.relato_epi.epi_mencionado if r.relato_epi else None) or deteccao.epi,
+        )
     elif r.relato_epi and not deteccao and tem_sinal_de_problema(analise.texto):
         relato = r.relato_epi
     elif r.relato_epi:
@@ -245,8 +300,11 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
         roteiro = next(iter(dep.recuperador.por_ids([ID_POR_SITUACAO[situacao_roteiro]], hoje)), None)
     # O tema é EPI e a base tem o roteiro: "sem cobertura" do LLM não vale; responde pelo roteiro.
     if roteiro and r.cobertura == "nenhuma":
-        r = RespostaLLM(resposta=texto_corrido(roteiro.resposta, 600), ids_usados=[roteiro.id_pergunta],
-                        cobertura="parcial")
+        r = RespostaLLM(
+            resposta=texto_corrido(roteiro.resposta, 600),
+            ids_usados=[roteiro.id_pergunta],
+            cobertura="parcial",
+        )
         tel["roteiro_epi_aplicado"] = roteiro.id_pergunta
     tel["cobertura"] = r.cobertura
     tel["relato_epi"] = relato.model_dump() if relato else None
@@ -254,9 +312,17 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
     if r.cobertura == "nenhuma":
         base_tema = busca.base_intencao if busca.base_intencao == BASE_RESERVADA_F3 else busca.base_principal
         quem, texto_enc = textos.sem_documento(base_tema)
-        return fixa(cumprimentar(texto_enc), f"trechos recuperados não cobrem a pergunta ({gerada.modo})", "PRECISA_HUMANO",
-                    {"base": base_tema, "bases_consultadas": busca.bases, "encaminhar_para": quem,
-                     "motivo": "sem_cobertura"})
+        return fixa(
+            cumprimentar(texto_enc),
+            f"trechos recuperados não cobrem a pergunta ({gerada.modo})",
+            "PRECISA_HUMANO",
+            {
+                "base": base_tema,
+                "bases_consultadas": busca.bases,
+                "encaminhar_para": quem,
+                "motivo": "sem_cobertura",
+            },
+        )
 
     citados = [p.trecho for p in busca.trechos if p.trecho.id_pergunta in r.ids_usados]
     if roteiro and roteiro not in citados:
@@ -295,7 +361,14 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
         payload["aguardando_motivo_epi"] = True
 
     # G do RAG, parte 2: dica de conhecimento geral (validada à parte; nunca regra, número ou saúde clínica).
-    if cfg.rag_complemento and r.complemento and gerada.usou_llm and not relato and not deteccao and not r.sensivel:
+    if (
+        cfg.rag_complemento
+        and r.complemento
+        and gerada.usou_llm
+        and not relato
+        and not deteccao
+        and not r.sensivel
+    ):
         complemento, recusa = validar_complemento(r.complemento)
         if complemento:
             texto = f"{texto} Dica: {complemento}"
@@ -332,8 +405,12 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
         payload=payload,
         saidas=[Saida(tipo="mensagem", para=para, texto=texto, fontes=fontes_de(citados), sensivel=sensivel)],
         eventos=eventos,
-        decisao=Decisao(motivo=motivo, usou_llm=gerada.usou_llm, confianca=round(min(confianca, 1.0), 2),
-                        modelo=dep.llm.nome if gerada.usou_llm and dep.llm else None),
+        decisao=Decisao(
+            motivo=motivo,
+            usou_llm=gerada.usou_llm,
+            confianca=round(min(confianca, 1.0), 2),
+            modelo=dep.llm.nome if gerada.usou_llm and dep.llm else None,
+        ),
     )
     if usa_cache and not eventos and not sensivel and r.cobertura == "total" and gerada.modo != "extrativo":
         dep.cache[chave] = parcial
@@ -349,7 +426,9 @@ def _entendimento(plano) -> str:
 
 _FRASE_REPOSICAO = re.compile(
     r"(pe[cç]a|pedir|solicit\w*)[^.]{0,50}reposi|reposi[cç][aã]o[^.]{0,50}(chat|24)|24\s*horas|"
-    r"entreg\w* o novo|tem at[eé] 24|pedido (de reposi[cç][aã]o )?(foi )?abert", re.IGNORECASE)
+    r"entreg\w* o novo|tem at[eé] 24|pedido (de reposi[cç][aã]o )?(foi )?abert",
+    re.IGNORECASE,
+)
 
 
 def _sem_frases_de_reposicao(texto: str) -> str:
@@ -361,8 +440,16 @@ def _sem_frases_de_reposicao(texto: str) -> str:
 
 # ----------------------------------------------------------------------------------------------
 
-def _gerar(busca: ResultadoBusca, pergunta: str, historico: str, perfil: str, dep: Dependencias,
-           tel: dict | None = None, entendimento: str = "") -> _Gerada:
+
+def _gerar(
+    busca: ResultadoBusca,
+    pergunta: str,
+    historico: str,
+    perfil: str,
+    dep: Dependencias,
+    tel: dict | None = None,
+    entendimento: str = "",
+) -> _Gerada:
     tel = tel if tel is not None else {"tentativas": []}
     cfg = dep.config
     ids = {p.trecho.id_pergunta: p.trecho.texto_para_prompt() for p in busca.trechos}
@@ -379,27 +466,46 @@ def _gerar(busca: ResultadoBusca, pergunta: str, historico: str, perfil: str, de
             bruto = dep.llm.gerar(mensagens)
         except Exception as e:  # timeout, rate limit, rede
             log.warning("Falha no LLM (%s): %s", dep.llm.nome, e)
-            tel["tentativas"].append({"n": tentativa, "erro": f"{type(e).__name__}: {str(e)[:200]}",
-                                      "ms": round((time.perf_counter() - inicio) * 1000)})
+            tel["tentativas"].append(
+                {
+                    "n": tentativa,
+                    "erro": f"{type(e).__name__}: {str(e)[:200]}",
+                    "ms": round((time.perf_counter() - inicio) * 1000),
+                }
+            )
             return _extrativo(busca, [f"erro_llm: {type(e).__name__}"], pergunta=pergunta)
-        resposta, motivos = validar(bruto, ids_recuperados=ids, pergunta=pergunta, max_chars=cfg.max_chars_resposta)
-        tel["tentativas"].append({"n": tentativa, "resposta": bruto[:4000], "aprovada": resposta is not None,
-                                  "motivos": motivos, "ms": round((time.perf_counter() - inicio) * 1000)})
+        resposta, motivos = validar(
+            bruto, ids_recuperados=ids, pergunta=pergunta, max_chars=cfg.max_chars_resposta
+        )
+        tel["tentativas"].append(
+            {
+                "n": tentativa,
+                "resposta": bruto[:4000],
+                "aprovada": resposta is not None,
+                "motivos": motivos,
+                "ms": round((time.perf_counter() - inicio) * 1000),
+            }
+        )
         if resposta:
             return _Gerada(resposta, True, "llm" if tentativa == 1 else "llm_2a_tentativa", [])
         log.info("Resposta do LLM recusada (%s): %s", tentativa, motivos)
-        mensagens = mensagens + [("assistant", bruto[:2000]),
-                                 ("user", prompts.CORRECAO.format(motivos="; ".join(motivos)))]
+        mensagens = mensagens + [
+            ("assistant", bruto[:2000]),
+            ("user", prompts.CORRECAO.format(motivos="; ".join(motivos))),
+        ]
     return _extrativo(busca, motivos, usou_llm=True, pergunta=pergunta)
 
 
-def _extrativo(busca: ResultadoBusca, motivos: list[str], usou_llm: bool = False,
-               pergunta: str = "") -> _Gerada:
+def _extrativo(
+    busca: ResultadoBusca, motivos: list[str], usou_llm: bool = False, pergunta: str = ""
+) -> _Gerada:
     """Sem LLM (ou com o LLM recusado): devolve a resposta aprovada do melhor trecho."""
     t = busca.trechos[0].trecho
     return _Gerada(
         RespostaLLM(resposta=texto_corrido(t.resposta, 600), ids_usados=[t.id_pergunta], cobertura="parcial"),
-        usou_llm, "extrativo", motivos,
+        usou_llm,
+        "extrativo",
+        motivos,
     )
 
 
@@ -461,8 +567,9 @@ def _chave_cache(pergunta: str, intencao: str | None, perfil: str, dep: Dependen
     return hashlib.sha256(bruto.encode()).hexdigest()
 
 
-def _abrir_solicitacao(tarefa: Tarefa, dep: Dependencias, relato: RelatoEPI, pergunta: str
-                       ) -> tuple[int | None, bool]:
+def _abrir_solicitacao(
+    tarefa: Tarefa, dep: Dependencias, relato: RelatoEPI, pergunta: str
+) -> tuple[int | None, bool]:
     """(id, já_existia). Reaproveita pedido ABERTO do mesmo EPI em vez de abrir outro."""
     if dep.repositorio is None:
         return None, False
@@ -474,7 +581,9 @@ def _abrir_solicitacao(tarefa: Tarefa, dep: Dependencias, relato: RelatoEPI, per
             # Só associa o EPI do cargo quando não há ambiguidade ("luvas" com térmica e anticorte = sem EPI
             # definido; o TST confirma qual). Nome completo citado ("luva térmica") resolve.
             citados = set(tokens(mencionado))
-            candidatos = [e for e in dep.repositorio.epis_do_cargo(colab.id_cargo) if set(tokens(e.nome)) & citados]
+            candidatos = [
+                e for e in dep.repositorio.epis_do_cargo(colab.id_cargo) if set(tokens(e.nome)) & citados
+            ]
             completos = [e for e in candidatos if set(tokens(e.nome)) <= citados]
             escolhido = completos if len(completos) == 1 else candidatos if len(candidatos) == 1 else []
             id_epi = escolhido[0].id_epi if escolhido else None
@@ -500,7 +609,10 @@ def _motivo(busca: ResultadoBusca, citados, gerada: _Gerada, suspeita: bool, mas
     if busca.base_intencao and busca.base_intencao != busca.base_principal:
         partes.append(f"intenção indicava {busca.base_intencao}, evidência apontou {busca.base_principal}")
     if gerada.modo != "llm":
-        partes.append(f"modo {gerada.modo}" + (f" ({'; '.join(gerada.motivos_falha)[:160]})" if gerada.motivos_falha else ""))
+        partes.append(
+            f"modo {gerada.modo}"
+            + (f" ({'; '.join(gerada.motivos_falha)[:160]})" if gerada.motivos_falha else "")
+        )
     if suspeita:
         partes.append("sinal fraco de injeção (respondido com cautela)")
     if mascarados:

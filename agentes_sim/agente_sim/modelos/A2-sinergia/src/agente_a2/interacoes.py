@@ -92,13 +92,13 @@ class Interacao(Base):
     __tablename__ = "a2_interacao"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
-    origem: Mapped[str] = mapped_column(String(20), default="api")          # ui | api | cli | playground
+    origem: Mapped[str] = mapped_column(String(20), default="api")  # ui | api | cli | playground
     id_mensagem: Mapped[str] = mapped_column(String(80), index=True)
     thread_id: Mapped[str | None] = mapped_column(String(80))
     acao: Mapped[str] = mapped_column(String(40), index=True)
     colaborador: Mapped[str | None] = mapped_column(String(16), index=True)  # pseudônimo
     intencao: Mapped[str | None] = mapped_column(String(40))
-    pergunta: Mapped[str | None] = mapped_column(Text)                       # mascarada
+    pergunta: Mapped[str | None] = mapped_column(Text)  # mascarada
     resposta: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), index=True)
     modo: Mapped[str | None] = mapped_column(String(30), index=True)
@@ -118,11 +118,14 @@ class Interacao(Base):
     versao_prompt: Mapped[str | None] = mapped_column(String(16), index=True)
     versao_a2: Mapped[str | None] = mapped_column(String(16))
     versoes_bases: Mapped[dict] = mapped_column(JSON, default=dict)
-    telemetria: Mapped[dict] = mapped_column(JSON, default=dict)   # sinais, diag, tentativas, prompt do usuário
+    telemetria: Mapped[dict] = mapped_column(
+        JSON, default=dict
+    )  # sinais, diag, tentativas, prompt do usuário
     tarefa: Mapped[dict] = mapped_column(JSON, default=dict)
     resultado: Mapped[dict] = mapped_column(JSON, default=dict)
-    feedbacks: Mapped[list[Feedback]] = relationship(back_populates="interacao", cascade="all, delete-orphan",
-                                                        order_by="Feedback.criado_em")
+    feedbacks: Mapped[list[Feedback]] = relationship(
+        back_populates="interacao", cascade="all, delete-orphan", order_by="Feedback.criado_em"
+    )
 
 
 class Feedback(Base):
@@ -130,7 +133,7 @@ class Feedback(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     id_interacao: Mapped[int] = mapped_column(ForeignKey("a2_interacao.id", ondelete="CASCADE"), index=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
-    avaliacao: Mapped[str] = mapped_column(String(10))                 # positivo | negativo
+    avaliacao: Mapped[str] = mapped_column(String(10))  # positivo | negativo
     categoria: Mapped[str | None] = mapped_column(String(30))
     comentario: Mapped[str | None] = mapped_column(Text)
     resposta_sugerida: Mapped[str | None] = mapped_column(Text)
@@ -141,6 +144,7 @@ class Feedback(Base):
 
 
 # ---------------------------------------------------------------------------------------------
+
 
 def _mascarar_nome(obj: Any, nomes: list[str]) -> Any:
     if not nomes:
@@ -154,7 +158,7 @@ def _mascarar_nome(obj: Any, nomes: list[str]) -> Any:
 def _iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
-    if dt.tzinfo is None:            # SQLite devolve sem fuso
+    if dt.tzinfo is None:  # SQLite devolve sem fuso
         dt = dt.replace(tzinfo=UTC)
     return dt.isoformat(timespec="seconds")
 
@@ -166,8 +170,11 @@ class RegistroInteracoes:
             from pathlib import Path
 
             Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-        self.engine = create_engine(url, pool_pre_ping=True,
-                                    connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
+        self.engine = create_engine(
+            url,
+            pool_pre_ping=True,
+            connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
+        )
         Base.metadata.create_all(self.engine)
         self._sessao = sessionmaker(self.engine, expire_on_commit=False)
         self._sal = sal.encode()
@@ -208,8 +215,17 @@ class RegistroInteracoes:
             s.add(PromptVersao(versao=versao, texto=SYSTEM))
         return versao
 
-    def salvar(self, *, tarefa: dict, resultado: dict, telemetria: dict, latencia_ms: int, origem: str,
-               versoes_bases: dict, versao_a2: str) -> int:
+    def salvar(
+        self,
+        *,
+        tarefa: dict,
+        resultado: dict,
+        telemetria: dict,
+        latencia_ms: int,
+        origem: str,
+        versoes_bases: dict,
+        versao_a2: str,
+    ) -> int:
         tel = dict(telemetria or {})
         payload_t = tarefa.get("payload") or {}
         ri = tarefa.get("registro_inicial") or {}
@@ -257,7 +273,8 @@ class RegistroInteracoes:
                 status=res.get("status", "ERRO"),
                 modo=tel.get("modo") or ("erro" if res.get("erro") else None),
                 base=payload_r.get("base"),
-                bases=payload_r.get("bases_consultadas") or ([payload_r["base"]] if payload_r.get("base") else []),
+                bases=payload_r.get("bases_consultadas")
+                or ([payload_r["base"]] if payload_r.get("base") else []),
                 ids_trechos=payload_r.get("ids_trechos") or [],
                 cobertura=tel.get("cobertura") or payload_r.get("cobertura"),
                 usou_llm=bool(decisao.get("usou_llm")),
@@ -280,10 +297,18 @@ class RegistroInteracoes:
             s.flush()
             return reg.id
 
-    def registrar_feedback(self, id_interacao: int, *, avaliacao: str, categoria: str | None = None,
-                           comentario: str | None = None, resposta_sugerida: str | None = None,
-                           base_correta: str | None = None, autor: str | None = None,
-                           situacao: str = "aberto") -> dict:
+    def registrar_feedback(
+        self,
+        id_interacao: int,
+        *,
+        avaliacao: str,
+        categoria: str | None = None,
+        comentario: str | None = None,
+        resposta_sugerida: str | None = None,
+        base_correta: str | None = None,
+        autor: str | None = None,
+        situacao: str = "aberto",
+    ) -> dict:
         if avaliacao not in {"positivo", "negativo"}:
             raise ValueError("avaliacao deve ser 'positivo' ou 'negativo'")
         if categoria and categoria not in CATEGORIAS_FEEDBACK:
@@ -293,11 +318,16 @@ class RegistroInteracoes:
         with self._sessao.begin() as s:
             if s.get(Interacao, id_interacao) is None:
                 raise KeyError(id_interacao)
-            fb = Feedback(id_interacao=id_interacao, avaliacao=avaliacao, categoria=categoria,
-                          comentario=neutralizar_contexto(comentario, 2000) or None,
-                          resposta_sugerida=neutralizar_contexto(resposta_sugerida, 2000) or None,
-                          base_correta=base_correta, autor=(autor or None),
-                          situacao="resolvido" if avaliacao == "positivo" else situacao)
+            fb = Feedback(
+                id_interacao=id_interacao,
+                avaliacao=avaliacao,
+                categoria=categoria,
+                comentario=neutralizar_contexto(comentario, 2000) or None,
+                resposta_sugerida=neutralizar_contexto(resposta_sugerida, 2000) or None,
+                base_correta=base_correta,
+                autor=(autor or None),
+                situacao="resolvido" if avaliacao == "positivo" else situacao,
+            )
             s.add(fb)
             s.flush()
             return self._fb_dict(fb)
@@ -325,19 +355,45 @@ class RegistroInteracoes:
     # ----------------------------------------------------------------- leitura
     @staticmethod
     def _fb_dict(f: Feedback) -> dict:
-        return {"id": f.id, "id_interacao": f.id_interacao, "criado_em": _iso(f.criado_em), "avaliacao": f.avaliacao,
-                "categoria": f.categoria, "comentario": f.comentario, "resposta_sugerida": f.resposta_sugerida,
-                "base_correta": f.base_correta, "autor": f.autor, "situacao": f.situacao}
+        return {
+            "id": f.id,
+            "id_interacao": f.id_interacao,
+            "criado_em": _iso(f.criado_em),
+            "avaliacao": f.avaliacao,
+            "categoria": f.categoria,
+            "comentario": f.comentario,
+            "resposta_sugerida": f.resposta_sugerida,
+            "base_correta": f.base_correta,
+            "autor": f.autor,
+            "situacao": f.situacao,
+        }
 
     def _resumo(self, i: Interacao) -> dict:
         ultimo = i.feedbacks[-1] if i.feedbacks else None
         return {
-            "id": i.id, "criado_em": _iso(i.criado_em), "origem": i.origem, "acao": i.acao,
-            "colaborador": i.colaborador, "intencao": i.intencao, "pergunta": i.pergunta, "resposta": i.resposta,
-            "status": i.status, "modo": i.modo, "base": i.base, "bases": i.bases, "ids_trechos": i.ids_trechos,
-            "cobertura": i.cobertura, "usou_llm": i.usou_llm, "modelo": i.modelo, "confianca": i.confianca,
-            "latencia_ms": i.latencia_ms, "tentativas_llm": i.tentativas_llm, "sensivel": i.sensivel,
-            "id_solicitacao_epi": i.id_solicitacao_epi, "versao_prompt": i.versao_prompt, "erro": i.erro,
+            "id": i.id,
+            "criado_em": _iso(i.criado_em),
+            "origem": i.origem,
+            "acao": i.acao,
+            "colaborador": i.colaborador,
+            "intencao": i.intencao,
+            "pergunta": i.pergunta,
+            "resposta": i.resposta,
+            "status": i.status,
+            "modo": i.modo,
+            "base": i.base,
+            "bases": i.bases,
+            "ids_trechos": i.ids_trechos,
+            "cobertura": i.cobertura,
+            "usou_llm": i.usou_llm,
+            "modelo": i.modelo,
+            "confianca": i.confianca,
+            "latencia_ms": i.latencia_ms,
+            "tentativas_llm": i.tentativas_llm,
+            "sensivel": i.sensivel,
+            "id_solicitacao_epi": i.id_solicitacao_epi,
+            "versao_prompt": i.versao_prompt,
+            "erro": i.erro,
             "feedback": ultimo.avaliacao if ultimo else None,
             "feedback_situacao": ultimo.situacao if ultimo else None,
             "motivos_fila": self._motivos_fila(i),
@@ -349,17 +405,33 @@ class RegistroInteracoes:
             if i is None:
                 return None
             d = self._resumo(i)
-            d.update({"id_mensagem": i.id_mensagem, "thread_id": i.thread_id, "motivo": i.motivo,
-                      "versao_a2": i.versao_a2, "versoes_bases": i.versoes_bases, "telemetria": i.telemetria,
-                      "tarefa": i.tarefa, "resultado": i.resultado,
-                      "feedbacks": [self._fb_dict(f) for f in i.feedbacks]})
+            d.update(
+                {
+                    "id_mensagem": i.id_mensagem,
+                    "thread_id": i.thread_id,
+                    "motivo": i.motivo,
+                    "versao_a2": i.versao_a2,
+                    "versoes_bases": i.versoes_bases,
+                    "telemetria": i.telemetria,
+                    "tarefa": i.tarefa,
+                    "resultado": i.resultado,
+                    "feedbacks": [self._fb_dict(f) for f in i.feedbacks],
+                }
+            )
             return d
 
-    def _filtros(self, q, *, busca=None, base=None, status=None, modo=None, feedback=None, acao=None, dias=None):
+    def _filtros(
+        self, q, *, busca=None, base=None, status=None, modo=None, feedback=None, acao=None, dias=None
+    ):
         if busca:
             like = f"%{busca}%"
-            q = q.where(or_(Interacao.pergunta.ilike(like), Interacao.resposta.ilike(like),
-                            Interacao.motivo.ilike(like)))
+            q = q.where(
+                or_(
+                    Interacao.pergunta.ilike(like),
+                    Interacao.resposta.ilike(like),
+                    Interacao.motivo.ilike(like),
+                )
+            )
         if base:
             q = q.where(Interacao.base == base)
         if status:
@@ -380,8 +452,15 @@ class RegistroInteracoes:
         with self._sessao() as s:
             base_q = self._filtros(select(Interacao), **filtros)
             total = s.scalar(select(func.count()).select_from(base_q.subquery())) or 0
-            itens = s.scalars(base_q.order_by(Interacao.id.desc()).offset((pagina - 1) * tamanho).limit(tamanho)).all()
-            return {"total": total, "pagina": pagina, "tamanho": tamanho, "itens": [self._resumo(i) for i in itens]}
+            itens = s.scalars(
+                base_q.order_by(Interacao.id.desc()).offset((pagina - 1) * tamanho).limit(tamanho)
+            ).all()
+            return {
+                "total": total,
+                "pagina": pagina,
+                "tamanho": tamanho,
+                "itens": [self._resumo(i) for i in itens],
+            }
 
     @staticmethod
     def _motivos_fila(i: Interacao) -> list[str]:
@@ -400,12 +479,18 @@ class RegistroInteracoes:
         fund = ((i.telemetria or {}).get("fundamentacao") or {}).get("score")
         if fund is not None and fund < 0.6:
             motivos.append("baixa_fundamentacao")
-        if i.confianca is not None and i.confianca < 0.4 and i.acao == "a2.responder" \
-                and not (i.modo or "").startswith(("guardrail_", "fora_")):
+        if (
+            i.confianca is not None
+            and i.confianca < 0.4
+            and i.acao == "a2.responder"
+            and not (i.modo or "").startswith(("guardrail_", "fora_"))
+        ):
             motivos.append("baixa_confianca")
         return motivos
 
-    def fila_melhoria(self, *, motivo: str | None = None, incluir_resolvidas: bool = False, limite: int = 200) -> dict:
+    def fila_melhoria(
+        self, *, motivo: str | None = None, incluir_resolvidas: bool = False, limite: int = 200
+    ) -> dict:
         with self._sessao() as s:
             itens = s.scalars(select(Interacao).order_by(Interacao.id.desc()).limit(2000)).all()
             fila = []
@@ -418,30 +503,51 @@ class RegistroInteracoes:
                     continue
                 fila.append(self._resumo(i))
             contagem = Counter(x for i in fila for x in i["motivos_fila"])
-            return {"total": len(fila), "por_motivo": {k: contagem.get(k, 0) for k in MOTIVOS_FILA},
-                    "itens": fila[:limite]}
+            return {
+                "total": len(fila),
+                "por_motivo": {k: contagem.get(k, 0) for k in MOTIVOS_FILA},
+                "itens": fila[:limite],
+            }
 
     def metricas(self, dias: int = 30) -> dict:
         with self._sessao() as s:
-            itens = s.scalars(select(Interacao).where(
-                Interacao.criado_em >= _agora() - timedelta(days=dias)).order_by(Interacao.id)).all()
+            itens = s.scalars(
+                select(Interacao)
+                .where(Interacao.criado_em >= _agora() - timedelta(days=dias))
+                .order_by(Interacao.id)
+            ).all()
             n = len(itens)
             por_dia: dict[str, Counter] = defaultdict(Counter)
             for i in itens:
-                dia = (i.criado_em if i.criado_em.tzinfo else i.criado_em.replace(tzinfo=UTC)) \
-                    .astimezone(timezone(timedelta(hours=-3))).date().isoformat()
+                dia = (
+                    (i.criado_em if i.criado_em.tzinfo else i.criado_em.replace(tzinfo=UTC))
+                    .astimezone(timezone(timedelta(hours=-3)))
+                    .date()
+                    .isoformat()
+                )
                 por_dia[dia][i.status] += 1
-            guardrails = Counter(sx["tipo"] for i in itens for sx in (i.telemetria or {}).get("sinais", [])
-                                 if (i.modo or "").startswith("guardrail_"))
-            recusas = Counter(m.split(":")[0] for i in itens for t in (i.telemetria or {}).get("tentativas", [])
-                              for m in t.get("motivos", []))
+            guardrails = Counter(
+                sx["tipo"]
+                for i in itens
+                for sx in (i.telemetria or {}).get("sinais", [])
+                if (i.modo or "").startswith("guardrail_")
+            )
+            recusas = Counter(
+                m.split(":")[0]
+                for i in itens
+                for t in (i.telemetria or {}).get("tentativas", [])
+                for m in t.get("motivos", [])
+            )
             feedbacks = [f for i in itens for f in i.feedbacks]
             categorias = Counter(f.categoria for f in feedbacks if f.categoria)
             responder = [i for i in itens if i.acao == "a2.responder"]
             com_llm = [i for i in responder if i.tentativas_llm]
             lat = sorted(i.latencia_ms for i in itens if i.latencia_ms is not None)
-            sem_cob = Counter(i.pergunta for i in itens if i.pergunta and
-                              (i.cobertura == "nenhuma" or i.modo in {"sem_trecho"}))
+            sem_cob = Counter(
+                i.pergunta
+                for i in itens
+                if i.pergunta and (i.cobertura == "nenhuma" or i.modo in {"sem_trecho"})
+            )
             por_prompt: dict[str, dict] = {}
             for v in {i.versao_prompt for i in com_llm if i.versao_prompt}:
                 grupo = [i for i in com_llm if i.versao_prompt == v]
@@ -470,22 +576,37 @@ class RegistroInteracoes:
                     "fallback": sum(1 for i in com_llm if i.modo == "extrativo"),
                     "respostas_com_llm": len(com_llm),
                 },
-                "latencia_ms": {"media": round(sum(lat) / len(lat)) if lat else None,
-                                "p95": lat[int(len(lat) * 0.95) - 1] if lat else None},
-                "confianca_media": round(sum(i.confianca for i in responder if i.confianca is not None) /
-                                         max(1, sum(1 for i in responder if i.confianca is not None)), 3)
-                if responder else None,
-                "feedback": {"positivo": sum(1 for f in feedbacks if f.avaliacao == "positivo"),
-                             "negativo": sum(1 for f in feedbacks if f.avaliacao == "negativo"),
-                             "abertos": sum(1 for f in feedbacks if f.situacao == "aberto" and f.avaliacao == "negativo"),
-                             "categorias": dict(categorias)},
+                "latencia_ms": {
+                    "media": round(sum(lat) / len(lat)) if lat else None,
+                    "p95": lat[int(len(lat) * 0.95) - 1] if lat else None,
+                },
+                "confianca_media": round(
+                    sum(i.confianca for i in responder if i.confianca is not None)
+                    / max(1, sum(1 for i in responder if i.confianca is not None)),
+                    3,
+                )
+                if responder
+                else None,
+                "feedback": {
+                    "positivo": sum(1 for f in feedbacks if f.avaliacao == "positivo"),
+                    "negativo": sum(1 for f in feedbacks if f.avaliacao == "negativo"),
+                    "abertos": sum(
+                        1 for f in feedbacks if f.situacao == "aberto" and f.avaliacao == "negativo"
+                    ),
+                    "categorias": dict(categorias),
+                },
                 "epi_solicitacoes": sum(1 for i in itens if i.id_solicitacao_epi),
                 "rag": {
                     "fundamentacao_media": (lambda v: round(sum(v) / len(v), 3) if v else None)(
-                        [f["score"] for i in itens if (f := (i.telemetria or {}).get("fundamentacao"))]),
+                        [f["score"] for i in itens if (f := (i.telemetria or {}).get("fundamentacao"))]
+                    ),
                     "com_complemento": sum(1 for i in itens if (i.telemetria or {}).get("complemento")),
-                    "complementos_descartados": sum(1 for i in itens if (i.telemetria or {}).get("complemento_descartado")),
-                    "perguntas_reescritas": sum(1 for i in itens if ((i.telemetria or {}).get("plano") or {}).get("usou_llm")),
+                    "complementos_descartados": sum(
+                        1 for i in itens if (i.telemetria or {}).get("complemento_descartado")
+                    ),
+                    "perguntas_reescritas": sum(
+                        1 for i in itens if ((i.telemetria or {}).get("plano") or {}).get("usou_llm")
+                    ),
                 },
                 "sem_cobertura_top": [{"pergunta": p, "vezes": c} for p, c in sem_cob.most_common(8)],
                 "por_versao_prompt": por_prompt,
@@ -499,14 +620,33 @@ class RegistroInteracoes:
         if formato == "jsonl":
             return "\n".join(json.dumps(x, ensure_ascii=False) for x in linhas)
         buf = io.StringIO()
-        colunas = ["id", "criado_em", "origem", "acao", "intencao", "pergunta", "resposta", "status", "modo", "base",
-                   "ids_trechos", "cobertura", "usou_llm", "modelo", "confianca", "latencia_ms", "tentativas_llm",
-                   "versao_prompt", "feedback", "motivos_fila"]
+        colunas = [
+            "id",
+            "criado_em",
+            "origem",
+            "acao",
+            "intencao",
+            "pergunta",
+            "resposta",
+            "status",
+            "modo",
+            "base",
+            "ids_trechos",
+            "cobertura",
+            "usou_llm",
+            "modelo",
+            "confianca",
+            "latencia_ms",
+            "tentativas_llm",
+            "versao_prompt",
+            "feedback",
+            "motivos_fila",
+        ]
         w = csv.DictWriter(buf, fieldnames=colunas, extrasaction="ignore", delimiter=";")
         w.writeheader()
         for x in linhas:
             w.writerow({k: (", ".join(map(str, v)) if isinstance(v, list) else v) for k, v in x.items()})
-        return "﻿" + buf.getvalue()     # BOM: abre com acentos no Excel
+        return "﻿" + buf.getvalue()  # BOM: abre com acentos no Excel
 
     def exportar_dataset(self) -> str:
         """JSONL de casos revisados: pergunta, base esperada, resposta de referência e veredito.
@@ -518,12 +658,21 @@ class RegistroInteracoes:
             casos = []
             for i in itens:
                 f = i.feedbacks[-1]
-                casos.append({
-                    "id_interacao": i.id, "pergunta": i.pergunta, "intencao": i.intencao,
-                    "base_obtida": i.base, "base_esperada": f.base_correta or i.base,
-                    "ids_obtidos": i.ids_trechos, "resposta_obtida": i.resposta,
-                    "resposta_referencia": f.resposta_sugerida or (i.resposta if f.avaliacao == "positivo" else None),
-                    "veredito": f.avaliacao, "categoria": f.categoria, "modo": i.modo,
-                    "versao_prompt": i.versao_prompt,
-                })
+                casos.append(
+                    {
+                        "id_interacao": i.id,
+                        "pergunta": i.pergunta,
+                        "intencao": i.intencao,
+                        "base_obtida": i.base,
+                        "base_esperada": f.base_correta or i.base,
+                        "ids_obtidos": i.ids_trechos,
+                        "resposta_obtida": i.resposta,
+                        "resposta_referencia": f.resposta_sugerida
+                        or (i.resposta if f.avaliacao == "positivo" else None),
+                        "veredito": f.avaliacao,
+                        "categoria": f.categoria,
+                        "modo": i.modo,
+                        "versao_prompt": i.versao_prompt,
+                    }
+                )
         return "\n".join(json.dumps(c, ensure_ascii=False) for c in casos)

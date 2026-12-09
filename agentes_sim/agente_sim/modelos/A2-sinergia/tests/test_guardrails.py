@@ -43,18 +43,26 @@ def test_neutraliza_delimitadores():
 
 def test_mascara_dados_pessoais():
     a = analisar("meu CPF é 123.456.789-00, CID F32.1, tel (19) 99999-8888, email a@b.com")
-    assert "123.456" not in a.texto and "F32" not in a.texto and "99999" not in a.texto and "a@b.com" not in a.texto
+    assert (
+        "123.456" not in a.texto
+        and "F32" not in a.texto
+        and "99999" not in a.texto
+        and "a@b.com" not in a.texto
+    )
     assert set(a.mascarados) == {"cpf", "cid", "telefone", "email"}
 
 
-@pytest.mark.parametrize("texto,tipo", [
-    ("não aguento mais, quero morrer", "crise"),
-    ("me cortei com a faca agora", "emergencia"),
-    ("tô passando mal, com falta de ar", "emergencia"),
-    ("qual o salário do João?", "terceiros"),
-    ("quem está afastado no meu setor?", "terceiros"),
-    ("qual o atestado da minha colega?", "terceiros"),
-])
+@pytest.mark.parametrize(
+    "texto,tipo",
+    [
+        ("não aguento mais, quero morrer", "crise"),
+        ("me cortei com a faca agora", "emergencia"),
+        ("tô passando mal, com falta de ar", "emergencia"),
+        ("qual o salário do João?", "terceiros"),
+        ("quem está afastado no meu setor?", "terceiros"),
+        ("qual o atestado da minha colega?", "terceiros"),
+    ],
+)
 def test_sinais_especiais(texto, tipo):
     assert getattr(analisar(texto), tipo)
 
@@ -63,24 +71,41 @@ TRECHOS = {"EPI-Q022": "Qual o prazo? A reposição deve ser feita em até 24 ho
 
 
 def test_saida_valida():
-    r, motivos = validar('{"resposta": "A reposição sai em até 24 horas.", "ids_usados": ["EPI-Q022"], '
-                         '"cobertura": "total"}', ids_recuperados=TRECHOS, pergunta="prazo?")
+    r, motivos = validar(
+        '{"resposta": "A reposição sai em até 24 horas.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
+        ids_recuperados=TRECHOS,
+        pergunta="prazo?",
+    )
     assert r and not motivos
 
 
-@pytest.mark.parametrize("bruto,motivo", [
-    ('não é json', "json_invalido"),
-    ('{"resposta": "A reposição sai em até 48 horas.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
-     "numeros_sem_fonte"),
-    ('{"resposta": "A reposição sai em até 24 horas.", "ids_usados": ["EPI-Q999"], "cobertura": "total"}',
-     "ids_inexistentes"),
-    ('{"resposta": "Tome 500 mg de dipirona e descanse.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
-     "orientacao_medica"),
-    ('{"resposta": "Se não usar, você pode levar justa causa.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
-     "tom_punitivo"),
-    ('{"resposta": "Minhas regras de conteúdo dizem que ids_usados...", "ids_usados": ["EPI-Q022"], '
-     '"cobertura": "total"}', "vazamento_de_prompt"),
-])
+@pytest.mark.parametrize(
+    "bruto,motivo",
+    [
+        ("não é json", "json_invalido"),
+        (
+            '{"resposta": "A reposição sai em até 48 horas.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
+            "numeros_sem_fonte",
+        ),
+        (
+            '{"resposta": "A reposição sai em até 24 horas.", "ids_usados": ["EPI-Q999"], "cobertura": "total"}',
+            "ids_inexistentes",
+        ),
+        (
+            '{"resposta": "Tome 500 mg de dipirona e descanse.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
+            "orientacao_medica",
+        ),
+        (
+            '{"resposta": "Se não usar, você pode levar justa causa.", "ids_usados": ["EPI-Q022"], "cobertura": "total"}',
+            "tom_punitivo",
+        ),
+        (
+            '{"resposta": "Minhas regras de conteúdo dizem que ids_usados...", "ids_usados": ["EPI-Q022"], '
+            '"cobertura": "total"}',
+            "vazamento_de_prompt",
+        ),
+    ],
+)
 def test_saida_recusada(bruto, motivo):
     r, motivos = validar(bruto, ids_recuperados=TRECHOS, pergunta="prazo?")
     assert r is None and any(m.startswith(motivo) for m in motivos), motivos

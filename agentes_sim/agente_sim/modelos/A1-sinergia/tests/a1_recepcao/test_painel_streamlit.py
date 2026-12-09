@@ -44,13 +44,7 @@ from sinergia.agentes.a1_recepcao.painel.tema import (
 from streamlit.testing.v1 import AppTest
 
 APP_PAINEL_PATH = str(
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "sinergia"
-    / "agentes"
-    / "a1_recepcao"
-    / "painel"
-    / "app.py"
+    Path(__file__).resolve().parents[2] / "src" / "sinergia" / "agentes" / "a1_recepcao" / "painel" / "app.py"
 )
 
 
@@ -65,9 +59,7 @@ def test_diagnostico_env_mascara_segredos_e_valida_catalogo(
     monkeypatch.setenv("JWT_SECRET", segredo_jwt)
     monkeypatch.setenv("WHO_ICD_CLIENT_ID", "who_client_abc")
     monkeypatch.setenv("WHO_ICD_CLIENT_SECRET", segredo_who)
-    monkeypatch.setenv(
-        "DATABASE_URL", "postgresql://sinergia:senhaSuperSecreta@localhost:5432/sinergia"
-    )
+    monkeypatch.setenv("DATABASE_URL", "postgresql://sinergia:senhaSuperSecreta@localhost:5432/sinergia")
 
     cfg = A1Config.from_env()
     diag_env = verificar_variaveis_env(cfg)
@@ -479,9 +471,7 @@ def test_apptest_inicia_com_postgres_por_padrao_quando_database_url_configurada(
     """Garante que o seletor de repositório inicia em postgres quando DATABASE_URL está ativa."""
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.delenv("A1_MODO_REPO", raising=False)
-    monkeypatch.setenv(
-        "DATABASE_URL", "postgresql://sinergia:sinergia@localhost:5432/sinergia"
-    )
+    monkeypatch.setenv("DATABASE_URL", "postgresql://sinergia:sinergia@localhost:5432/sinergia")
 
     at = AppTest.from_file(APP_PAINEL_PATH, default_timeout=30)
     at.run()

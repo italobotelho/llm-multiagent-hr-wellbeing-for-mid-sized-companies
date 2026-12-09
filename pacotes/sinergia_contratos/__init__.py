@@ -19,6 +19,19 @@ from .envelope import (
 )
 
 __all__ = [
-    "ACOES", "ESTADOS", "EVENTOS", "acoes_do_agente", "Contexto", "Correlacao", "Decisao", "Erro", "Evento", "Para",
-    "Resultado", "Saida", "Tarefa", "nova_tarefa", "resultado_para",
+    "ACOES",
+    "ESTADOS",
+    "EVENTOS",
+    "acoes_do_agente",
+    "Contexto",
+    "Correlacao",
+    "Decisao",
+    "Erro",
+    "Evento",
+    "Para",
+    "Resultado",
+    "Saida",
+    "Tarefa",
+    "nova_tarefa",
+    "resultado_para",
 ]

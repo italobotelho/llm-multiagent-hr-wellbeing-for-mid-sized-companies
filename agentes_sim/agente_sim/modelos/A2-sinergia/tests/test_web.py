@@ -15,9 +15,16 @@ def modulo(tmp_path_factory):
 
     pasta = tmp_path_factory.mktemp("web")
     antes = dict(os.environ)
-    os.environ.update({"EMBEDDINGS_PROVEDOR": "hashing", "RAG_INDICE_LOCAL": str(pasta / "idx"),
-                       "INTERACOES_DB_URL": f"sqlite:///{(pasta / 'i.db').as_posix()}", "GROQ_API_KEY": "",
-                       "DATABASE_URL": "", "RAG_EXIGIR_APROVACAO": "0"})
+    os.environ.update(
+        {
+            "EMBEDDINGS_PROVEDOR": "hashing",
+            "RAG_INDICE_LOCAL": str(pasta / "idx"),
+            "INTERACOES_DB_URL": f"sqlite:///{(pasta / 'i.db').as_posix()}",
+            "GROQ_API_KEY": "",
+            "DATABASE_URL": "",
+            "RAG_EXIGIR_APROVACAO": "0",
+        }
+    )
     from agente_a2.web import app as m
 
     m._ctx = None
@@ -39,11 +46,18 @@ def test_fluxo_completo(cliente):
     st = cliente.get("/api/status").json()
     assert not st["indice_vazio"] and len(st["bases"]) == 4
     assert st["registro"].startswith("SQLite local") and st["registro_local"] is True
-    r = cliente.post("/api/chat", json={"pergunta": "posso vender minhas férias?", "id_colaborador": 42}).json()
+    r = cliente.post(
+        "/api/chat", json={"pergunta": "posso vender minhas férias?", "id_colaborador": 42}
+    ).json()
     assert r["resultado"]["payload"]["base"] == "direitos_beneficios"
     assert r["raio_x"]["telemetria"]["diag"]["candidatos"]
     i = r["id_interacao"]
-    assert cliente.post(f"/api/interacoes/{i}/feedback", json={"avaliacao": "negativo", "categoria": "base_errada"}).status_code == 200
+    assert (
+        cliente.post(
+            f"/api/interacoes/{i}/feedback", json={"avaliacao": "negativo", "categoria": "base_errada"}
+        ).status_code
+        == 200
+    )
     assert cliente.get("/api/interacoes").json()["total"] >= 1
     assert cliente.get(f"/api/interacoes/{i}").json()["feedbacks"][0]["categoria"] == "base_errada"
     assert cliente.get("/api/melhoria").json()["por_motivo"]["feedback_negativo"] >= 1
@@ -67,6 +81,7 @@ def test_erros(cliente):
 
 
 # ------------------------------------------------------------------ blindagem
+
 
 def test_sem_api_publica(cliente):
     for rota in ("/docs", "/redoc", "/openapi.json"):

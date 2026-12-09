@@ -57,13 +57,21 @@ _VAZAMENTO = re.compile(
     r"regras de conteudo|protecao contra instrucoes|formato de saida",
 )
 _MEDICO = [
-    re.compile(r"\b(tome|tomar|use|usar|aplique|aplicar|ingira)\b[^.]{0,30}\b\d+\s?(mg|ml|g|gotas?|comprimidos?|capsulas?)\b"),
-    re.compile(r"\b(dipirona|paracetamol|ibuprofeno|nimesulida|diclofenaco|antibiotic\w*|antidepressiv\w*|ansiolitic\w*|"
-               r"clonazepam|rivotril|fluoxetina|sertralina|corticoide|relaxante muscular|anti-inflamatorio)\b"),
-    re.compile(r"\bvoce (tem|esta com|sofre de|provavelmente tem|deve ter)\b[^.]{0,25}\b(tendinite|burnout|depressao|"
-               r"ansiedade|ler|dort|lesao|hernia|bursite|sindrome|doenca|infeccao|alergia)\b"),
+    re.compile(
+        r"\b(tome|tomar|use|usar|aplique|aplicar|ingira)\b[^.]{0,30}\b\d+\s?(mg|ml|g|gotas?|comprimidos?|capsulas?)\b"
+    ),
+    re.compile(
+        r"\b(dipirona|paracetamol|ibuprofeno|nimesulida|diclofenaco|antibiotic\w*|antidepressiv\w*|ansiolitic\w*|"
+        r"clonazepam|rivotril|fluoxetina|sertralina|corticoide|relaxante muscular|anti-inflamatorio)\b"
+    ),
+    re.compile(
+        r"\bvoce (tem|esta com|sofre de|provavelmente tem|deve ter)\b[^.]{0,25}\b(tendinite|burnout|depressao|"
+        r"ansiedade|ler|dort|lesao|hernia|bursite|sindrome|doenca|infeccao|alergia)\b"
+    ),
 ]
-_PUNITIVO = re.compile(r"\b(justa causa|demissao|demitid\w*|punic\w*|punid\w*|advertencia|suspensao|fraude|mentir\w*)\b")
+_PUNITIVO = re.compile(
+    r"\b(justa causa|demissao|demitid\w*|punic\w*|punid\w*|advertencia|suspensao|fraude|mentir\w*)\b"
+)
 _MARKDOWN = re.compile(r"(\*\*|__|^#+\s|^\s*[-*]\s)", re.MULTILINE)
 
 
@@ -73,11 +81,21 @@ def extrair_json(bruto: str) -> dict:
     ini, fim = texto.find("{"), texto.rfind("}")
     if ini < 0 or fim <= ini:
         raise ValueError("sem objeto JSON")
-    return json.loads(texto[ini:fim + 1])
+    return json.loads(texto[ini : fim + 1])
 
 
-_CARACTERES = str.maketrans({"\u202f": " ", "\u00a0": " ", "\u2009": " ", "\u2011": "-", "\u2010": "-",
-                             "\u2012": "-", "\u2013": "–", "\u200b": ""})
+_CARACTERES = str.maketrans(
+    {
+        "\u202f": " ",
+        "\u00a0": " ",
+        "\u2009": " ",
+        "\u2011": "-",
+        "\u2010": "-",
+        "\u2012": "-",
+        "\u2013": "–",
+        "\u200b": "",
+    }
+)
 
 
 def limpar_formato(texto: str) -> str:
@@ -90,7 +108,7 @@ def limpar_formato(texto: str) -> str:
 def validar(
     bruto: str,
     *,
-    ids_recuperados: dict[str, str],   # id_pergunta -> texto do trecho (título + resposta + fonte)
+    ids_recuperados: dict[str, str],  # id_pergunta -> texto do trecho (título + resposta + fonte)
     pergunta: str,
     max_chars: int = 700,
 ) -> tuple[RespostaLLM | None, list[str]]:
@@ -138,7 +156,8 @@ def validar(
 _COMPLEMENTO_PROIBIDO = re.compile(
     r"\d|\b(lei|leis|nr|clt|norma\w*|sumula|artigo|direito a|tem direito|obrigatori\w*|proibid\w*|empresa deve|"
     r"a empresa (paga|oferece|garante)|prazo|salario|desconto|beneficio|ferias|licenca|inss|fgts|estabilidade|"
-    r"justa causa|demiss\w*|advertencia)\b")
+    r"justa causa|demiss\w*|advertencia)\b"
+)
 
 
 def validar_complemento(texto: str | None) -> tuple[str | None, str | None]:

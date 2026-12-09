@@ -18,26 +18,40 @@ def criar(id_usuario: int, ip: str | None, agente_usuario: str | None) -> tuple[
     valor = seguranca.aleatorio(32)
     csrf = seguranca.aleatorio(24)
     horas = parametros.obter("sessao_horas", 8)
-    bd.executar("""INSERT INTO orquestracao.sessao (id_sessao, id_usuario, csrf, expira_em, ip, agente_usuario)
-                   VALUES (:s, :u, :c, :e, :ip, :ua)""", s=seguranca.sha256(valor), u=id_usuario, c=csrf,
-                e=tempo.agora() + timedelta(hours=horas), ip=ip, ua=(agente_usuario or "")[:300])
+    bd.executar(
+        """INSERT INTO orquestracao.sessao (id_sessao, id_usuario, csrf, expira_em, ip, agente_usuario)
+                   VALUES (:s, :u, :c, :e, :ip, :ua)""",
+        s=seguranca.sha256(valor),
+        u=id_usuario,
+        c=csrf,
+        e=tempo.agora() + timedelta(hours=horas),
+        ip=ip,
+        ua=(agente_usuario or "")[:300],
+    )
     return valor, csrf
 
 
 def carregar(valor: str | None) -> dict | None:
     if not valor:
         return None
-    u = bd.linha("""
+    u = bd.linha(
+        """
         SELECT s.id_sessao, s.csrf, u.id_usuario, u.login, u.nome_exibicao, u.perfil, u.id_colaborador, u.ativo,
                u.trocar_senha, u.aceitou_privacidade_em
         FROM orquestracao.sessao s JOIN cadastro.usuario u USING (id_usuario)
-        WHERE s.id_sessao = :s AND s.expira_em > now()""", s=seguranca.sha256(valor))
+        WHERE s.id_sessao = :s AND s.expira_em > now()""",
+        s=seguranca.sha256(valor),
+    )
     if not u or not u["ativo"]:
         return None
     bd.executar("UPDATE orquestracao.sessao SET ultimo_acesso = now() WHERE id_sessao = :s", s=u["id_sessao"])
     if u["perfil"] == "GESTOR":
-        u["setores"] = [r["id_setor"] for r in bd.linhas("SELECT id_setor FROM cadastro.usuario_setor WHERE id_usuario = :u",
-                                                         u=u["id_usuario"])]
+        u["setores"] = [
+            r["id_setor"]
+            for r in bd.linhas(
+                "SELECT id_setor FROM cadastro.usuario_setor WHERE id_usuario = :u", u=u["id_usuario"]
+            )
+        ]
     else:
         u["setores"] = []
     return u

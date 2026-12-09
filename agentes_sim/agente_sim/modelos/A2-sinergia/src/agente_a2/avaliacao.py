@@ -88,9 +88,11 @@ def calibrar(recuperador: Recuperador, hoje: date) -> str:
     p10 = positivos[len(positivos) // 10]
     neg = max(negativos)
     sugestao = round((p10 + neg) / 2, 2) if p10 > neg else round(p10, 2)
-    return (f"modelo: {emb.nome}\ncosseno das variações com a própria pergunta: p10={p10:.3f} "
-            f"mediana={positivos[len(positivos) // 2]:.3f}\nmaior cosseno de pergunta fora do escopo: {neg:.3f}\n"
-            f"sugestão: RAG_LIMIAR_COSSENO={sugestao}")
+    return (
+        f"modelo: {emb.nome}\ncosseno das variações com a própria pergunta: p10={p10:.3f} "
+        f"mediana={positivos[len(positivos) // 2]:.3f}\nmaior cosseno de pergunta fora do escopo: {neg:.3f}\n"
+        f"sugestão: RAG_LIMIAR_COSSENO={sugestao}"
+    )
 
 
 @dataclass
@@ -127,9 +129,7 @@ def avaliar_holdout(
 
     # Verificação estática de não vazamento contra títulos e variações indexadas
     indexados = {
-        " ".join(t.titulo.lower().split())
-        for t in recuperador.store.trechos_vigentes(dia)
-        if t.parte == 1
+        " ".join(t.titulo.lower().split()) for t in recuperador.store.trechos_vigentes(dia) if t.parte == 1
     } | {
         " ".join(v.lower().split())
         for t in recuperador.store.trechos_vigentes(dia)

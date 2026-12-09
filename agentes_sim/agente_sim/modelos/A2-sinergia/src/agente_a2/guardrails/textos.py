@@ -27,11 +27,17 @@ SEM_DOCUMENTO = (
 
 # Quem responde quando a base não cobre a pergunta (encaminhamento por tema).
 ENCAMINHAMENTO = {
-    "epi": ("TST", "Não encontrei essa informação nas orientações de EPI que eu consulto. Vou encaminhar a sua "
-                   "dúvida ao Técnico de Segurança do Trabalho, que vai responder por aqui."),
-    "saude_ocupacional": ("SESMT", "Não encontrei essa informação nas orientações de saúde ocupacional que eu "
-                                   "consulto. Vou encaminhar a sua dúvida ao serviço de saúde da empresa, que vai "
-                                   "responder por aqui."),
+    "epi": (
+        "TST",
+        "Não encontrei essa informação nas orientações de EPI que eu consulto. Vou encaminhar a sua "
+        "dúvida ao Técnico de Segurança do Trabalho, que vai responder por aqui.",
+    ),
+    "saude_ocupacional": (
+        "SESMT",
+        "Não encontrei essa informação nas orientações de saúde ocupacional que eu "
+        "consulto. Vou encaminhar a sua dúvida ao serviço de saúde da empresa, que vai "
+        "responder por aqui.",
+    ),
     "pausas_ergonomia": ("RH", SEM_DOCUMENTO),
     "direitos_beneficios": ("RH", SEM_DOCUMENTO),
 }
@@ -40,6 +46,7 @@ ENCAMINHAMENTO = {
 def sem_documento(base: str | None) -> tuple[str, str]:
     """(quem recebe, texto) para a base do assunto; RH quando o tema não é claro."""
     return ENCAMINHAMENTO.get(base or "", ("RH", SEM_DOCUMENTO))
+
 
 INDISPONIVEL = (
     "Não consegui consultar as orientações agora. Vou encaminhar a sua dúvida ao RH, "
@@ -62,6 +69,5 @@ PEDIDO_SEM_MOTIVO = (
 )
 
 SOLICITACAO_EPI_FALHOU = (
-    "Não consegui abrir o pedido de reposição automaticamente. Por favor, avise o seu "
-    "gestor e o TST."
+    "Não consegui abrir o pedido de reposição automaticamente. Por favor, avise o seu gestor e o TST."
 )

@@ -26,7 +26,9 @@ class ConfigA2:
     llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 20))
 
     # Embeddings: "sentence_transformers" (padrão) ou "hashing" (testes, sem download)
-    embeddings_provedor: str = field(default_factory=lambda: _env("EMBEDDINGS_PROVEDOR", "sentence_transformers"))
+    embeddings_provedor: str = field(
+        default_factory=lambda: _env("EMBEDDINGS_PROVEDOR", "sentence_transformers")
+    )
     embeddings_modelo: str = field(
         default_factory=lambda: _env(
             "EMBEDDINGS_MODELO", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -37,7 +39,9 @@ class ConfigA2:
     # Armazenamento do índice: "memoria" (arquivo local) ou "pgvector"
     store: str = field(default_factory=lambda: _env("RAG_STORE", "memoria"))
     database_url: str | None = field(default_factory=lambda: os.getenv("DATABASE_URL"))
-    indice_local: Path = field(default_factory=lambda: Path(_env("RAG_INDICE_LOCAL", str(RAIZ / "indice_local"))))
+    indice_local: Path = field(
+        default_factory=lambda: Path(_env("RAG_INDICE_LOCAL", str(RAIZ / "indice_local")))
+    )
     pasta_bases: Path = field(default_factory=lambda: Path(_env("RAG_PASTA_BASES", str(RAIZ / "bases_pdf"))))
 
     # Recuperação
@@ -46,7 +50,9 @@ class ConfigA2:
     peso_vetorial: float = field(default_factory=lambda: _float("RAG_PESO_VETORIAL", 0.6))
     # Limiares de aceitação (calibrar por modelo com `python -m agente_a2 calibrar`)
     limiar_cosseno: float | None = field(
-        default_factory=lambda: float(os.environ["RAG_LIMIAR_COSSENO"]) if "RAG_LIMIAR_COSSENO" in os.environ else None
+        default_factory=lambda: (
+            float(os.environ["RAG_LIMIAR_COSSENO"]) if "RAG_LIMIAR_COSSENO" in os.environ else None
+        )
     )
     limiar_bm25: float = field(default_factory=lambda: _float("RAG_LIMIAR_BM25", 4.0))
     # Pontuação final mínima do melhor trecho para considerar que a base cobre a pergunta
@@ -68,8 +74,11 @@ class ConfigA2:
 
     # Registro de interações (melhoria contínua). SQLite local por padrão; Postgres pela URL.
     registrar_interacoes: bool = field(default_factory=lambda: _env("A2_REGISTRAR_INTERACOES", "1") == "1")
-    interacoes_db_url: str = field(default_factory=lambda: _env(
-        "INTERACOES_DB_URL", "sqlite:///" + (RAIZ / "dados" / "interacoes.db").as_posix()))
+    interacoes_db_url: str = field(
+        default_factory=lambda: _env(
+            "INTERACOES_DB_URL", "sqlite:///" + (RAIZ / "dados" / "interacoes.db").as_posix()
+        )
+    )
     sal_pseudonimo: str = field(default_factory=lambda: _env("A2_SAL_PSEUDONIMO", "sinergia-dev"))
     retencao_dias: int = field(default_factory=lambda: int(_env("A2_RETENCAO_DIAS", "180")))
 

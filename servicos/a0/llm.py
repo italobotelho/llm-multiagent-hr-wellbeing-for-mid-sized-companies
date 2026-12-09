@@ -44,7 +44,9 @@ def cotacao_usd_brl() -> float:
         return 5.80
 
 
-def calcular_custo(modelo: str | None, tokens_entrada: int | None, tokens_saida: int | None) -> tuple[float, float]:
+def calcular_custo(
+    modelo: str | None, tokens_entrada: int | None, tokens_saida: int | None
+) -> tuple[float, float]:
     if not modelo or (not tokens_entrada and not tokens_saida):
         return 0.0, 0.0
     p_in, p_out = TARIFAS_USD_POR_MILHAO.get(modelo, _TARIFA_PADRAO_USD)
@@ -68,9 +70,11 @@ class RespostaCumprimento(BaseModel):
 
 
 def responder_cumprimento(texto: str) -> tuple[RespostaCumprimento, str] | None:
-    sistema = ("Você é o assistente SinergIA. Responda ao cumprimento em JSON em português brasileiro, "
-               "em até duas frases curtas (máximo 240 caracteres), e pergunte como pode ajudar. "
-               "Não invente informações sobre a empresa nem afirme que executou ações.")
+    sistema = (
+        "Você é o assistente SinergIA. Responda ao cumprimento em JSON em português brasileiro, "
+        "em até duas frases curtas (máximo 240 caracteres), e pergunte como pode ajudar. "
+        "Não invente informações sobre a empresa nem afirme que executou ações."
+    )
     r = _chamar("responder_cumprimento", RespostaCumprimento, sistema, texto)
     if r is None:
         return None
@@ -101,9 +105,14 @@ def config() -> dict:
         chave = decifrar(i.get("chave_cifrada")) if i.get("chave_cifrada") else ""
     except RuntimeError:
         chave = ""
-    return {"url_base": i.get("url_base") or "https://api.groq.com/openai/v1", "chave": chave, "ativo": i.get("ativo", True),
-            "modelo_rapido": p.get("modelo_rapido") or "openai/gpt-oss-20b",
-            "modelo_principal": p.get("modelo_principal") or "openai/gpt-oss-120b", "tempo_limite_s": p.get("tempo_limite_s") or 20}
+    return {
+        "url_base": i.get("url_base") or "https://api.groq.com/openai/v1",
+        "chave": chave,
+        "ativo": i.get("ativo", True),
+        "modelo_rapido": p.get("modelo_rapido") or "openai/gpt-oss-20b",
+        "modelo_principal": p.get("modelo_principal") or "openai/gpt-oss-120b",
+        "tempo_limite_s": p.get("tempo_limite_s") or 20,
+    }
 
 
 def estado() -> dict:
@@ -114,7 +123,12 @@ def estado() -> dict:
         return {"falso": True, "motivo": "sem chave da Groq (configure em Integrações)"}
     if not c["ativo"]:
         return {"falso": True, "motivo": "integração desativada"}
-    return {"falso": False, "motivo": None, "modelo_rapido": c["modelo_rapido"], "modelo_principal": c["modelo_principal"]}
+    return {
+        "falso": False,
+        "motivo": None,
+        "modelo_rapido": c["modelo_rapido"],
+        "modelo_principal": c["modelo_principal"],
+    }
 
 
 def _registrar(
@@ -242,8 +256,14 @@ def _chamar(funcao: str, esquema: type[BaseModel], sistema: str, usuario: str, p
     modelo = c["modelo_principal"] if principal else c["modelo_rapido"]
     from langchain_groq import ChatGroq
 
-    llm = ChatGroq(model_name=modelo, groq_api_key=c["chave"], groq_api_base=c["url_base"].removesuffix("/openai/v1") or None,
-                   temperature=0, max_retries=2, request_timeout=c["tempo_limite_s"])
+    llm = ChatGroq(
+        model_name=modelo,
+        groq_api_key=c["chave"],
+        groq_api_base=c["url_base"].removesuffix("/openai/v1") or None,
+        temperature=0,
+        max_retries=2,
+        request_timeout=c["tempo_limite_s"],
+    )
     estruturado = llm.with_structured_output(esquema, method="json_schema", include_raw=True)
     try:
         saida = estruturado.invoke([("system", sistema), ("human", remover_dados_sensiveis(usuario))])
@@ -259,34 +279,54 @@ def _chamar(funcao: str, esquema: type[BaseModel], sistema: str, usuario: str, p
         tokens = int(tokens_entrada) + int(tokens_saida)
     obj = saida.get("parsed")
     if obj is None:
-        _registrar(funcao, modelo, False, inicio, tokens, erro=f"saída inválida: {saida.get('parsing_error')}",
-                   tokens_entrada=tokens_entrada, tokens_saida=tokens_saida)
+        _registrar(
+            funcao,
+            modelo,
+            False,
+            inicio,
+            tokens,
+            erro=f"saída inválida: {saida.get('parsing_error')}",
+            tokens_entrada=tokens_entrada,
+            tokens_saida=tokens_saida,
+        )
         raise LLMIndisponivel("o LLM devolveu uma resposta fora do formato")
-    _registrar(funcao, modelo, False, inicio, tokens, tokens_entrada=tokens_entrada, tokens_saida=tokens_saida)
+    _registrar(
+        funcao, modelo, False, inicio, tokens, tokens_entrada=tokens_entrada, tokens_saida=tokens_saida
+    )
     return obj, modelo
 
 
 def classificar_assunto(texto: str, assuntos: list[dict]) -> tuple[ClassificacaoAssunto, str] | None:
-    lista = "\n".join(f"- id {a['id_assunto']}: {a['nome']} — {a['descricao']} Exemplos: {'; '.join(a['exemplos'] or [])}"
-                      for a in assuntos)
-    sistema = ("Você classifica mensagens de funcionários de uma metalúrgica para o assistente SinergIA. "
-               "Escolha o assunto que melhor descreve a mensagem, entre a lista. Se nenhum servir, use id_assunto null. "
-               "Responda só no formato pedido.\n\nAssuntos:\n" + lista)
+    lista = "\n".join(
+        f"- id {a['id_assunto']}: {a['nome']} — {a['descricao']} Exemplos: {'; '.join(a['exemplos'] or [])}"
+        for a in assuntos
+    )
+    sistema = (
+        "Você classifica mensagens de funcionários de uma metalúrgica para o assistente SinergIA. "
+        "Escolha o assunto que melhor descreve a mensagem, entre a lista. Se nenhum servir, use id_assunto null. "
+        "Responda só no formato pedido.\n\nAssuntos:\n" + lista
+    )
     r = _chamar("classificar_assunto", ClassificacaoAssunto, sistema, texto)
     return r
 
 
 def classificar_intencao_rh(texto: str) -> tuple[ClassificacaoRH, str] | None:
-    sistema = ("Você classifica perguntas da equipe de RH no chat de dados do SinergIA: CONSULTA_DADOS (números, indicadores, "
-               "contagens), CONSULTA_ALERTAS (alertas abertos), CONSULTA_NORMA (política, lei, procedimento), ACAO (executar algo, "
-               "como dar baixa num atestado ou fechar uma conversa) ou AJUDA (o que o chat sabe fazer).")
+    sistema = (
+        "Você classifica perguntas da equipe de RH no chat de dados do SinergIA: CONSULTA_DADOS (números, indicadores, "
+        "contagens), CONSULTA_ALERTAS (alertas abertos), CONSULTA_NORMA (política, lei, procedimento), ACAO (executar algo, "
+        "como dar baixa num atestado ou fechar uma conversa) ou AJUDA (o que o chat sabe fazer)."
+    )
     return _chamar("classificar_intencao_rh", ClassificacaoRH, sistema, texto)
 
 
 def decidir_excecao(tipo: str, contexto: dict) -> DecisaoExcecao | None:
-    sistema = ("Você ajuda o orquestrador SinergIA a decidir exceções em casos de atestado. A decisão é sempre escalar ao RH; "
-               "escreva uma justificativa curta e objetiva para o RH, sem diagnóstico, sem CID e sem dados pessoais.")
-    r = _chamar("decidir_excecao", DecisaoExcecao, sistema, f"Exceção: {tipo}. Dados: {contexto}", principal=True)
+    sistema = (
+        "Você ajuda o orquestrador SinergIA a decidir exceções em casos de atestado. A decisão é sempre escalar ao RH; "
+        "escreva uma justificativa curta e objetiva para o RH, sem diagnóstico, sem CID e sem dados pessoais."
+    )
+    r = _chamar(
+        "decidir_excecao", DecisaoExcecao, sistema, f"Exceção: {tipo}. Dados: {contexto}", principal=True
+    )
     if r is None:
         return None
     obj, modelo = r
@@ -309,10 +349,17 @@ def testar_conexao() -> dict:
             else:
                 ativos = {m["id"] for m in r.json().get("data", [])}
                 faltando = [m for m in (c["modelo_rapido"], c["modelo_principal"]) if m not in ativos]
-                res = {"ok": not faltando, "modelos": sorted(ativos),
-                       "mensagem": "Conexão ok; modelos configurados disponíveis." if not faltando
-                       else f"Conexão ok, mas estes modelos não existem mais: {', '.join(faltando)}"}
+                res = {
+                    "ok": not faltando,
+                    "modelos": sorted(ativos),
+                    "mensagem": "Conexão ok; modelos configurados disponíveis."
+                    if not faltando
+                    else f"Conexão ok, mas estes modelos não existem mais: {', '.join(faltando)}",
+                }
         except httpx.HTTPError as exc:
             res = {"ok": False, "mensagem": f"Sem contato com a Groq: {exc.__class__.__name__}"}
-    bd.executar("UPDATE configuracao.integracao SET testado_em = now(), resultado_teste = :r WHERE nome = 'groq'", r=res["mensagem"])
+    bd.executar(
+        "UPDATE configuracao.integracao SET testado_em = now(), resultado_teste = :r WHERE nome = 'groq'",
+        r=res["mensagem"],
+    )
     return res

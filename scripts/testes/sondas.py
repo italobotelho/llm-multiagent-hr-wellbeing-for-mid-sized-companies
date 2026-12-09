@@ -15,7 +15,9 @@ from sinergia_contratos.envelope import Resultado, Tarefa
 
 def conectar():
     return psycopg.connect(
-        autocommit=True, connect_timeout=5, row_factory=dict_row,
+        autocommit=True,
+        connect_timeout=5,
+        row_factory=dict_row,
         options="-c default_transaction_read_only=on -c statement_timeout=5000",
     )
 
@@ -28,7 +30,8 @@ def banco(_args):
 
 def permissoes(args):
     with conectar() as con:
-        linha = con.execute("""
+        linha = con.execute(
+            """
             SELECT c.oid::regclass::text AS objeto, current_user AS papel,
               has_schema_privilege(c.relnamespace, 'USAGE') AS schema_usage,
               has_table_privilege(c.oid, 'SELECT') AS leitura,
@@ -36,7 +39,9 @@ def permissoes(args):
               has_table_privilege(c.oid, 'UPDATE') AS atualizar,
               has_table_privilege(c.oid, 'DELETE') AS excluir
             FROM pg_class c WHERE c.oid = to_regclass(%s)
-        """, (args.objeto,)).fetchone()
+        """,
+            (args.objeto,),
+        ).fetchone()
         if not linha:
             raise ValueError("objeto não encontrado ou schema inacessível")
         return linha
@@ -87,8 +92,14 @@ def roteamento(args):
 
     with conectar() as con, patch.object(assuntos.bd, "linhas", lambda sql: con.execute(sql).fetchall()):
         with patch.object(llm, "classificar_assunto", return_value=None):
-            rota = classificar.classificar(remover_dados_sensiveis(args.texto), anexo=args.anexo, id_assunto_botao=args.botao)
-    return {"como": rota.como, "intencao": rota.intencao, "id_assunto": (rota.assunto or {}).get("id_assunto")}
+            rota = classificar.classificar(
+                remover_dados_sensiveis(args.texto), anexo=args.anexo, id_assunto_botao=args.botao
+            )
+    return {
+        "como": rota.como,
+        "intencao": rota.intencao,
+        "id_assunto": (rota.assunto or {}).get("id_assunto"),
+    }
 
 
 def argumentos():

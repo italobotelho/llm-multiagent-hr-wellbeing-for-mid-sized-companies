@@ -40,8 +40,11 @@ def executar(nome: str) -> str:
         except Exception as exc:  # noqa: BLE001 — o erro aparece no painel de agendamentos
             log.exception("job %s falhou", nome)
             resultado = f"ERRO: {exc.__class__.__name__}: {str(exc)[:200]}"
-        bd.executar("UPDATE configuracao.job SET ultima_execucao = now(), ultimo_resultado = :r WHERE nome = :n",
-                    r=resultado[:500], n=nome)
+        bd.executar(
+            "UPDATE configuracao.job SET ultima_execucao = now(), ultimo_resultado = :r WHERE nome = :n",
+            r=resultado[:500],
+            n=nome,
+        )
         return resultado
     finally:
         trava.release()
@@ -55,8 +58,15 @@ def reprogramar() -> None:
     for j in bd.linhas("SELECT * FROM configuracao.job"):
         if j["ativo"] and j["nome"] in JOBS:
             try:
-                _agenda.add_job(executar, gatilho(j["tipo"], j["agendamento"]), args=[j["nome"]], id=j["nome"],
-                                max_instances=1, coalesce=True, misfire_grace_time=300)
+                _agenda.add_job(
+                    executar,
+                    gatilho(j["tipo"], j["agendamento"]),
+                    args=[j["nome"]],
+                    id=j["nome"],
+                    max_instances=1,
+                    coalesce=True,
+                    misfire_grace_time=300,
+                )
             except ValueError as exc:
                 log.error("agendamento inválido para %s: %s", j["nome"], exc)
 

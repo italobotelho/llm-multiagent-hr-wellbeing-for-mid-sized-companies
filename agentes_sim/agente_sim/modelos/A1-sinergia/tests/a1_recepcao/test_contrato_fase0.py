@@ -92,17 +92,13 @@ def test_normalizacao_e_regras_anexo_e2_g() -> None:
     assert extraido.periodo.dias_calculados == 3
 
     # Aplicação do limiar de confiança 0.8 (Anexo E.2) com CID habilitado
-    filtrado_com_cid = extraido.aplicar_politica_e_limiar(
-        extrair_cid=True, limiar_confianca=0.8
-    )
+    filtrado_com_cid = extraido.aplicar_politica_e_limiar(extrair_cid=True, limiar_confianca=0.8)
     assert filtrado_com_cid.municipio is None  # 0.65 < 0.8
     assert filtrado_com_cid.nome_no_documento == "Carla Souza"  # 0.95 >= 0.8
     assert filtrado_com_cid.cid == "M54.5"
 
     # Aplicação da Política de CID desabilitada no MVP (Anexo G, opção b)
-    filtrado_sem_cid = extraido.aplicar_politica_e_limiar(
-        extrair_cid=False, limiar_confianca=0.8
-    )
+    filtrado_sem_cid = extraido.aplicar_politica_e_limiar(extrair_cid=False, limiar_confianca=0.8)
     assert filtrado_sem_cid.cid is None
 
 

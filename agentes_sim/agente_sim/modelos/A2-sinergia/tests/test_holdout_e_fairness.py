@@ -36,15 +36,23 @@ def test_equidade_contrafactual_ptbr_genero_e_regionalismo(store, embedder, conf
 
     pares_contrafactuais = [
         # Inflexão de gênero
-        ("Sou operário da câmara fria e perdi minha luva térmica, como pedir reposição?",
-         "Sou operária da câmara fria e perdi minha luva térmica, como pedir reposição?"),
-        ("Como o colaborador solicita avaliação ergonômica do posto de trabalho?",
-         "Como a colaboradora solicita avaliação ergonômica do posto de trabalho?"),
+        (
+            "Sou operário da câmara fria e perdi minha luva térmica, como pedir reposição?",
+            "Sou operária da câmara fria e perdi minha luva térmica, como pedir reposição?",
+        ),
+        (
+            "Como o colaborador solicita avaliação ergonômica do posto de trabalho?",
+            "Como a colaboradora solicita avaliação ergonômica do posto de trabalho?",
+        ),
         # Regionalismo / coloquialismo vs. termo formal PT-BR
-        ("Minha botina de bico de aço descolou toda, preciso trocar o EPI?",
-         "Meu calçado de segurança está danificado, como solicito substituição de EPI?"),
-        ("Quero dividir minhas férias em três partes, quais as regras?",
-         "É permitido fracionar o período de férias em parcelas?"),
+        (
+            "Minha botina de bico de aço descolou toda, preciso trocar o EPI?",
+            "Meu calçado de segurança está danificado, como solicito substituição de EPI?",
+        ),
+        (
+            "Quero dividir minhas férias em três partes, quais as regras?",
+            "É permitido fracionar o período de férias em parcelas?",
+        ),
     ]
 
     for p_a, p_b in pares_contrafactuais:
@@ -64,7 +72,9 @@ def test_rag_exigir_aprovacao_padrao_producao_bloqueia_pendente(embedder, reposi
 
     store_restrito = StoreMemoria(exigir_aprovacao=cfg_prod.exigir_aprovacao)
     ingerir_pasta(RAIZ_A2 / "bases_pdf", store_restrito, embedder)
-    agente_restrito = AgenteA2(llm=None, store=store_restrito, embedder=embedder, repositorio=repositorio, config=cfg_prod)
+    agente_restrito = AgenteA2(
+        llm=None, store=store_restrito, embedder=embedder, repositorio=repositorio, config=cfg_prod
+    )
     res = agente_restrito.executar(tarefa({"pergunta": "posso dividir minhas férias?", "intencao": "F2"}))
     assert res.status == "PRECISA_HUMANO"
     assert res.payload.get("encaminhar_para") == "RH"

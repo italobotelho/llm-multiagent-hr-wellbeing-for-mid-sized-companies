@@ -50,12 +50,8 @@ EstadoCasoAfastamento = Literal[
 StatusAtestadoDB = Literal["PENDENTE", "CONFIRMADO", "REJEITADO"]
 OrigemDadosAtestado = Literal["IA", "MANUAL"]
 LegibilidadeDocumento = Literal["ok", "ilegivel"]
-TipoDocumentoAfastamento = Literal[
-    "atestado_medico", "declaracao_comparecimento", "outro"
-]
-StatusRevisaoCampo = Literal[
-    "lido_ok", "divergente", "baixa_confianca", "nao_identificado"
-]
+TipoDocumentoAfastamento = Literal["atestado_medico", "declaracao_comparecimento", "outro"]
+StatusRevisaoCampo = Literal["lido_ok", "divergente", "baixa_confianca", "nao_identificado"]
 StatusValidacaoCid = Literal[
     "CID Validada / Correta",
     "CID Não Encontrada / Inválida",
@@ -73,16 +69,12 @@ class ResultadoOCR(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    arquivo_uri: str = Field(
-        ..., description="Caminho/URI do arquivo no armazenamento privado."
-    )
+    arquivo_uri: str = Field(..., description="Caminho/URI do arquivo no armazenamento privado.")
     mime: str | None = Field(
         default=None,
         description="Tipo MIME do arquivo (ex: image/png, application/pdf).",
     )
-    sha256: str | None = Field(
-        default=None, description="Hash SHA-256 calculado do arquivo."
-    )
+    sha256: str | None = Field(default=None, description="Hash SHA-256 calculado do arquivo.")
     texto_extraido: str = Field(
         default="",
         description="Texto bruto extraído via OCR ou camada de texto do PDF.",
@@ -114,12 +106,8 @@ class PeriodoAfastamento(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    inicio: date | None = Field(
-        default=None, description="Data de início do afastamento."
-    )
-    fim: date | None = Field(
-        default=None, description="Data de término do afastamento."
-    )
+    inicio: date | None = Field(default=None, description="Data de início do afastamento.")
+    fim: date | None = Field(default=None, description="Data de término do afastamento.")
     dias: int | None = Field(
         default=None,
         description="Quantidade inclusiva de dias (fim - inicio + 1).",
@@ -127,12 +115,7 @@ class PeriodoAfastamento(BaseModel):
 
     @model_validator(mode="after")
     def _preencher_dias(self) -> PeriodoAfastamento:
-        if (
-            self.dias is None
-            and self.inicio is not None
-            and self.fim is not None
-            and self.fim >= self.inicio
-        ):
+        if self.dias is None and self.inicio is not None and self.fim is not None and self.fim >= self.inicio:
             self.dias = (self.fim - self.inicio).days + 1
         return self
 
@@ -153,16 +136,12 @@ class ProfissionalExtraido(BaseModel):
         default=None,
         description="Sigla do conselho profissional (ex: CRM, CRO, CRP).",
     )
-    numero: str | None = Field(
-        default=None, description="Número de registro no conselho."
-    )
+    numero: str | None = Field(default=None, description="Número de registro no conselho.")
     uf: str | None = Field(
         default=None,
         description="Sigla da UF do registro profissional (2 letras, ex: SP).",
     )
-    nome: str | None = Field(
-        default=None, description="Nome do profissional de saúde (quando legível)."
-    )
+    nome: str | None = Field(default=None, description="Nome do profissional de saúde (quando legível).")
 
     @field_validator("conselho", mode="before")
     @classmethod
@@ -214,9 +193,7 @@ class AtestadoExtraido(BaseModel):
         default_factory=PeriodoAfastamento,
         description="Datas de início e fim do afastamento.",
     )
-    data_emissao: date | None = Field(
-        default=None, description="Data de emissão do atestado."
-    )
+    data_emissao: date | None = Field(default=None, description="Data de emissão do atestado.")
     profissional: ProfissionalExtraido = Field(
         default_factory=ProfissionalExtraido,
         description="Conselho, número e UF do profissional emissor.",
@@ -225,9 +202,7 @@ class AtestadoExtraido(BaseModel):
         default=None,
         description="Código CID-10 (opcional; respeita a política de CID do Anexo G).",
     )
-    municipio: str | None = Field(
-        default=None, description="Município de emissão do atestado."
-    )
+    municipio: str | None = Field(default=None, description="Município de emissão do atestado.")
     campos: dict[str, CampoMetadado] = Field(
         default_factory=dict,
         description="Metadados de confiança, origem e descarte por baixa confiança por campo (Guia A1 v0.7).",
@@ -322,12 +297,8 @@ class ItemRevisaoCampo(BaseModel):
 
     campo: str = Field(..., description="Chave canônica do campo (ex.: 'periodo.inicio').")
     rotulo: str = Field(..., description="Rótulo legível em português para o colaborador.")
-    valor_lido: Any = Field(
-        default=None, description="Valor canônico extraído do documento (ou None)."
-    )
-    valor_exibicao: str = Field(
-        ..., description="Representação amigável em PT-BR para visualização rápida."
-    )
+    valor_lido: Any = Field(default=None, description="Valor canônico extraído do documento (ou None).")
+    valor_exibicao: str = Field(..., description="Representação amigável em PT-BR para visualização rápida.")
     valor_informado_antes: Any = Field(
         default=None,
         description="Valor informado no registro_inicial quando houver divergência.",
@@ -341,12 +312,8 @@ class ItemRevisaoCampo(BaseModel):
     status: StatusRevisaoCampo = Field(
         ..., description="Situação da leitura para destaque visual ao colaborador."
     )
-    editavel: bool = Field(
-        default=True, description="Indica se o colaborador pode alterar este campo."
-    )
-    obrigatorio: bool = Field(
-        default=False, description="Indica se o campo é obrigatório para confirmar."
-    )
+    editavel: bool = Field(default=True, description="Indica se o colaborador pode alterar este campo.")
+    obrigatorio: bool = Field(default=False, description="Indica se o campo é obrigatório para confirmar.")
 
 
 class RetornoValidacaoCidFormulario(BaseModel):
@@ -400,15 +367,9 @@ class DivergenciaCampo(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    campo: str = Field(
-        ..., description="Nome do campo divergente (ex: 'dias', 'inicio', 'nome')."
-    )
-    no_documento: Any = Field(
-        ..., description="Valor lido no documento do atestado."
-    )
-    informado: Any = Field(
-        ..., description="Valor informado anteriormente no registro inicial."
-    )
+    campo: str = Field(..., description="Nome do campo divergente (ex: 'dias', 'inicio', 'nome').")
+    no_documento: Any = Field(..., description="Valor lido no documento do atestado.")
+    informado: Any = Field(..., description="Valor informado anteriormente no registro inicial.")
 
 
 # ============================================================================
@@ -423,9 +384,7 @@ class PayloadConversarTarefa(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     texto: str = Field(..., description="Mensagem enviada pelo colaborador no chat.")
-    historico_resumo: str | None = Field(
-        default=None, description="Resumo da conversa mantido pelo A0."
-    )
+    historico_resumo: str | None = Field(default=None, description="Resumo da conversa mantido pelo A0.")
 
 
 class PayloadConversarResultado(BaseModel):
@@ -445,15 +404,9 @@ class PayloadProcessarDocumentoTarefa(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    arquivo_uri: str = Field(
-        ..., description="Referência ao arquivo no armazenamento privado."
-    )
-    mime: str | None = Field(
-        default=None, description="MIME type do arquivo enviado."
-    )
-    sha256: str | None = Field(
-        default=None, description="Hash SHA-256 do arquivo enviado."
-    )
+    arquivo_uri: str = Field(..., description="Referência ao arquivo no armazenamento privado.")
+    mime: str | None = Field(default=None, description="MIME type do arquivo enviado.")
+    sha256: str | None = Field(default=None, description="Hash SHA-256 do arquivo enviado.")
 
 
 class PayloadProcessarDocumentoResultado(BaseModel):
@@ -579,16 +532,12 @@ class ContextoTarefa(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     id_colaborador: int
-    id_empresa: int | None = Field(
-        default=None, description="Identificador da empresa (Guia A1 v0.7)."
-    )
+    id_empresa: int | None = Field(default=None, description="Identificador da empresa (Guia A1 v0.7).")
     perfil: str = Field(
         default="colaborador",
         description="Perfil autenticado no A0 (colaborador, rh, gestor, tst, auditor).",
     )
-    canal: str = Field(
-        default="chat", description="Canal de origem (chat, e-mail, mensagem)."
-    )
+    canal: str = Field(default="chat", description="Canal de origem (chat, e-mail, mensagem).")
     data_hora: datetime | str
 
 
@@ -700,9 +649,7 @@ class TarefaA1(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     protocolo: Literal["sinergia/1"] = PROTOCOLO_SINERGIA
-    id_mensagem: str = Field(
-        ..., description="Identificador único da mensagem (idempotência)."
-    )
+    id_mensagem: str = Field(..., description="Identificador único da mensagem (idempotência).")
     tipo: Literal["TAREFA"] = "TAREFA"
     acao: AcaoA1
     origem: Literal["A0"] = "A0"
@@ -758,9 +705,7 @@ class ResultadoA1(BaseModel):
     @model_validator(mode="after")
     def _validar_erro_obrigatorio(self) -> ResultadoA1:
         if self.status == "ERRO" and self.erro is None:
-            raise ValueError(
-                "Quando status == 'ERRO', o bloco 'erro' deve ser preenchido."
-            )
+            raise ValueError("Quando status == 'ERRO', o bloco 'erro' deve ser preenchido.")
         return self
 
     def validar_payload_acao(
@@ -814,8 +759,7 @@ class ResultadoA1(BaseModel):
             estado_proposto=estado_proposto,
             payload=payload_dict,
             saidas=[
-                s if isinstance(s, SaidaMensagem) else SaidaMensagem.model_validate(s)
-                for s in (saidas or [])
+                s if isinstance(s, SaidaMensagem) else SaidaMensagem.model_validate(s) for s in (saidas or [])
             ],
             eventos=[
                 e if isinstance(e, EventoEmitido) else EventoEmitido.model_validate(e)
@@ -826,11 +770,7 @@ class ResultadoA1(BaseModel):
                 if isinstance(decisao, DecisaoAgente) or decisao is None
                 else DecisaoAgente.model_validate(decisao)
             ),
-            erro=(
-                erro
-                if isinstance(erro, ErroAgente) or erro is None
-                else ErroAgente.model_validate(erro)
-            ),
+            erro=(erro if isinstance(erro, ErroAgente) or erro is None else ErroAgente.model_validate(erro)),
         )
 
 

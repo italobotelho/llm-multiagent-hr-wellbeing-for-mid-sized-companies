@@ -29,8 +29,14 @@ def criar_papeis(con: Connection) -> None:
             con.execute(text(f'ALTER ROLE "{papel}" WITH LOGIN PASSWORD {senha_sql}'))
         else:
             con.execute(text(f'CREATE ROLE "{papel}" WITH LOGIN PASSWORD {senha_sql}'))
-        con.execute(text(f"COMMENT ON ROLE \"{papel}\" IS {con.execute(text('SELECT quote_literal(:d)'), {'d': descricao}).scalar()}"))
+        con.execute(
+            text(
+                f'COMMENT ON ROLE "{papel}" IS {con.execute(text("SELECT quote_literal(:d)"), {"d": descricao}).scalar()}'
+            )
+        )
     # O chat de dados do RH nunca pode travar o banco.
     con.execute(text("ALTER ROLE rh_consulta SET statement_timeout = '5s'"))
     # Cada serviço vê os schemas certos sem prefixo (o código sempre usa nome qualificado mesmo assim).
-    con.execute(text("ALTER ROLE a0_orquestrador SET search_path = orquestracao, configuracao, cadastro, public"))
+    con.execute(
+        text("ALTER ROLE a0_orquestrador SET search_path = orquestracao, configuracao, cadastro, public")
+    )

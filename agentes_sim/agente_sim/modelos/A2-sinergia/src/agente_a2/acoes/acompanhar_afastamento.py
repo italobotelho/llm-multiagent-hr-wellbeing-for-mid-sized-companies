@@ -31,7 +31,7 @@ class PayloadAcompanhar(BaseModel):
     marco: Literal["retorno"]
     dias: int | None = None
     prazos_legais: list[str] = []
-    periodo: Periodo | None = None   # opcional; se ausente, vem do registro_inicial
+    periodo: Periodo | None = None  # opcional; se ausente, vem do registro_inicial
 
 
 def executar(tarefa: Tarefa, dep: Dependencias) -> Parcial:
@@ -46,8 +46,10 @@ def executar(tarefa: Tarefa, dep: Dependencias) -> Parcial:
     bem_vindo = f"Que bom ter você de volta, {nome}!" if nome else "Que bom ter você de volta!"
     texto = f"{bem_vindo} Lembre-se de entregar o original do atestado ao RH."
     if "exame_retorno" in p.prazos_legais or (p.dias or 0) >= 30:
-        texto += (" Como o afastamento foi de 30 dias ou mais, o exame de retorno ao trabalho é feito antes de "
-                  "você voltar às suas funções; o serviço de saúde vai orientar o agendamento.")
+        texto += (
+            " Como o afastamento foi de 30 dias ou mais, o exame de retorno ao trabalho é feito antes de "
+            "você voltar às suas funções; o serviço de saúde vai orientar o agendamento."
+        )
         ids.append("SO-Q010")
     texto += " Qualquer dúvida, estou por aqui."
 
@@ -58,8 +60,15 @@ def executar(tarefa: Tarefa, dep: Dependencias) -> Parcial:
 
     return Parcial(
         payload={"id_caso": p.id_caso, "marco": p.marco, "ids_trechos": ids},
-        saidas=[Saida(tipo="mensagem", para=para_colaborador(tarefa, ri.get("id_colaborador")), texto=texto,
-                      fontes=fontes_de(trechos), agendar_para=agendar)],
+        saidas=[
+            Saida(
+                tipo="mensagem",
+                para=para_colaborador(tarefa, ri.get("id_colaborador")),
+                texto=texto,
+                fontes=fontes_de(trechos),
+                agendar_para=agendar,
+            )
+        ],
         telemetria={"modo": "fixo_f7"},
         decisao=Decisao(motivo=f"modelo fixo F7 (marco {p.marco})", usou_llm=False, confianca=1.0),
     )

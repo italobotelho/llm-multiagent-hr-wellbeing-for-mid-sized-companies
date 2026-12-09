@@ -43,25 +43,51 @@ class Despacho:
 
 
 def _registrar(tarefa: dict, id_caso, thread_id, **campos) -> None:
-    bd.executar("""INSERT INTO orquestracao.tarefa_agente (id_mensagem, acao, destino, id_caso, thread_id, status, tarefa, erro)
+    bd.executar(
+        """INSERT INTO orquestracao.tarefa_agente (id_mensagem, acao, destino, id_caso, thread_id, status, tarefa, erro)
                    VALUES (:i, :a, :d, :c, :t, :s, CAST(:j AS jsonb), :e)""",
-                i=tarefa["id_mensagem"], a=tarefa["acao"], d=tarefa["destino"], c=id_caso, t=thread_id,
-                s=campos.get("status", "ENVIADA"), j=json.dumps(tarefa, ensure_ascii=False), e=campos.get("erro"))
+        i=tarefa["id_mensagem"],
+        a=tarefa["acao"],
+        d=tarefa["destino"],
+        c=id_caso,
+        t=thread_id,
+        s=campos.get("status", "ENVIADA"),
+        j=json.dumps(tarefa, ensure_ascii=False),
+        e=campos.get("erro"),
+    )
 
 
 def _atualizar(id_mensagem: str, **campos) -> None:
     if "resultado" in campos and campos["resultado"] is not None:
         campos["resultado"] = json.dumps(campos["resultado"], ensure_ascii=False)
     sets = ", ".join(f"{k} = CAST(:{k} AS jsonb)" if k == "resultado" else f"{k} = :{k}" for k in campos)
-    bd.executar(f"UPDATE orquestracao.tarefa_agente SET {sets} WHERE id_mensagem = :id_mensagem", id_mensagem=id_mensagem, **campos)
+    bd.executar(
+        f"UPDATE orquestracao.tarefa_agente SET {sets} WHERE id_mensagem = :id_mensagem",
+        id_mensagem=id_mensagem,
+        **campos,
+    )
 
 
-def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso: int | None = None,
-              thread_id: str | None = None, registro_inicial: dict | None = None, teste: bool = False) -> Despacho:
+def despachar(
+    acao: str,
+    *,
+    contexto: dict,
+    payload: dict | None = None,
+    id_caso: int | None = None,
+    thread_id: str | None = None,
+    registro_inicial: dict | None = None,
+    teste: bool = False,
+) -> Despacho:
     destino = ACOES[acao][0]
     ctx = Contexto(**{"canal": "portal", "data_hora": tempo.agora(), **contexto})
-    t = nova_tarefa(acao, contexto=ctx, payload=payload or {}, id_caso=id_caso, thread_id=thread_id,
-                    registro_inicial=registro_inicial)
+    t = nova_tarefa(
+        acao,
+        contexto=ctx,
+        payload=payload or {},
+        id_caso=id_caso,
+        thread_id=thread_id,
+        registro_inicial=registro_inicial,
+    )
     tarefa = json.loads(t.model_dump_json())
     ag = cadastro.obter(destino)
     manual = bool(ag and (ag.get("cartao") or {}).get("modo") == "manual")
@@ -84,7 +110,9 @@ def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso
     resposta = None
     for tentativa in range(1 + max(0, ag["tentativas"] or 0)):
         try:
-            with httpx.Client(timeout=ag["tempo_limite_s"] or 60, verify=verificar, transport=transporte) as cli:
+            with httpx.Client(
+                timeout=ag["tempo_limite_s"] or 60, verify=verificar, transport=transporte
+            ) as cli:
                 resposta = cli.post(f"{cadastro.url_base(ag)}/tarefas", json=tarefa, headers=headers)
             break
         except httpx.TransportError as exc:  # erro de rede: repete com o mesmo id_mensagem
@@ -111,13 +139,25 @@ def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso
             raise ValueError("em_resposta_a não corresponde à TAREFA")
     except (ValidationError, ValueError) as exc:
         d.erro = f"RESULTADO inválido do {destino}: {str(exc)[:300]}"
-        _atualizar(d.id_mensagem, status="ERRO", erro=d.erro, duracao_ms=d.duracao_ms, modo="SINCRONO",
-                   resultado=_json_seguro(resposta))
+        _atualizar(
+            d.id_mensagem,
+            status="ERRO",
+            erro=d.erro,
+            duracao_ms=d.duracao_ms,
+            modo="SINCRONO",
+            resultado=_json_seguro(resposta),
+        )
         return d
     d.status, d.modo, d.erro = "RESPONDIDA", "SINCRONO", None
     d.resultado = json.loads(res.model_dump_json())
-    _atualizar(d.id_mensagem, status="RESPONDIDA", modo="SINCRONO", resultado=d.resultado, respondida_em=tempo.agora(),
-               duracao_ms=d.duracao_ms)
+    _atualizar(
+        d.id_mensagem,
+        status="RESPONDIDA",
+        modo="SINCRONO",
+        resultado=d.resultado,
+        respondida_em=tempo.agora(),
+        duracao_ms=d.duracao_ms,
+    )
     log.info("tarefa %s → %s: %s em %s ms", acao, destino, d.resultado["status"], d.duracao_ms)
     return d
 
@@ -143,7 +183,11 @@ def testar_conexao(agente: str) -> dict:
             saude = cli.get(f"{cadastro.url_base(ag)}/saude").json()
             cartao = cli.get(f"{cadastro.url_base(ag)}/cartao").json()
         ms = int((time.monotonic() - inicio) * 1000)
-        return {"ok": True, "mensagem": f"Conexão ok em {ms} ms · modo {saude.get('modo')} · {saude.get('tarefas_pendentes', 0)} pendente(s)",
-                "saude": saude, "cartao": cartao}
+        return {
+            "ok": True,
+            "mensagem": f"Conexão ok em {ms} ms · modo {saude.get('modo')} · {saude.get('tarefas_pendentes', 0)} pendente(s)",
+            "saude": saude,
+            "cartao": cartao,
+        }
     except (httpx.HTTPError, ValueError) as exc:
         return {"ok": False, "mensagem": f"Falhou: {exc.__class__.__name__}: {str(exc)[:200]}"}

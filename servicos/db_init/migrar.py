@@ -38,22 +38,28 @@ def executar_sql(con: Connection, sql: str) -> None:
 
 
 def aplicar(con: Connection) -> list[str]:
-    con.execute(text("""
+    con.execute(
+        text("""
         CREATE TABLE IF NOT EXISTS public.migracao_aplicada (
           arquivo text PRIMARY KEY, sha256 char(64) NOT NULL, aplicada_em timestamptz NOT NULL DEFAULT now())
-    """))
+    """)
+    )
     aplicadas = dict(con.execute(text("SELECT arquivo, sha256 FROM public.migracao_aplicada")).all())
     novas: list[str] = []
     for caminho in sorted(PASTA.glob("[0-9][0-9][0-9][0-9]_*.sql")):
         h = _hash(caminho)
         if caminho.name in aplicadas:
             if aplicadas[caminho.name].strip() != h:
-                raise MigracaoAlterada(f"{caminho.name} foi alterada depois de aplicada; crie uma migração nova")
+                raise MigracaoAlterada(
+                    f"{caminho.name} foi alterada depois de aplicada; crie uma migração nova"
+                )
             continue
         log.info("aplicando %s", caminho.name)
         _executar_arquivo(con, caminho)
-        con.execute(text("INSERT INTO public.migracao_aplicada (arquivo, sha256) VALUES (:a, :h)"),
-                    {"a": caminho.name, "h": h})
+        con.execute(
+            text("INSERT INTO public.migracao_aplicada (arquivo, sha256) VALUES (:a, :h)"),
+            {"a": caminho.name, "h": h},
+        )
         novas.append(caminho.name)
     log.info("permissões: aplicando %s", PERMISSOES.name)
     _executar_arquivo(con, PERMISSOES)

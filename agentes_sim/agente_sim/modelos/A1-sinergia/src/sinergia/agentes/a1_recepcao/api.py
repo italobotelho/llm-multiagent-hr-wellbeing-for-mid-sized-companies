@@ -29,15 +29,11 @@ _MODOS_LLM_VALIDOS = {"", "mock", "groq"}
 def _ler_modos_ambiente() -> tuple[str, str]:
     modo_repo = os.getenv("A1_MODO_REPO", "").strip().lower()
     if modo_repo not in _MODOS_REPO_VALIDOS:
-        raise ValueError(
-            f"A1_MODO_REPO inválido: {modo_repo!r}. Valores aceitos: 'memoria' ou 'postgres'."
-        )
+        raise ValueError(f"A1_MODO_REPO inválido: {modo_repo!r}. Valores aceitos: 'memoria' ou 'postgres'.")
 
     modo_llm = os.getenv("A1_MODO_LLM", "").strip().lower()
     if modo_llm not in _MODOS_LLM_VALIDOS:
-        raise ValueError(
-            f"A1_MODO_LLM inválido: {modo_llm!r}. Valores aceitos: 'mock' ou 'groq'."
-        )
+        raise ValueError(f"A1_MODO_LLM inválido: {modo_llm!r}. Valores aceitos: 'mock' ou 'groq'.")
     return modo_repo, modo_llm
 
 
@@ -53,11 +49,7 @@ def criar_app_a1(
         description="Endpoint isolado POST /executar do protocolo sinergia/1.",
     )
     instancia: dict[str, ServicoA1 | None] = {"agente": agente}
-    token_configurado = (
-        api_token.strip()
-        if api_token is not None
-        else os.getenv("A1_API_TOKEN", "").strip()
-    )
+    token_configurado = api_token.strip() if api_token is not None else os.getenv("A1_API_TOKEN", "").strip()
 
     def _exigir_autenticacao(authorization: str | None) -> None:
         if not token_configurado:
@@ -118,8 +110,7 @@ def criar_app_a1(
             "status": "ok",
             "agente": "A1",
             "protocolo": PROTOCOLO_SINERGIA,
-            "modo_repositorio": modo_repo
-            or ("postgres" if cfg.database_url.strip() else "memoria"),
+            "modo_repositorio": modo_repo or ("postgres" if cfg.database_url.strip() else "memoria"),
             "modo_llm": modo_llm or ("groq" if cfg.groq_api_key.strip() else "nao_configurado"),
             "who_icd_api": "ativa" if (who_local_ativo or who_externa_ativo) else "somente_banco",
             "who_icd_fallback": who_fallback,

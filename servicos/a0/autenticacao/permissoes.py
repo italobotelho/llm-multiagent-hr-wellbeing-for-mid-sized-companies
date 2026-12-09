@@ -59,4 +59,6 @@ async def csrf(request: Request) -> None:
         if "form" in tipo:
             enviado = (await request.form()).get("csrf")
     if not esperado or not enviado or not hmac.compare_digest(str(esperado), str(enviado)):
-        raise HTTPException(status_code=403, detail="Sessão expirada ou formulário inválido. Recarregue a página.")
+        raise HTTPException(
+            status_code=403, detail="Sessão expirada ou formulário inválido. Recarregue a página."
+        )

@@ -21,26 +21,59 @@ BASE = Path(__file__).resolve().parents[1]
 templates = Jinja2Templates(directory=BASE / "templates")
 
 MENU = {
-    "COLABORADOR": [("Início", "/", "casa"), ("Conversar", "/chat", "chat"), ("Registrar ausência", "/ausencia", "arquivo_mais"),
-                    ("Meus atestados", "/atestados", "prancheta"), ("Mensagens", "/mensagens", "caixa"),
-                    ("Meus dados", "/meus-dados", "usuario")],
-    "RH": [("Início", "/rh", "casa"), ("Fila de validação", "/rh/fila", "prancheta"), ("Casos", "/rh/casos", "lista"),
-           ("Alertas", "/rh/alertas", "alerta"), ("Chat de dados", "/rh/chat", "chat"), ("Mensagens", "/rh/mensagens", "caixa"),
-           ("Médicos e clínicas", "/rh/referencias", "estetoscopio"), ("Modelos de mensagem", "/rh/modelos", "texto"),
-           ("Colaboradores", "/rh/colaboradores", "usuarios"), ("Dashboard", "/dashboard", "grafico"),
-           ("Tráfego entre agentes", "/admin/trafego", "atividade")],
+    "COLABORADOR": [
+        ("Início", "/", "casa"),
+        ("Conversar", "/chat", "chat"),
+        ("Registrar ausência", "/ausencia", "arquivo_mais"),
+        ("Meus atestados", "/atestados", "prancheta"),
+        ("Mensagens", "/mensagens", "caixa"),
+        ("Meus dados", "/meus-dados", "usuario"),
+    ],
+    "RH": [
+        ("Início", "/rh", "casa"),
+        ("Fila de validação", "/rh/fila", "prancheta"),
+        ("Casos", "/rh/casos", "lista"),
+        ("Alertas", "/rh/alertas", "alerta"),
+        ("Chat de dados", "/rh/chat", "chat"),
+        ("Mensagens", "/rh/mensagens", "caixa"),
+        ("Médicos e clínicas", "/rh/referencias", "estetoscopio"),
+        ("Modelos de mensagem", "/rh/modelos", "texto"),
+        ("Colaboradores", "/rh/colaboradores", "usuarios"),
+        ("Dashboard", "/dashboard", "grafico"),
+        ("Tráfego entre agentes", "/admin/trafego", "atividade"),
+    ],
     "GESTOR": [("Dashboard", "/dashboard", "grafico"), ("Mensagens ao RH", "/mensagens", "caixa")],
     "TST": [("Dashboard", "/dashboard", "grafico"), ("Mensagens ao RH", "/mensagens", "caixa")],
     "AUDITOR": [("Dashboard", "/dashboard", "grafico"), ("Mensagens ao RH", "/mensagens", "caixa")],
-    "ADMIN": [("Usuários", "/admin/usuarios", "usuarios"), ("Assuntos", "/admin/assuntos", "lista"),
-              ("Agentes", "/admin/agentes", "robo"), ("Tráfego entre agentes", "/admin/trafego", "atividade"),
-              ("Integrações", "/admin/integracoes", "tomada"), ("Parâmetros", "/admin/parametros", "ajustes"),
-              ("Agendamentos", "/admin/agendamentos", "relogio"), ("Saúde do sistema", "/admin/saude", "coracao"),
-              ("Histórico de alterações", "/admin/historico", "historico"), ("Restaurar demonstração", "/admin/restaurar", "restaurar")],
+    "ADMIN": [
+        ("Usuários", "/admin/usuarios", "usuarios"),
+        ("Assuntos", "/admin/assuntos", "lista"),
+        ("Agentes", "/admin/agentes", "robo"),
+        ("Tráfego entre agentes", "/admin/trafego", "atividade"),
+        ("Integrações", "/admin/integracoes", "tomada"),
+        ("Parâmetros", "/admin/parametros", "ajustes"),
+        ("Agendamentos", "/admin/agendamentos", "relogio"),
+        ("Saúde do sistema", "/admin/saude", "coracao"),
+        ("Histórico de alterações", "/admin/historico", "historico"),
+        ("Restaurar demonstração", "/admin/restaurar", "restaurar"),
+    ],
 }
-PERFIL_NOME = {"COLABORADOR": "Funcionário", "RH": "RH", "GESTOR": "Gestor", "TST": "Técnico de Segurança", "AUDITOR": "Auditor",
-               "ADMIN": "Administrador"}
-INICIO = {"COLABORADOR": "/", "RH": "/rh", "GESTOR": "/dashboard", "TST": "/dashboard", "AUDITOR": "/dashboard", "ADMIN": "/admin/agentes"}
+PERFIL_NOME = {
+    "COLABORADOR": "Funcionário",
+    "RH": "RH",
+    "GESTOR": "Gestor",
+    "TST": "Técnico de Segurança",
+    "AUDITOR": "Auditor",
+    "ADMIN": "Administrador",
+}
+INICIO = {
+    "COLABORADOR": "/",
+    "RH": "/rh",
+    "GESTOR": "/dashboard",
+    "TST": "/dashboard",
+    "AUDITOR": "/dashboard",
+    "ADMIN": "/admin/agentes",
+}
 
 
 def _dt(v) -> datetime | None:
@@ -94,8 +127,12 @@ def mascara_cpf(cpf: str | None) -> str:
     return f"***.{cpf[3:6]}.{cpf[6:9]}-**" if cpf and len(cpf) == 11 else "—"
 
 
-NOMES_TIPO = {"ATESTADO_MEDICO": "atestado médico", "ATESTADO_ODONTOLOGICO": "atestado odontológico",
-              "DECLARACAO_COMPARECIMENTO": "declaração de comparecimento", "ACOMPANHAMENTO_FAMILIAR": "acompanhamento familiar"}
+NOMES_TIPO = {
+    "ATESTADO_MEDICO": "atestado médico",
+    "ATESTADO_ODONTOLOGICO": "atestado odontológico",
+    "DECLARACAO_COMPARECIMENTO": "declaração de comparecimento",
+    "ACOMPANHAMENTO_FAMILIAR": "acompanhamento familiar",
+}
 
 
 def nome_tipo(v) -> str:
@@ -108,36 +145,61 @@ def menu_ativo(menu: list, caminho: str) -> str | None:
     return max(candidatos, key=len) if candidatos else None
 
 
-templates.env.filters.update(nome_tipo=nome_tipo, data_br=data_br, data_hora_br=data_hora_br, hora=hora, relativo=relativo,
-                             json_colorido=json_colorido, mascara_cpf=mascara_cpf)
+templates.env.filters.update(
+    nome_tipo=nome_tipo,
+    data_br=data_br,
+    data_hora_br=data_hora_br,
+    hora=hora,
+    relativo=relativo,
+    json_colorido=json_colorido,
+    mascara_cpf=mascara_cpf,
+)
 templates.env.globals.update(PERFIL_NOME=PERFIL_NOME)
 
 
 def contadores(u: dict) -> dict:
     """Números do menu (não lidas)."""
     if u["perfil"] == "RH":
-        return {"/rh/mensagens": bd.valor("SELECT count(*) FROM orquestracao.conversa_humana WHERE NOT lida_rh AND status <> 'FECHADA'"),
-                "/rh/fila": bd.valor("SELECT count(*) FROM orquestracao.caso WHERE estado = 'EM_VALIDACAO_RH'")}
-    n = bd.valor("""SELECT count(*) FROM orquestracao.entrega WHERE destinatario = :u AND canal = 'PAINEL'
-                    AND status IN ('ENTREGUE', 'ENVIADA')""", u=u["id_usuario"])
-    n += bd.valor("""SELECT count(*) FROM orquestracao.conversa_humana WHERE id_solicitante = :u AND NOT lida_solicitante""",
-                  u=u["id_usuario"])
+        return {
+            "/rh/mensagens": bd.valor(
+                "SELECT count(*) FROM orquestracao.conversa_humana WHERE NOT lida_rh AND status <> 'FECHADA'"
+            ),
+            "/rh/fila": bd.valor("SELECT count(*) FROM orquestracao.caso WHERE estado = 'EM_VALIDACAO_RH'"),
+        }
+    n = bd.valor(
+        """SELECT count(*) FROM orquestracao.entrega WHERE destinatario = :u AND canal = 'PAINEL'
+                    AND status IN ('ENTREGUE', 'ENVIADA')""",
+        u=u["id_usuario"],
+    )
+    n += bd.valor(
+        """SELECT count(*) FROM orquestracao.conversa_humana WHERE id_solicitante = :u AND NOT lida_solicitante""",
+        u=u["id_usuario"],
+    )
     return {"/mensagens": n}
 
 
 def com_aviso(resposta, tipo: str, texto: str):
     """Aviso (toast) que aparece na próxima página — usado depois de um redirecionamento."""
-    resposta.set_cookie("sinergia_aviso", quote(json.dumps([tipo, texto], ensure_ascii=False)), max_age=60, httponly=True,
-                        samesite="lax")
+    resposta.set_cookie(
+        "sinergia_aviso",
+        quote(json.dumps([tipo, texto], ensure_ascii=False)),
+        max_age=60,
+        httponly=True,
+        samesite="lax",
+    )
     return resposta
 
 
 def pagina(request: Request, nome: str, contexto: dict | None = None, status_code: int = 200):
     u = getattr(request.state, "usuario", None)
-    ctx = {"usuario": u, "csrf": u["csrf"] if u else request.cookies.get("sinergia_csrf", ""),
-           "menu": MENU.get(u["perfil"], []) if u else [], "caminho": request.url.path,
-           "menu_ativo": menu_ativo(MENU.get(u["perfil"], []) if u else [], request.url.path),
-           "contadores": contadores(u) if u and not u.get("trocar_senha") else {}}
+    ctx = {
+        "usuario": u,
+        "csrf": u["csrf"] if u else request.cookies.get("sinergia_csrf", ""),
+        "menu": MENU.get(u["perfil"], []) if u else [],
+        "caminho": request.url.path,
+        "menu_ativo": menu_ativo(MENU.get(u["perfil"], []) if u else [], request.url.path),
+        "contadores": contadores(u) if u and not u.get("trocar_senha") else {},
+    }
     aviso = request.cookies.get("sinergia_aviso")
     if aviso:
         try:
@@ -151,7 +213,13 @@ def pagina(request: Request, nome: str, contexto: dict | None = None, status_cod
     return r
 
 
-def parcial(request: Request, nome: str, contexto: dict | None = None, status_code: int = 200, headers: dict | None = None):
+def parcial(
+    request: Request,
+    nome: str,
+    contexto: dict | None = None,
+    status_code: int = 200,
+    headers: dict | None = None,
+):
     u = getattr(request.state, "usuario", None)
     ctx = {"usuario": u, "csrf": u["csrf"] if u else ""}
     ctx.update(contexto or {})

@@ -56,7 +56,9 @@ class Armazem:
         caminho.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         caminho.touch(mode=0o600, exist_ok=True)
         with closing(self.conectar()) as con, con:
-            con.execute("CREATE TABLE IF NOT EXISTS credencial (id INTEGER PRIMARY KEY CHECK (id = 1), token TEXT NOT NULL)")
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS credencial (id INTEGER PRIMARY KEY CHECK (id = 1), token TEXT NOT NULL)"
+            )
             con.execute("""CREATE TABLE IF NOT EXISTS recibo (
                 id TEXT PRIMARY KEY, resumo TEXT NOT NULL, modo TEXT NOT NULL,
                 resultado TEXT NOT NULL, confirmado INTEGER NOT NULL DEFAULT 0
@@ -72,8 +74,11 @@ class Armazem:
 
     def guardar_token(self, token: str) -> None:
         with closing(self.conectar()) as con, con:
-            con.execute("""INSERT INTO credencial (id, token) VALUES (1, ?)
-                        ON CONFLICT(id) DO UPDATE SET token = excluded.token""", (token,))
+            con.execute(
+                """INSERT INTO credencial (id, token) VALUES (1, ?)
+                        ON CONFLICT(id) DO UPDATE SET token = excluded.token""",
+                (token,),
+            )
 
     def receber(self, tarefa: Tarefa, modo: str) -> tuple[str, str]:
         ident = str(tarefa.id_mensagem)
@@ -81,22 +86,31 @@ class Armazem:
         resumo = hashlib.sha256(canonico.encode()).hexdigest()
         with closing(self.conectar()) as con, con:
             con.execute("BEGIN IMMEDIATE")
-            anterior = con.execute("SELECT resumo, modo, resultado FROM recibo WHERE id = ?", (ident,)).fetchone()
+            anterior = con.execute(
+                "SELECT resumo, modo, resultado FROM recibo WHERE id = ?", (ident,)
+            ).fetchone()
             if anterior:
                 if anterior[0] != resumo:
                     raise HTTPException(409, "UUID já associado a outra TAREFA")
                 return anterior[1], anterior[2]
             resultado = responder(tarefa).model_dump_json()
-            con.execute("INSERT INTO recibo (id, resumo, modo, resultado) VALUES (?, ?, ?, ?)", (ident, resumo, modo, resultado))
+            con.execute(
+                "INSERT INTO recibo (id, resumo, modo, resultado) VALUES (?, ?, ?, ?)",
+                (ident, resumo, modo, resultado),
+            )
             return modo, resultado
 
     def pendentes(self) -> int:
         with closing(self.conectar()) as con:
-            return con.execute("SELECT count(*) FROM recibo WHERE modo = 'assincrono' AND confirmado = 0").fetchone()[0]
+            return con.execute(
+                "SELECT count(*) FROM recibo WHERE modo = 'assincrono' AND confirmado = 0"
+            ).fetchone()[0]
 
     def callback(self, ident: UUID) -> str:
         with closing(self.conectar()) as con:
-            linha = con.execute("SELECT resultado FROM recibo WHERE id = ? AND modo = 'assincrono'", (str(ident),)).fetchone()
+            linha = con.execute(
+                "SELECT resultado FROM recibo WHERE id = ? AND modo = 'assincrono'", (str(ident),)
+            ).fetchone()
         if not linha:
             raise ValueError("TAREFA assíncrona não encontrada")
         return linha[0]
@@ -109,21 +123,30 @@ class Armazem:
 def responder(tarefa: Tarefa) -> Resultado:
     pergunta = tarefa.payload.get("pergunta")
     if not isinstance(pergunta, str) or not pergunta.strip():
-        return resultado_para(tarefa, status="ERRO", erro={"codigo": "PERGUNTA_INVALIDA", "mensagem": "Informe uma pergunta."})
+        return resultado_para(
+            tarefa, status="ERRO", erro={"codigo": "PERGUNTA_INVALIDA", "mensagem": "Informe uma pergunta."}
+        )
     return resultado_para(
         tarefa,
-        saidas=[{
-            "para": {"perfil": tarefa.contexto.perfil, "id_colaborador": tarefa.contexto.id_colaborador},
-            "titulo": "Resposta de demonstração",
-            "texto": "O agente recebeu a pergunta. A lógica de orientação será implementada no agente real.",
-        }],
+        saidas=[
+            {
+                "para": {"perfil": tarefa.contexto.perfil, "id_colaborador": tarefa.contexto.id_colaborador},
+                "titulo": "Resposta de demonstração",
+                "texto": "O agente recebeu a pergunta. A lógica de orientação será implementada no agente real.",
+            }
+        ],
     )
 
 
 def cartao() -> dict:
     return {
-        "agente": "A2", "nome": "A2 de estudo", "versao": VERSAO, "protocolo": "sinergia/1",
-        "transporte": "REST", "simulado": True, "acoes": [a for a in acoes_do_agente("A2") if a["acao"] == ACAO],
+        "agente": "A2",
+        "nome": "A2 de estudo",
+        "versao": VERSAO,
+        "protocolo": "sinergia/1",
+        "transporte": "REST",
+        "simulado": True,
+        "acoes": [a for a in acoes_do_agente("A2") if a["acao"] == ACAO],
     }
 
 
@@ -134,7 +157,13 @@ def criar_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/saude")
     def saude():
-        return {"ok": True, "agente": "A2", "versao": VERSAO, "modo": config.modo, "tarefas_pendentes": armazem.pendentes()}
+        return {
+            "ok": True,
+            "agente": "A2",
+            "versao": VERSAO,
+            "modo": config.modo,
+            "tarefas_pendentes": armazem.pendentes(),
+        }
 
     @app.get("/cartao")
     def ver_cartao():
@@ -156,17 +185,23 @@ def criar_app(config: Config | None = None) -> FastAPI:
             raise HTTPException(422, "destino ou ação não atendidos pelo exemplo")
         modo, resultado = armazem.receber(tarefa, config.modo)
         if modo == "assincrono":
-            return JSONResponse({"aceita": True, "id_mensagem": str(tarefa.id_mensagem), "modo": "manual"}, status_code=202)
+            return JSONResponse(
+                {"aceita": True, "id_mensagem": str(tarefa.id_mensagem), "modo": "manual"}, status_code=202
+            )
         return JSONResponse(json.loads(resultado))
 
     return app
 
 
 def registrar(cliente: httpx.Client, config: Config, armazem: Armazem, codigo: str) -> str:
-    resposta = cliente.post("/agentes/registrar", json={
-        "codigo_registro": codigo, "cartao": cartao(),
-        "endereco": {"esquema": config.esquema, "host": config.host, "porta": config.porta},
-    })
+    resposta = cliente.post(
+        "/agentes/registrar",
+        json={
+            "codigo_registro": codigo,
+            "cartao": cartao(),
+            "endereco": {"esquema": config.esquema, "host": config.host, "porta": config.porta},
+        },
+    )
     resposta.raise_for_status()
     dados = resposta.json()
     armazem.guardar_token(dados["token"])
@@ -181,17 +216,23 @@ def cabecalho(armazem: Armazem) -> dict:
 
 
 def sinal(cliente: httpx.Client, config: Config, armazem: Armazem) -> str:
-    resposta = cliente.post("/agentes/A2/sinal", headers=cabecalho(armazem), json={
-        "versao": VERSAO,
-        "modo": "manual" if config.modo == "assincrono" else "automatico",
-        "tarefas_pendentes": armazem.pendentes(),
-    })
+    resposta = cliente.post(
+        "/agentes/A2/sinal",
+        headers=cabecalho(armazem),
+        json={
+            "versao": VERSAO,
+            "modo": "manual" if config.modo == "assincrono" else "automatico",
+            "tarefas_pendentes": armazem.pendentes(),
+        },
+    )
     resposta.raise_for_status()
     return resposta.json()["situacao"]
 
 
 def enviar_callback(cliente: httpx.Client, armazem: Armazem, ident: UUID) -> None:
-    resposta = cliente.post("/agentes/resultados", headers=cabecalho(armazem), json=json.loads(armazem.callback(ident)))
+    resposta = cliente.post(
+        "/agentes/resultados", headers=cabecalho(armazem), json=json.loads(armazem.callback(ident))
+    )
     resposta.raise_for_status()
     if resposta.json().get("ok") is not True:
         raise ValueError("A0 não confirmou o recebimento")
@@ -203,7 +244,9 @@ def main() -> None:
     comandos = parser.add_subparsers(dest="comando", required=True)
     comandos.add_parser("registrar")
     sinais = comandos.add_parser("sinal")
-    sinais.add_argument("--intervalo", type=int, default=0, help="segundos entre sinais, ou 0 para um único sinal")
+    sinais.add_argument(
+        "--intervalo", type=int, default=0, help="segundos entre sinais, ou 0 para um único sinal"
+    )
     callback = comandos.add_parser("callback")
     callback.add_argument("id_tarefa", type=UUID)
     args = parser.parse_args()

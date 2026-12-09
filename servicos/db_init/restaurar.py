@@ -26,8 +26,27 @@ def fazer_backup() -> Path:
     pasta.mkdir(parents=True, exist_ok=True)
     arquivo = pasta / f"sinergia_{tempo.agora().strftime('%Y%m%d_%H%M%S')}.dump"
     env = dict(os.environ, PGPASSWORD=cfg.senha_papeis)
-    subprocess.run(["pg_dump", "-h", cfg.db_host, "-p", str(cfg.db_porta), "-U", "manutencao", "-d", cfg.db_nome,
-                    "-Fc", "--no-owner", "--no-privileges", "-f", str(arquivo)], check=True, env=env, capture_output=True)
+    subprocess.run(
+        [
+            "pg_dump",
+            "-h",
+            cfg.db_host,
+            "-p",
+            str(cfg.db_porta),
+            "-U",
+            "manutencao",
+            "-d",
+            cfg.db_nome,
+            "-Fc",
+            "--no-owner",
+            "--no-privileges",
+            "-f",
+            str(arquivo),
+        ],
+        check=True,
+        env=env,
+        capture_output=True,
+    )
     return arquivo
 
 

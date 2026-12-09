@@ -159,10 +159,12 @@ sequenceDiagram
           inicio: date | None
           fim: date | None
 
+
       class ProfissionalExtraido(BaseModel):
           conselho: str | None  # ex: "CRM", "CRO", "CRP"
           numero: str | None
-          uf: str | None        # ex: "SP"
+          uf: str | None  # ex: "SP"
+
 
       class AtestadoExtraido(BaseModel):
           legibilidade: Literal["ok", "ilegivel"]

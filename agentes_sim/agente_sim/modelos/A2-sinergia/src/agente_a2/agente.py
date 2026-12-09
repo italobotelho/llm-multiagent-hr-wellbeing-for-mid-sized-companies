@@ -46,6 +46,7 @@ ACOES: dict[str, AcaoFn] = {
 # a2.gerar_lembretes (F1/F3/F4, regras de jornada) e a2.recomendar_beneficios (rede neural 1).
 PENDENTES = {"a2.gerar_lembretes", "a2.recomendar_beneficios"}
 
+
 @dataclass
 class Execucao:
     """RESULTADO + o que aconteceu por dentro (para a interface e o registro)."""
@@ -63,16 +64,16 @@ _NAMESPACE = uuid.UUID("5e1e7a2a-0000-4000-8000-a2a2a2a2a2a2")
 class AgenteA2:
     def __init__(
         self,
-        db: Any = None,                       # sessão/engine SQLAlchemy (opcional)
+        db: Any = None,  # sessão/engine SQLAlchemy (opcional)
         llm: ClienteLLM | None = None,
-        rede_beneficios: str | None = None,   # reservado para a2.recomendar_beneficios
+        rede_beneficios: str | None = None,  # reservado para a2.recomendar_beneficios
         *,
         store: Store | None = None,
         embedder: Embedder | None = None,
         repositorio: Repositorio | None = None,
         config: ConfigA2 | None = None,
-        registro: Any = None,                 # RegistroInteracoes (opcional)
-        llm_planejador: ClienteLLM | None = None,   # reescrita da pergunta; None = heurística
+        registro: Any = None,  # RegistroInteracoes (opcional)
+        llm_planejador: ClienteLLM | None = None,  # reescrita da pergunta; None = heurística
         tamanho_idempotencia: int = 2000,
     ):
         self.config = config or ConfigA2()
@@ -110,44 +111,79 @@ class AgenteA2:
             t = self._validar(tarefa)
         except ValidationError as e:
             res = self._erro_bruto(tarefa, "TAREFA_INVALIDA", _resumo(e))
-            return self._registrar(tarefa if isinstance(tarefa, dict) else {}, res, {"modo": "erro"}, inicio, origem)
+            return self._registrar(
+                tarefa if isinstance(tarefa, dict) else {}, res, {"modo": "erro"}, inicio, origem
+            )
 
         if t.id_mensagem in self._ja_respondidas:
             return Execucao(self._ja_respondidas[t.id_mensagem], {"modo": "idempotente"}, 0, None, True)
 
         telemetria: dict = {}
         if t.destino != "A2" or t.origem != "A0":
-            res = self._envelope(t, Parcial(status="ERRO"), Erro(
-                codigo="DESTINO_INVALIDO", mensagem=f"TAREFA de {t.origem} para {t.destino}", reprocessavel=False))
+            res = self._envelope(
+                t,
+                Parcial(status="ERRO"),
+                Erro(
+                    codigo="DESTINO_INVALIDO",
+                    mensagem=f"TAREFA de {t.origem} para {t.destino}",
+                    reprocessavel=False,
+                ),
+            )
         elif t.acao in PENDENTES:
-            res = self._envelope(t, Parcial(status="ERRO"), Erro(
-                codigo="ACAO_NAO_IMPLEMENTADA", mensagem=f"{t.acao} ainda não implementada no A2",
-                reprocessavel=False))
+            res = self._envelope(
+                t,
+                Parcial(status="ERRO"),
+                Erro(
+                    codigo="ACAO_NAO_IMPLEMENTADA",
+                    mensagem=f"{t.acao} ainda não implementada no A2",
+                    reprocessavel=False,
+                ),
+            )
         elif t.acao not in ACOES:
-            res = self._envelope(t, Parcial(status="ERRO"), Erro(
-                codigo="ACAO_DESCONHECIDA", mensagem=f"Ação fora do catálogo do A2: {t.acao}", reprocessavel=False))
+            res = self._envelope(
+                t,
+                Parcial(status="ERRO"),
+                Erro(
+                    codigo="ACAO_DESCONHECIDA",
+                    mensagem=f"Ação fora do catálogo do A2: {t.acao}",
+                    reprocessavel=False,
+                ),
+            )
         else:
             try:
                 parcial = ACOES[t.acao](t, self.dep)
                 telemetria = parcial.telemetria
                 res = self._envelope(t, parcial)
             except ValidationError as e:
-                res = self._envelope(t, Parcial(status="ERRO"), Erro(
-                    codigo="PAYLOAD_INVALIDO", mensagem=_resumo(e), reprocessavel=False))
+                res = self._envelope(
+                    t,
+                    Parcial(status="ERRO"),
+                    Erro(codigo="PAYLOAD_INVALIDO", mensagem=_resumo(e), reprocessavel=False),
+                )
             except Exception as e:  # nunca deixa a TAREFA sem RESULTADO
                 log.exception("Erro interno no A2 (%s)", t.acao)
-                res = self._envelope(t, Parcial(status="ERRO"), Erro(
-                    codigo="ERRO_INTERNO", mensagem=type(e).__name__, reprocessavel=True))
+                res = self._envelope(
+                    t,
+                    Parcial(status="ERRO"),
+                    Erro(codigo="ERRO_INTERNO", mensagem=type(e).__name__, reprocessavel=True),
+                )
 
         # Erro reprocessável não fica no cache de idempotência: o A0 pode tentar de novo.
         if not (res.erro and res.erro.reprocessavel):
             self._ja_respondidas[t.id_mensagem] = res
             if len(self._ja_respondidas) > self._limite:
                 self._ja_respondidas.popitem(last=False)
-        return self._registrar(t.model_dump(mode="json"), res, telemetria or {"modo": "erro" if res.erro else None},
-                               inicio, origem)
+        return self._registrar(
+            t.model_dump(mode="json"),
+            res,
+            telemetria or {"modo": "erro" if res.erro else None},
+            inicio,
+            origem,
+        )
 
-    def _registrar(self, tarefa: dict, res: Resultado, telemetria: dict, inicio: float, origem: str) -> Execucao:
+    def _registrar(
+        self, tarefa: dict, res: Resultado, telemetria: dict, inicio: float, origem: str
+    ) -> Execucao:
         latencia = round((time.perf_counter() - inicio) * 1000)
         exe = Execucao(res, telemetria, latencia)
         if self.registro is not None:
@@ -157,8 +193,14 @@ class AgenteA2:
                 hoje = datetime.now(ZoneInfo(self.config.fuso)).date()
                 versoes = {b: v for b, (_, v) in self.dep.recuperador.store.bases_vigentes(hoje).items()}
                 exe.id_interacao = self.registro.salvar(
-                    tarefa=tarefa, resultado=res.model_dump(mode="json"), telemetria=telemetria,
-                    latencia_ms=latencia, origem=origem, versoes_bases=versoes, versao_a2=__version__)
+                    tarefa=tarefa,
+                    resultado=res.model_dump(mode="json"),
+                    telemetria=telemetria,
+                    latencia_ms=latencia,
+                    origem=origem,
+                    versoes_bases=versoes,
+                    versao_a2=__version__,
+                )
             except Exception:  # o registro nunca derruba o atendimento
                 log.exception("Falha ao registrar interação")
         return exe
@@ -215,13 +257,17 @@ def criar_agente_a2(config: ConfigA2 | None = None, **kwargs) -> AgenteA2:
     config = config or ConfigA2()
     llm = kwargs.pop("llm", None)
     if llm is None and config.groq_api_key:
-        llm = ClienteGroq(config.groq_api_key, config.groq_modelo, config.llm_temperatura, config.llm_timeout_s)
+        llm = ClienteGroq(
+            config.groq_api_key, config.groq_modelo, config.llm_temperatura, config.llm_timeout_s
+        )
     if llm is not None and config.rag_reescrita and "llm_planejador" not in kwargs:
         kwargs["llm_planejador"] = llm
     if "registro" not in kwargs and config.registrar_interacoes:
         from .interacoes import RegistroInteracoes
 
-        kwargs["registro"] = RegistroInteracoes(config.interacoes_db_url, config.sal_pseudonimo, config.retencao_dias)
+        kwargs["registro"] = RegistroInteracoes(
+            config.interacoes_db_url, config.sal_pseudonimo, config.retencao_dias
+        )
     db = kwargs.pop("db", None)
     if db is None and config.database_url and kwargs.get("repositorio") is None:
         from sqlalchemy import create_engine

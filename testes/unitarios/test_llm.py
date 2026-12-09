@@ -5,8 +5,14 @@ import httpx
 import pytest
 from a0 import llm
 
-CONFIG = {"url_base": "https://api.groq.com/openai/v1", "chave": "gsk_teste", "ativo": True, "modelo_rapido": "openai/gpt-oss-20b",
-          "modelo_principal": "openai/gpt-oss-120b", "tempo_limite_s": 5}
+CONFIG = {
+    "url_base": "https://api.groq.com/openai/v1",
+    "chave": "gsk_teste",
+    "ativo": True,
+    "modelo_rapido": "openai/gpt-oss-20b",
+    "modelo_principal": "openai/gpt-oss-120b",
+    "tempo_limite_s": 5,
+}
 
 
 @pytest.fixture
@@ -64,11 +70,19 @@ def test_sem_chave_e_modo_falso(monkeypatch):
 
 def test_classificacao_estruturada_usa_modelo_rapido_e_protege_cpf(groq_falsa):
     groq_falsa.resposta = llm.ClassificacaoAssunto(id_assunto=3, confianca=0.8, motivo="benefício")
-    obj, modelo = llm.classificar_assunto("meu cpf 123.456.789-09, tem convênio com academia?",
-                                          [{"id_assunto": 3, "nome": "Férias e benefícios", "descricao": "d", "exemplos": ["e"]}])
+    obj, modelo = llm.classificar_assunto(
+        "meu cpf 123.456.789-09, tem convênio com academia?",
+        [{"id_assunto": 3, "nome": "Férias e benefícios", "descricao": "d", "exemplos": ["e"]}],
+    )
     assert obj.id_assunto == 3 and modelo == "openai/gpt-oss-20b"
-    assert groq_falsa.recebido["metodo"] == "json_schema" and groq_falsa.recebido["esquema"] is llm.ClassificacaoAssunto
-    assert "[CPF removido]" in groq_falsa.recebido["mensagens"][1][1] and "123.456" not in groq_falsa.recebido["mensagens"][1][1]
+    assert (
+        groq_falsa.recebido["metodo"] == "json_schema"
+        and groq_falsa.recebido["esquema"] is llm.ClassificacaoAssunto
+    )
+    assert (
+        "[CPF removido]" in groq_falsa.recebido["mensagens"][1][1]
+        and "123.456" not in groq_falsa.recebido["mensagens"][1][1]
+    )
     assert "Férias e benefícios" in groq_falsa.recebido["mensagens"][0][1]
     assert llm.CHAMADAS[0]["tokens"] == 123 and llm.CHAMADAS[0]["falso"] is False
 
@@ -104,19 +118,25 @@ def test_divergencia_sem_llm_usa_regra_de_reserva(monkeypatch):
     from a0.casos import processador
 
     monkeypatch.setattr(llm, "decidir_excecao", lambda *a, **k: None)
-    texto, usou, modelo = processador.decidir_divergencia({"id_caso": 1, "dados_atestado": {}}, {"payload": {}})
+    texto, usou, modelo = processador.decidir_divergencia(
+        {"id_caso": 1, "dados_atestado": {}}, {"payload": {}}
+    )
     assert "Regra de reserva" in texto and not usou and modelo is None
 
 
 def test_testar_conexao(com_chave, monkeypatch):
     def groq(req: httpx.Request):
         assert req.headers["authorization"] == "Bearer gsk_teste" and req.url.path.endswith("/models")
-        return httpx.Response(200, json={"data": [{"id": "openai/gpt-oss-20b"}, {"id": "openai/gpt-oss-120b"}]})
+        return httpx.Response(
+            200, json={"data": [{"id": "openai/gpt-oss-20b"}, {"id": "openai/gpt-oss-120b"}]}
+        )
 
     monkeypatch.setattr(llm, "transporte", httpx.MockTransport(groq))
     assert llm.testar_conexao()["ok"]
     monkeypatch.setattr(llm, "config", lambda: dict(CONFIG, modelo_principal="llama-3.3-70b-versatile"))
     r = llm.testar_conexao()
     assert not r["ok"] and "llama-3.3-70b-versatile" in r["mensagem"]
-    monkeypatch.setattr(llm, "transporte", httpx.MockTransport(lambda req: httpx.Response(401, json={"error": "invalid"})))
+    monkeypatch.setattr(
+        llm, "transporte", httpx.MockTransport(lambda req: httpx.Response(401, json={"error": "invalid"}))
+    )
     assert "401" in llm.testar_conexao()["mensagem"]

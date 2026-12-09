@@ -225,9 +225,7 @@ class ClienteCidWHO:
             if local_timeout_segundos is not None
             else cfg.who_icd_local_timeout_segundos
         )
-        self.requer_oauth = (
-            requer_oauth if requer_oauth is not None else not _eh_host_local(self.base_url)
-        )
+        self.requer_oauth = requer_oauth if requer_oauth is not None else not _eh_host_local(self.base_url)
         self._transport = transport
         self._local_transport = local_transport
         self._max_retries = max(1, int(max_retries))
@@ -263,17 +261,11 @@ class ClienteCidWHO:
         if not self.requer_oauth:
             return None
         if not (self.client_id and self.client_secret):
-            raise RuntimeError(
-                "Credenciais WHO_ICD_CLIENT_ID / WHO_ICD_CLIENT_SECRET não configuradas."
-            )
+            raise RuntimeError("Credenciais WHO_ICD_CLIENT_ID / WHO_ICD_CLIENT_SECRET não configuradas.")
 
         with self._token_lock:
             agora = time.monotonic()
-            if (
-                not forcar_renovacao
-                and self._access_token
-                and agora < self._token_expira_em
-            ):
+            if not forcar_renovacao and self._access_token and agora < self._token_expira_em:
                 return self._access_token
 
             resp = client.post(
@@ -375,13 +367,10 @@ class ClienteCidWHO:
         except (httpx.HTTPError, RuntimeError, ValueError):
             return False
 
-    def _consultar_cid11(
-        self, client: httpx.Client, codigo_norm: str
-    ) -> ResultadoConsultaCidWHO:
+    def _consultar_cid11(self, client: httpx.Client, codigo_norm: str) -> ResultadoConsultaCidWHO:
         code_enc = quote(codigo_norm, safe="")
         url_info = (
-            f"{self.base_url}/icd/release/11/{self.release_11}/"
-            f"{self.linearization}/codeinfo/{code_enc}"
+            f"{self.base_url}/icd/release/11/{self.release_11}/{self.linearization}/codeinfo/{code_enc}"
         )
         status, info = self._get_json(client, url_info, language=self.language)
         if status == 404:
@@ -396,9 +385,7 @@ class ClienteCidWHO:
             )
 
         codigo_oficial = str(info.get("code") or codigo_norm).strip().upper()
-        stem_uri = str(
-            info.get("stemId") or info.get("linearizationUri") or ""
-        ).strip()
+        stem_uri = str(info.get("stemId") or info.get("linearizationUri") or "").strip()
         if not stem_uri:
             return ResultadoConsultaCidWHO(
                 status="NAO_ENCONTRADO",
@@ -443,9 +430,7 @@ class ClienteCidWHO:
             detalhe="Validado via WHO ICD-11 API",
         )
 
-    def _consultar_cid10(
-        self, client: httpx.Client, codigo_norm: str
-    ) -> ResultadoConsultaCidWHO:
+    def _consultar_cid10(self, client: httpx.Client, codigo_norm: str) -> ResultadoConsultaCidWHO:
         code_enc = quote(codigo_norm, safe="")
         url = f"{self.base_url}/icd/release/10/{self.release_10}/{code_enc}"
         # Releases de ICD-10 na API da OMS usam inglês ('en') como idioma padrão
@@ -566,9 +551,7 @@ class ClienteCidWHO:
         with self._criar_http_client() as client:
             status, raiz = self._get_json(client, url_raiz, language=self.language)
             if status != 200 or not isinstance(raiz, dict):
-                raise RuntimeError(
-                    f"Não foi possível acessar a raiz ICD-11 em {url_raiz} (HTTP {status})."
-                )
+                raise RuntimeError(f"Não foi possível acessar a raiz ICD-11 em {url_raiz} (HTTP {status}).")
 
             for child_uri in raiz.get("child") or []:
                 if isinstance(child_uri, str) and child_uri.strip():

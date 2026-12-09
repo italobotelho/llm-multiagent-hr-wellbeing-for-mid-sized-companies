@@ -50,7 +50,7 @@ class ResultadoBusca:
     base_intencao: str | None
     termos_lexico: dict[str, list[str]] = field(default_factory=dict)
     diagnostico: dict = field(default_factory=dict)
-    relacionados: set[str] = field(default_factory=set)   # IDs trazidos por vizinhança (não pela busca)
+    relacionados: set[str] = field(default_factory=set)  # IDs trazidos por vizinhança (não pela busca)
 
     @property
     def vazio(self) -> bool:
@@ -94,7 +94,12 @@ class IndiceBM25:
             for termo in q:
                 tf = d.get(termo, 0)
                 if tf:
-                    s += self.idf[termo] * tf * (self.k1 + 1) / (tf + self.k1 * (1 - self.b + self.b * tam / self.media))
+                    s += (
+                        self.idf[termo]
+                        * tf
+                        * (self.k1 + 1)
+                        / (tf + self.k1 * (1 - self.b + self.b * tam / self.media))
+                    )
             saida.append(s)
         return saida
 
@@ -127,7 +132,9 @@ class Recuperador:
             self._bm25_assinatura = assinatura
         return self._bm25
 
-    def buscar(self, pergunta: str, hoje: date, intencao: str | None = None, k: int | None = None) -> ResultadoBusca:
+    def buscar(
+        self, pergunta: str, hoje: date, intencao: str | None = None, k: int | None = None
+    ) -> ResultadoBusca:
         cfg = self.config
         k = k or cfg.top_k
         base_int = base_da_intencao(intencao)
@@ -139,14 +146,23 @@ class Recuperador:
         for t, s in zip(indice.trechos, bm25, strict=False):
             if s > 0:
                 por_id[t.id_trecho] = (t, 0.0, s)
-        for t, cos in self.store.buscar_vetorial(self.embedder.embed_consulta(pergunta), cfg.candidatos, hoje):
+        for t, cos in self.store.buscar_vetorial(
+            self.embedder.embed_consulta(pergunta), cfg.candidatos, hoje
+        ):
             _, _, s = por_id.get(t.id_trecho, (t, 0.0, 0.0))
             por_id[t.id_trecho] = (t, cos, s)
 
         diag = {
-            "pergunta": pergunta, "base_intencao": base_int, "lexico": lexico, "candidatos": [],
-            "limiares": {"cosseno": cfg.limiar_cosseno_efetivo(), "bm25": cfg.limiar_bm25,
-                         "pontuacao": cfg.limiar_pontuacao, "margem_relativa": cfg.margem_relativa},
+            "pergunta": pergunta,
+            "base_intencao": base_int,
+            "lexico": lexico,
+            "candidatos": [],
+            "limiares": {
+                "cosseno": cfg.limiar_cosseno_efetivo(),
+                "bm25": cfg.limiar_bm25,
+                "pontuacao": cfg.limiar_pontuacao,
+                "margem_relativa": cfg.margem_relativa,
+            },
         }
         self.ultimo_diagnostico = diag
         if not por_id:
@@ -158,14 +174,23 @@ class Recuperador:
         pontuados: list[TrechoPontuado] = []
         for t, cos, s in por_id.values():
             nota = cfg.peso_vetorial * max(cos, 0.0) + (1 - cfg.peso_vetorial) * (s / teto)
-            bonus = (0.05 if base_int and t.base == base_int else 0.0) + min(0.03 * len(lexico.get(t.base, [])), 0.09)
+            bonus = (0.05 if base_int and t.base == base_int else 0.0) + min(
+                0.03 * len(lexico.get(t.base, [])), 0.09
+            )
             nota += bonus
             aceito = not (cos < limiar_cos and s < cfg.limiar_bm25)
-            diag["candidatos"].append({
-                "id": t.id_pergunta, "base": t.base, "titulo": t.titulo, "cosseno": round(cos, 4),
-                "bm25": round(s, 3), "bonus": round(bonus, 3), "nota": round(nota, 4),
-                "situacao": "aceito" if aceito else "abaixo dos limiares",
-            })
+            diag["candidatos"].append(
+                {
+                    "id": t.id_pergunta,
+                    "base": t.base,
+                    "titulo": t.titulo,
+                    "cosseno": round(cos, 4),
+                    "bm25": round(s, 3),
+                    "bonus": round(bonus, 3),
+                    "nota": round(nota, 4),
+                    "situacao": "aceito" if aceito else "abaixo dos limiares",
+                }
+            )
             if aceito:
                 pontuados.append(TrechoPontuado(t, round(nota, 4), round(cos, 4), round(s, 3)))
 
@@ -201,8 +226,16 @@ class Recuperador:
         return ResultadoBusca(escolhidos, bases[0], bases, base_int, lexico, diag)
 
     # ------------------------------------------------------------------ busca múltipla (RAG completo)
-    def buscar_multi(self, consultas: list[str], hoje: date, intencao: str | None = None, tema: str | None = None,
-                     k: int | None = None, mmr_lambda: float = 0.75, max_relacionados: int = 2) -> ResultadoBusca:
+    def buscar_multi(
+        self,
+        consultas: list[str],
+        hoje: date,
+        intencao: str | None = None,
+        tema: str | None = None,
+        k: int | None = None,
+        mmr_lambda: float = 0.75,
+        max_relacionados: int = 2,
+    ) -> ResultadoBusca:
         """Várias consultas (pergunta autônoma + subconsultas) -> fusão RRF -> MMR -> vizinhos.
 
         * **RRF** (Reciprocal Rank Fusion): soma 1/(60 + posição) de cada trecho em cada consulta; o tema
@@ -219,8 +252,10 @@ class Recuperador:
         por_consulta = [(c, self.buscar(c, hoje, intencao, k=max(k * 2, 8))) for c in consultas]
         base = por_consulta[0][1]
         validos = [(c, r) for c, r in por_consulta if not r.vazio]
-        diag_consultas = [{"consulta": c, "top": [p.trecho.id_pergunta for p in r.trechos[:5]],
-                           "base": r.base_principal} for c, r in por_consulta]
+        diag_consultas = [
+            {"consulta": c, "top": [p.trecho.id_pergunta for p in r.trechos[:5]], "base": r.base_principal}
+            for c, r in por_consulta
+        ]
         if not validos:
             d = dict(base.diagnostico)
             d["consultas"] = diag_consultas
@@ -243,13 +278,15 @@ class Recuperador:
 
         escolhidos: list[TrechoPontuado] = []
         while ordem and len(escolhidos) < k:
+
             def valor(i: str) -> float:
                 rel = rrf[i] / teto
                 redund = max((_similaridade(melhor[i].trecho, e.trecho) for e in escolhidos), default=0.0)
                 return mmr_lambda * rel - (1 - mmr_lambda) * redund
+
             prox = max(ordem, key=valor)
             ordem.remove(prox)
-            if rrf[prox] / teto < 0.35:      # relevância residual baixa: para por aqui
+            if rrf[prox] / teto < 0.35:  # relevância residual baixa: para por aqui
                 break
             escolhidos.append(melhor[prox])
 
@@ -271,25 +308,46 @@ class Recuperador:
             elif c["situacao"] == "escolhido":
                 c["situacao"] = "fora do corte (fusão / diversidade)"
         for t in relacionados:
-            candidatos[t.id_pergunta] = {"id": t.id_pergunta, "base": t.base, "titulo": t.titulo, "cosseno": 0.0,
-                                         "bm25": 0.0, "bonus": 0.0, "nota": round(piso, 4), "rrf": 0.0,
-                                         "situacao": "relacionado"}
+            candidatos[t.id_pergunta] = {
+                "id": t.id_pergunta,
+                "base": t.base,
+                "titulo": t.titulo,
+                "cosseno": 0.0,
+                "bm25": 0.0,
+                "bonus": 0.0,
+                "nota": round(piso, 4),
+                "rrf": 0.0,
+                "situacao": "relacionado",
+            }
 
         bases: list[str] = []
         for p in trechos:
             if p.trecho.base not in bases:
                 bases.append(p.trecho.base)
         diag = dict(base.diagnostico)
-        diag.update({
-            "consultas": diag_consultas,
-            "candidatos": sorted(candidatos.values(), key=lambda c: (c["situacao"] != "escolhido", -c["nota"])),
-            "base_principal": bases[0], "bases": bases, "tema_plano": tema,
-            "relacionados": [t.id_pergunta for t in relacionados],
-            "metodo": f"{len(consultas)} consulta(s) · fusão RRF · MMR λ={mmr_lambda}",
-        })
+        diag.update(
+            {
+                "consultas": diag_consultas,
+                "candidatos": sorted(
+                    candidatos.values(), key=lambda c: (c["situacao"] != "escolhido", -c["nota"])
+                ),
+                "base_principal": bases[0],
+                "bases": bases,
+                "tema_plano": tema,
+                "relacionados": [t.id_pergunta for t in relacionados],
+                "metodo": f"{len(consultas)} consulta(s) · fusão RRF · MMR λ={mmr_lambda}",
+            }
+        )
         self.ultimo_diagnostico = diag
-        return ResultadoBusca(trechos, bases[0], bases, base.base_intencao, base.termos_lexico, diag,
-                              {t.id_pergunta for t in relacionados})
+        return ResultadoBusca(
+            trechos,
+            bases[0],
+            bases,
+            base.base_intencao,
+            base.termos_lexico,
+            diag,
+            {t.id_pergunta for t in relacionados},
+        )
 
     def _vizinhos(self, escolhidos: list[TrechoPontuado], hoje: date, ja: set[str]) -> list[Trecho]:
         mapa = {t.id_pergunta: t for t in self._indice(hoje).trechos if t.parte == 1}
@@ -297,10 +355,15 @@ class Recuperador:
         for p in escolhidos:
             t = p.trecho
             refs = re.findall(r"\b[A-Z]{2,3}(?:-[A-Z]{3})?-Q\d{3}\b", t.resposta)
-            if ":" in t.titulo:   # "Luva térmica: para que serve" <-> "Luva térmica: como conservar"
+            if ":" in t.titulo:  # "Luva térmica: para que serve" <-> "Luva térmica: como conservar"
                 prefixo = t.titulo.split(":")[0].strip()
-                refs += [o.id_pergunta for o in mapa.values()
-                         if o.base == t.base and o.id_pergunta != t.id_pergunta and o.titulo.startswith(prefixo + ":")]
+                refs += [
+                    o.id_pergunta
+                    for o in mapa.values()
+                    if o.base == t.base
+                    and o.id_pergunta != t.id_pergunta
+                    and o.titulo.startswith(prefixo + ":")
+                ]
             for r in refs:
                 if r in mapa and r not in ja and mapa[r] not in saida:
                     saida.append(mapa[r])

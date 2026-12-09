@@ -27,7 +27,9 @@ from pathlib import Path
 # mas também transforma "nº" em "no" e "13º" em "13o", então trocamos só elas.
 _LIGADURAS = {"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
 
-_RE_ID = re.compile(r"^(?P<id>(?:EPI|SO|RH-ERG|RH-BEN|[A-Z]{2,5}(?:-[A-Z]{2,5})?)-Q\d{3})\s*\|\s*(?P<titulo>.*)$")
+_RE_ID = re.compile(
+    r"^(?P<id>(?:EPI|SO|RH-ERG|RH-BEN|[A-Z]{2,5}(?:-[A-Z]{2,5})?)-Q\d{3})\s*\|\s*(?P<titulo>.*)$"
+)
 _RE_SECAO = re.compile(r"^(?P<num>\d{1,2})\.\s+(?P<nome>[^\d].{2,})$")
 _RE_TAMBEM = re.compile(r"^Também perguntam:\s*(?P<resto>.*)$", re.IGNORECASE)
 _RE_FONTE = re.compile(r"^Fonte:\s*(?P<resto>.*)$")
@@ -35,8 +37,17 @@ _RE_DATA = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
 _RE_TIPO_FONTE = re.compile(r"\((OFICIAL|INTERNO)\)")
 
 _CHAVES_CABECALHO = (
-    "Título", "Código", "Versão", "Vigência", "Tipo de fonte", "Fonte", "Base RAG",
-    "Responsável", "Aprovação", "Revisão", "Convenções",
+    "Título",
+    "Código",
+    "Versão",
+    "Vigência",
+    "Tipo de fonte",
+    "Fonte",
+    "Base RAG",
+    "Responsável",
+    "Aprovação",
+    "Revisão",
+    "Convenções",
 )
 
 
@@ -167,7 +178,9 @@ def parse_documento(texto: str, base: str, arquivo: str, sha256: str) -> Documen
                 id_pergunta=bloco["id"],
                 titulo=_juntar(bloco["titulo"]).replace("\n", " "),
                 secao=bloco["secao"],
-                variacoes=[v.strip() for v in _juntar(bloco["tambem"]).replace("\n", " ").split("|") if v.strip()],
+                variacoes=[
+                    v.strip() for v in _juntar(bloco["tambem"]).replace("\n", " ").split("|") if v.strip()
+                ],
                 resposta=_juntar(bloco["resposta"]),
                 fonte=fonte,
                 tipos_fonte=sorted(set(_RE_TIPO_FONTE.findall(fonte))),
@@ -182,8 +195,14 @@ def parse_documento(texto: str, base: str, arquivo: str, sha256: str) -> Documen
         if m_id:
             secao_aberta = False
             fechar()
-            bloco = {"id": m_id["id"], "titulo": [m_id["titulo"]], "tambem": [], "resposta": [],
-                     "fonte": [], "secao": secao_atual}
+            bloco = {
+                "id": m_id["id"],
+                "titulo": [m_id["titulo"]],
+                "tambem": [],
+                "resposta": [],
+                "fonte": [],
+                "secao": secao_atual,
+            }
             estado = "titulo"
             continue
         m_sec = _RE_SECAO.match(linha)

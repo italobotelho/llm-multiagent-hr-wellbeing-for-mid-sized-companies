@@ -55,9 +55,7 @@ def sanitizar_url_conexao(url: str) -> str:
     """Remove usuário e senha de URLs de conexão ou segredos de mensagens de erro."""
     sanitizado = re.sub(r"://[^/\s:@]+:[^/\s@]+@", "://***:***@", url)
     sanitizado = re.sub(r"gsk_[A-Za-z0-9_-]+", "gsk_***", sanitizado)
-    sanitizado = re.sub(
-        r"(?:Bearer|Basic)\s+\S+", "Bearer ***", sanitizado, flags=re.IGNORECASE
-    )
+    sanitizado = re.sub(r"(?:Bearer|Basic)\s+\S+", "Bearer ***", sanitizado, flags=re.IGNORECASE)
     sanitizado = re.sub(
         r"(client_secret|WHO_ICD_CLIENT_SECRET)\s*[:=]\s*\S+",
         r"\1=***",
@@ -75,9 +73,7 @@ def verificar_variaveis_env(config: A1Config | None = None) -> ItemDiagnostico:
         "GROQ_API_KEY": mascarar_segredo(cfg.groq_api_key),
         "LLM_MODEL": cfg.llm_model or "vazio",
         "LLM_TIMEOUT_SEGUNDOS": str(cfg.llm_timeout_segundos),
-        "DATABASE_URL": sanitizar_url_conexao(cfg.database_url)
-        if cfg.database_url.strip()
-        else "vazio",
+        "DATABASE_URL": sanitizar_url_conexao(cfg.database_url) if cfg.database_url.strip() else "vazio",
         "POLITICA_EXTRAIR_CID": str(cfg.politica_extrair_cid).lower(),
         "POLITICA_CID": cfg.politica_cid_modo,
         "LIMIAR_CONFIANCA_CAMPO": str(cfg.limiar_confianca_campo),
@@ -111,11 +107,7 @@ def verificar_variaveis_env(config: A1Config | None = None) -> ItemDiagnostico:
         pendencias.append("SMTP_HOST vazio (opcional no chat; exigido para e-mail no A0)")
 
     status: StatusDiagnostico = "ok" if not pendencias else "aviso"
-    resumo = (
-        "Variáveis principais do A1 e A0 configuradas."
-        if not pendencias
-        else "; ".join(pendencias)
-    )
+    resumo = "Variáveis principais do A1 e A0 configuradas." if not pendencias else "; ".join(pendencias)
     return ItemDiagnostico(
         nome="Variáveis de Ambiente (.env)",
         status=status,
@@ -165,14 +157,10 @@ def verificar_postgresql(database_url: str, timeout_s: int = 2) -> ItemDiagnosti
             )
             tem_id_caso = cur.fetchone() is not None
 
-            cur.execute(
-                "SELECT count(*) FROM cadastro.colaborador WHERE id_colaborador = 42"
-            )
+            cur.execute("SELECT count(*) FROM cadastro.colaborador WHERE id_colaborador = 42")
             tem_carla = bool((cur.fetchone() or [0])[0] >= 1)
 
-            cur.execute(
-                "SELECT count(*) FROM cadastro.usuario WHERE LOWER(login) = 'rh.ana'"
-            )
+            cur.execute("SELECT count(*) FROM cadastro.usuario WHERE LOWER(login) = 'rh.ana'")
             tem_rh = bool((cur.fetchone() or [0])[0] >= 1)
     except (psycopg.Error, OSError, ValueError) as exc:
         latencia_ms = round((time.perf_counter() - inicio) * 1000, 1)
@@ -409,10 +397,7 @@ def verificar_who_icd_api(
             )
             status_item: Literal["ok", "aviso", "erro"] = "ok"
         else:
-            resumo = (
-                f"Fallback 1: {cli.local_base_url} · "
-                "Fallback 2 externo sem credenciais OAuth2."
-            )
+            resumo = f"Fallback 1: {cli.local_base_url} · Fallback 2 externo sem credenciais OAuth2."
             status_item = "aviso"
         return ItemDiagnostico(
             nome="API Externa WHO ICD (CID-11/CID-10)",
@@ -497,17 +482,9 @@ def executar_diagnostico_completo(
         verificar_catalogo_sintetico(cfg.atestados_storage_dir),
     ]
     if url_a1_http.strip():
-        itens.append(
-            verificar_endpoint_http(
-                url_a1_http, "/health", nome="FastAPI Isolada do A1 (/health)"
-            )
-        )
+        itens.append(verificar_endpoint_http(url_a1_http, "/health", nome="FastAPI Isolada do A1 (/health)"))
     if url_a0_http.strip():
-        itens.append(
-            verificar_endpoint_http(
-                url_a0_http, "/health", nome="Orquestrador A0 (/health)"
-            )
-        )
+        itens.append(verificar_endpoint_http(url_a0_http, "/health", nome="Orquestrador A0 (/health)"))
     if testar_groq_rede:
         itens.append(verificar_groq_ping(cfg))
     return itens

@@ -22,8 +22,11 @@ def _db():
 def test_agentes_aprovados_e_online(agentes_aprovados, admin):
     bd = _db()
     linhas = bd.linhas("SELECT agente, situacao, online FROM configuracao.vw_agente ORDER BY agente")
-    assert [(r["agente"], r["situacao"], r["online"]) for r in linhas] == [("A1", "APROVADO", True), ("A2", "APROVADO", True),
-                                                                          ("A3", "APROVADO", True)]
+    assert [(r["agente"], r["situacao"], r["online"]) for r in linhas] == [
+        ("A1", "APROVADO", True),
+        ("A2", "APROVADO", True),
+        ("A3", "APROVADO", True),
+    ]
     html = admin.get("/admin/agentes").text
     assert html.count("Aprovado") >= 3
 
@@ -35,14 +38,20 @@ def test_testar_conexao(agentes_aprovados, admin):
 
 
 def _ultima_tarefa(acao):
-    return _db().linha("SELECT * FROM orquestracao.tarefa_agente WHERE acao = :a ORDER BY enviada_em DESC LIMIT 1", a=acao)
+    return _db().linha(
+        "SELECT * FROM orquestracao.tarefa_agente WHERE acao = :a ORDER BY enviada_em DESC LIMIT 1", a=acao
+    )
 
 
 def test_tarefa_de_teste_sincrona(agentes_aprovados, admin):
     r = admin.post("/admin/agentes/A3/tarefa-teste", data={"acao": "a3.consultar_alertas"})
     assert "síncrono" in json.loads(r.headers["HX-Trigger"])["aviso"]["texto"]
     t = _ultima_tarefa("a3.consultar_alertas")
-    assert t["status"] == "RESPONDIDA" and t["modo"] == "SINCRONO" and t["resultado"]["em_resposta_a"] == str(t["id_mensagem"])
+    assert (
+        t["status"] == "RESPONDIDA"
+        and t["modo"] == "SINCRONO"
+        and t["resultado"]["em_resposta_a"] == str(t["id_mensagem"])
+    )
     assert admin.get(f"/admin/trafego/{t['id_tarefa_agente']}").status_code == 200
 
 
@@ -53,10 +62,16 @@ def test_tarefa_de_teste_assincrona_modo_manual(agentes_aprovados, admin):
         assert "202" in json.loads(r.headers["HX-Trigger"])["aviso"]["texto"]
         t = _ultima_tarefa("a2.gerar_lembretes")
         assert t["status"] == "AGUARDANDO" and t["modo"] == "ASSINCRONO" and t["expira_em"]
-        env = httpx.post(f"{AGENTES['A2']}/api/tarefas/{t['id_mensagem']}/enviar", json={"variante": "nenhum"}, timeout=20).json()
+        env = httpx.post(
+            f"{AGENTES['A2']}/api/tarefas/{t['id_mensagem']}/enviar", json={"variante": "nenhum"}, timeout=20
+        ).json()
         assert env["status"] == "respondida", env
-        t2 = _db().linha("SELECT * FROM orquestracao.tarefa_agente WHERE id_mensagem = :i", i=t["id_mensagem"])
-        assert t2["status"] == "RESPONDIDA" and t2["resultado"]["id_mensagem"] == env["resultado"]["id_mensagem"]
+        t2 = _db().linha(
+            "SELECT * FROM orquestracao.tarefa_agente WHERE id_mensagem = :i", i=t["id_mensagem"]
+        )
+        assert (
+            t2["status"] == "RESPONDIDA" and t2["resultado"]["id_mensagem"] == env["resultado"]["id_mensagem"]
+        )
         # repetir o mesmo RESULTADO é idempotente; outro RESULTADO para a mesma tarefa é recusado
         from a0.agentes import resultados
 
@@ -76,8 +91,14 @@ def test_resultado_assincrono_exige_token(no_ar):
 
 
 def test_registro_com_codigo_errado(no_ar):
-    r = httpx.post(f"{A0}/agentes/registrar", json={"codigo_registro": "errado", "cartao": {"agente": "A1"},
-                                                     "endereco": {"esquema": "http", "host": "x", "porta": 1}})
+    r = httpx.post(
+        f"{A0}/agentes/registrar",
+        json={
+            "codigo_registro": "errado",
+            "cartao": {"agente": "A1"},
+            "endereco": {"esquema": "http", "host": "x", "porta": 1},
+        },
+    )
     assert r.status_code == 403
 
 
@@ -86,12 +107,18 @@ def test_expiracao_de_tarefa_assincrona(agentes_aprovados):
     from a0.agentes import resultados
 
     id_msg = str(uuid.uuid4())
-    bd.executar("""INSERT INTO orquestracao.tarefa_agente (id_mensagem, acao, destino, status, modo, tarefa, expira_em, thread_id)
+    bd.executar(
+        """INSERT INTO orquestracao.tarefa_agente (id_mensagem, acao, destino, status, modo, tarefa, expira_em, thread_id)
                    VALUES (:i, 'a2.gerar_lembretes', 'A2', 'AGUARDANDO', 'ASSINCRONO', '{}'::jsonb, now() - interval '1 minute',
-                           'teste:pytest')""", i=id_msg)
+                           'teste:pytest')""",
+        i=id_msg,
+    )
     vencidas = resultados.expirar_vencidas()
     assert id_msg in [str(v["id_mensagem"]) for v in vencidas]
-    assert bd.valor("SELECT status FROM orquestracao.tarefa_agente WHERE id_mensagem = :i", i=id_msg) == "EXPIRADA"
+    assert (
+        bd.valor("SELECT status FROM orquestracao.tarefa_agente WHERE id_mensagem = :i", i=id_msg)
+        == "EXPIRADA"
+    )
 
 
 def test_link_de_arquivo(tmp_path, monkeypatch):
@@ -110,11 +137,19 @@ def test_link_de_arquivo(tmp_path, monkeypatch):
     bd.executar("DELETE FROM orquestracao.arquivo WHERE id_arquivo = :i", i=ida)
 
 
-@pytest.mark.parametrize("login,url,esperado", [
-    ("10002", "/admin/agentes", 403), ("10002", "/admin/trafego", 403), ("rh", "/admin/trafego", 200),
-    ("rh", "/admin/agentes", 403), ("gestor", "/admin/saude", 403), ("tst", "/admin/agentes", 403),
-    ("auditor", "/admin/trafego", 403), ("admin", "/admin/saude", 200),
-])
+@pytest.mark.parametrize(
+    "login,url,esperado",
+    [
+        ("10002", "/admin/agentes", 403),
+        ("10002", "/admin/trafego", 403),
+        ("rh", "/admin/trafego", 200),
+        ("rh", "/admin/agentes", 403),
+        ("gestor", "/admin/saude", 403),
+        ("tst", "/admin/agentes", 403),
+        ("auditor", "/admin/trafego", 403),
+        ("admin", "/admin/saude", 200),
+    ],
+)
 def test_permissoes_por_perfil(no_ar, login, url, esperado):
     s = Sessao(login)
     if login == "10002":  # primeiro acesso: aceita o aviso de privacidade
@@ -137,23 +172,35 @@ def test_post_sem_csrf_recusado(admin):
 def test_login_bloqueia_depois_de_5_falhas(no_ar):
     bd = _db()
     login = "10399"
-    bd.executar("UPDATE cadastro.usuario SET falhas_login = 0, bloqueado_ate = NULL WHERE login = :l", l=login)
+    bd.executar(
+        "UPDATE cadastro.usuario SET falhas_login = 0, bloqueado_ate = NULL WHERE login = :l", l=login
+    )
     try:
         for _ in range(5):
             assert Sessao(login, "errada").status_login == 401
         assert bd.valor("SELECT bloqueado_ate > now() FROM cadastro.usuario WHERE login = :l", l=login)
         assert Sessao(login, "1234").status_login == 401  # bloqueado: nem a senha certa entra
         assert Sessao("nao-existe", "1234").status_login == 401
-        eventos = [r["evento"] for r in bd.linhas("SELECT evento FROM orquestracao.log_acesso WHERE login = :l ORDER BY id_log DESC LIMIT 7", l=login)]
+        eventos = [
+            r["evento"]
+            for r in bd.linhas(
+                "SELECT evento FROM orquestracao.log_acesso WHERE login = :l ORDER BY id_log DESC LIMIT 7",
+                l=login,
+            )
+        ]
         assert "LOGIN_BLOQUEIO" in eventos
     finally:
-        bd.executar("UPDATE cadastro.usuario SET falhas_login = 0, bloqueado_ate = NULL WHERE login = :l", l=login)
+        bd.executar(
+            "UPDATE cadastro.usuario SET falhas_login = 0, bloqueado_ate = NULL WHERE login = :l", l=login
+        )
     assert Sessao(login, "1234").status_login == 303
 
 
 def test_cabecalhos_de_seguranca(no_ar):
     r = httpx.get(f"{A0}/entrar")
-    assert r.headers["x-frame-options"] == "DENY" and "script-src 'self'" in r.headers["content-security-policy"]
+    assert (
+        r.headers["x-frame-options"] == "DENY" and "script-src 'self'" in r.headers["content-security-policy"]
+    )
     assert re.search(r"HttpOnly", r.headers.get("set-cookie", ""), re.I)
 
 

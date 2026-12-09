@@ -37,7 +37,11 @@ CODIGO_REGISTRO = os.environ.get("CODIGO_REGISTRO", "dev-registro-1234")
 PASTA_DADOS = os.environ.get("PASTA_DADOS", "/dados")
 VERSAO = "0.1.0-sim"
 INTERVALO_SINAL = int(os.environ.get("INTERVALO_SINAL_S", "60"))
-NOMES = {"A1": "A1 — Recepção de atestados", "A2": "A2 — Bem-estar e orientação", "A3": "A3 — Apoio, prazos e alertas"}
+NOMES = {
+    "A1": "A1 — Recepção de atestados",
+    "A2": "A2 — Bem-estar e orientação",
+    "A3": "A3 — Apoio, prazos e alertas",
+}
 
 BASE = Path(__file__).parent
 STATIC = Path(os.environ.get("STATIC_DIR", BASE / "static"))
@@ -51,8 +55,16 @@ transporte: httpx.AsyncBaseTransport | None = None  # os testes trocam por um tr
 
 
 def cartao() -> dict:
-    return {"agente": AGENTE, "nome": NOMES.get(AGENTE, AGENTE), "versao": VERSAO, "protocolo": "sinergia/1", "transporte": "REST",
-            "simulado": True, "modo": modo(), "acoes": acoes_do_agente(AGENTE)}
+    return {
+        "agente": AGENTE,
+        "nome": NOMES.get(AGENTE, AGENTE),
+        "versao": VERSAO,
+        "protocolo": "sinergia/1",
+        "transporte": "REST",
+        "simulado": True,
+        "modo": modo(),
+        "acoes": acoes_do_agente(AGENTE),
+    }
 
 
 def modo() -> str:
@@ -61,8 +73,11 @@ def modo() -> str:
 
 # ----------------------------------------------------------------------- cadastro e sinal de vida
 async def registrar(cliente: httpx.AsyncClient) -> None:
-    corpo = {"codigo_registro": CODIGO_REGISTRO, "cartao": cartao(),
-             "endereco": {"esquema": "http", "host": HOST_PUBLICO, "porta": PORTA}}
+    corpo = {
+        "codigo_registro": CODIGO_REGISTRO,
+        "cartao": cartao(),
+        "endereco": {"esquema": "http", "host": HOST_PUBLICO, "porta": PORTA},
+    }
     r = await cliente.post(f"{A0_URL}/agentes/registrar", json=corpo)
     if r.status_code >= 400:
         armazem.set("situacao", "recusado")
@@ -77,8 +92,11 @@ async def registrar(cliente: httpx.AsyncClient) -> None:
 
 async def sinal(cliente: httpx.AsyncClient) -> None:
     token = armazem.get("token")
-    r = await cliente.post(f"{A0_URL}/agentes/{AGENTE}/sinal", headers={"Authorization": f"Bearer {token}"},
-                           json={"versao": VERSAO, "modo": modo(), "tarefas_pendentes": armazem.pendentes()})
+    r = await cliente.post(
+        f"{A0_URL}/agentes/{AGENTE}/sinal",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"versao": VERSAO, "modo": modo(), "tarefas_pendentes": armazem.pendentes()},
+    )
     if r.status_code in (401, 403, 404):  # o A0 não reconhece mais o token: cadastra de novo
         armazem.set("token", None)
         armazem.set("situacao", "sem_cadastro")
@@ -140,7 +158,9 @@ def _autorizado(request: Request) -> bool:
 
 
 def _erros(exc: ValidationError) -> list[dict]:
-    return [{"campo": ".".join(str(p) for p in e["loc"]) or "(envelope)", "erro": e["msg"]} for e in exc.errors()]
+    return [
+        {"campo": ".".join(str(p) for p in e["loc"]) or "(envelope)", "erro": e["msg"]} for e in exc.errors()
+    ]
 
 
 async def _baixar_arquivo(id_mensagem: str, arquivo: dict) -> None:
@@ -153,8 +173,12 @@ async def _baixar_arquivo(id_mensagem: str, arquivo: dict) -> None:
             return
         sha = hashlib.sha256(r.content).hexdigest()
         ok = not arquivo.get("sha256") or sha == arquivo["sha256"]
-        armazem.atualizar(id_mensagem, arquivo=r.content, arquivo_mime=arquivo.get("mime") or r.headers.get("content-type"),
-                          arquivo_status="ok (sha256 confere)" if ok else "sha256 diferente!")
+        armazem.atualizar(
+            id_mensagem,
+            arquivo=r.content,
+            arquivo_mime=arquivo.get("mime") or r.headers.get("content-type"),
+            arquivo_status="ok (sha256 confere)" if ok else "sha256 diferente!",
+        )
     except httpx.HTTPError as exc:
         armazem.atualizar(id_mensagem, arquivo_status=f"erro ao baixar: {exc.__class__.__name__}")
 
@@ -170,9 +194,13 @@ async def receber_tarefa(request: Request):
     try:
         tarefa = modelos.validar_tarefa(dados)
     except ValidationError as exc:
-        return JSONResponse({"erro": "envelope sinergia/1 inválido", "detalhes": _erros(exc)}, status_code=422)
+        return JSONResponse(
+            {"erro": "envelope sinergia/1 inválido", "detalhes": _erros(exc)}, status_code=422
+        )
     if tarefa.destino != AGENTE:
-        return JSONResponse({"erro": f"esta TAREFA é para o {tarefa.destino}, e eu sou o {AGENTE}"}, status_code=422)
+        return JSONResponse(
+            {"erro": f"esta TAREFA é para o {tarefa.destino}, e eu sou o {AGENTE}"}, status_code=422
+        )
     t = json.loads(tarefa.model_dump_json())
     existente = armazem.obter(t["id_mensagem"])
     if existente:  # mensagem repetida: devolve o mesmo resultado
@@ -186,7 +214,9 @@ async def receber_tarefa(request: Request):
         asyncio.create_task(_baixar_arquivo(t["id_mensagem"], arquivo))
     if m == "manual":
         log.info("TAREFA %s (%s) aguardando resposta manual", t["acao"], t["id_mensagem"])
-        return JSONResponse({"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}, status_code=202)
+        return JSONResponse(
+            {"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}, status_code=202
+        )
     variante = modelos.escolher_variante(AGENTE, t, (armazem.get("variantes") or {}).get(t["acao"]))
     try:
         resultado = modelos.montar_resultado(AGENTE, t, variante)
@@ -196,16 +226,28 @@ async def receber_tarefa(request: Request):
     atraso = float(armazem.get("atraso", 0) or 0)
     if atraso:
         await asyncio.sleep(atraso)
-    armazem.atualizar(t["id_mensagem"], status="respondida", resultado=resultado, variante=variante, enviado_em=agora(),
-                      resposta_a0={"http": 200, "via": "resposta síncrona"})
+    armazem.atualizar(
+        t["id_mensagem"],
+        status="respondida",
+        resultado=resultado,
+        variante=variante,
+        enviado_em=agora(),
+        resposta_a0={"http": 200, "via": "resposta síncrona"},
+    )
     log.info("TAREFA %s respondida automaticamente (%s)", t["acao"], variante)
     return JSONResponse(resultado)
 
 
 @app.get("/saude")
 def saude():
-    return {"ok": True, "agente": AGENTE, "versao": VERSAO, "modo": modo(), "tarefas_pendentes": armazem.pendentes(),
-            "situacao_cadastro": armazem.get("situacao")}
+    return {
+        "ok": True,
+        "agente": AGENTE,
+        "versao": VERSAO,
+        "modo": modo(),
+        "tarefas_pendentes": armazem.pendentes(),
+        "situacao_cadastro": armazem.get("situacao"),
+    }
 
 
 @app.get("/cartao")
@@ -223,7 +265,9 @@ async def enviar_resultado(id_mensagem: str, variante: str | None = None, corpo:
     token = armazem.get("token")
     try:
         async with httpx.AsyncClient(timeout=30, transport=transporte) as cliente:
-            r = await cliente.post(f"{A0_URL}/agentes/resultados", json=resultado, headers={"Authorization": f"Bearer {token}"})
+            r = await cliente.post(
+                f"{A0_URL}/agentes/resultados", json=resultado, headers={"Authorization": f"Bearer {token}"}
+            )
         try:
             corpo_resp = r.json()
         except ValueError:
@@ -232,8 +276,14 @@ async def enviar_resultado(id_mensagem: str, variante: str | None = None, corpo:
         status = "respondida" if r.status_code < 300 else "erro"
     except httpx.HTTPError as exc:
         resposta, status = {"http": None, "erro": f"sem contato com o A0: {exc.__class__.__name__}"}, "erro"
-    armazem.atualizar(id_mensagem, status=status, resultado=resultado, variante=variante or "editado", enviado_em=agora(),
-                      resposta_a0=resposta)
+    armazem.atualizar(
+        id_mensagem,
+        status=status,
+        resultado=resultado,
+        variante=variante or "editado",
+        enviado_em=agora(),
+        resposta_a0=resposta,
+    )
     return {"status": status, "resposta_a0": resposta, "resultado": resultado}
 
 
@@ -280,14 +330,27 @@ async def api_config(request: Request):
 
 @app.get("/api/estado")
 def api_estado():
-    return {"agente": AGENTE, "situacao": armazem.get("situacao"), "ultimo_sinal": armazem.get("ultimo_sinal"),
-            "ultimo_erro": armazem.get("ultimo_erro"), "tem_token": bool(armazem.get("token")), "modo": modo()}
+    return {
+        "agente": AGENTE,
+        "situacao": armazem.get("situacao"),
+        "ultimo_sinal": armazem.get("ultimo_sinal"),
+        "ultimo_erro": armazem.get("ultimo_erro"),
+        "tem_token": bool(armazem.get("token")),
+        "modo": modo(),
+    }
 
 
 # ----------------------------------------------------------------------- console (HTMX)
 def _contexto_cabecalho() -> dict:
-    return {"situacao": armazem.get("situacao"), "ultimo_sinal": armazem.get("ultimo_sinal"), "ultimo_erro": armazem.get("ultimo_erro"),
-            "modo": modo(), "atraso": armazem.get("atraso", 0), "pendentes": armazem.pendentes(), "a0_url": A0_URL}
+    return {
+        "situacao": armazem.get("situacao"),
+        "ultimo_sinal": armazem.get("ultimo_sinal"),
+        "ultimo_erro": armazem.get("ultimo_erro"),
+        "modo": modo(),
+        "atraso": armazem.get("atraso", 0),
+        "pendentes": armazem.pendentes(),
+        "a0_url": A0_URL,
+    }
 
 
 def _padroes_efetivos() -> dict:
@@ -296,15 +359,24 @@ def _padroes_efetivos() -> dict:
 
 
 def _opcoes_variantes(acao: str) -> list[str]:
-    virtuais = [v for v in ("conforme_decisao", "conforme_intencao") if modelos.padroes(AGENTE).get(acao) == v]
+    virtuais = [
+        v for v in ("conforme_decisao", "conforme_intencao") if modelos.padroes(AGENTE).get(acao) == v
+    ]
     return virtuais + modelos.variantes(AGENTE, acao)
 
 
 @app.get("/", response_class=HTMLResponse)
 def console(request: Request):
-    return templates.TemplateResponse(request, "console.html", {
-        **_contexto_cabecalho(), "tarefas": armazem.listar(), "padroes": _padroes_efetivos(),
-        "opcoes": {a: _opcoes_variantes(a) for a in modelos.acoes(AGENTE)}})
+    return templates.TemplateResponse(
+        request,
+        "console.html",
+        {
+            **_contexto_cabecalho(),
+            "tarefas": armazem.listar(),
+            "padroes": _padroes_efetivos(),
+            "opcoes": {a: _opcoes_variantes(a) for a in modelos.acoes(AGENTE)},
+        },
+    )
 
 
 @app.get("/parcial/cabecalho", response_class=HTMLResponse)
@@ -323,19 +395,30 @@ def parcial_detalhe(request: Request, id_mensagem: str, variante: str | None = N
     if not reg:
         return HTMLResponse('<p class="text-sm text-slate-500">Tarefa não encontrada.</p>', status_code=404)
     acao = reg["tarefa"]["acao"]
-    escolhida = variante or modelos.escolher_variante(AGENTE, reg["tarefa"], (armazem.get("variantes") or {}).get(acao))
+    escolhida = variante or modelos.escolher_variante(
+        AGENTE, reg["tarefa"], (armazem.get("variantes") or {}).get(acao)
+    )
     corpo = modelos.corpo_editavel(AGENTE, reg["tarefa"], escolhida)
     reg.pop("arquivo", None)
-    return templates.TemplateResponse(request, "_detalhe.html", {
-        "t": reg, "variantes": modelos.variantes(AGENTE, acao), "escolhida": escolhida,
-        "corpo": json.dumps(corpo, ensure_ascii=False, indent=2)})
+    return templates.TemplateResponse(
+        request,
+        "_detalhe.html",
+        {
+            "t": reg,
+            "variantes": modelos.variantes(AGENTE, acao),
+            "escolhida": escolhida,
+            "corpo": json.dumps(corpo, ensure_ascii=False, indent=2),
+        },
+    )
 
 
 @app.get("/parcial/corpo/{id_mensagem}", response_class=HTMLResponse)
 def parcial_corpo(request: Request, id_mensagem: str, variante: str):
     reg = armazem.obter(id_mensagem)
     corpo = modelos.corpo_editavel(AGENTE, reg["tarefa"], variante) if reg else {}
-    return templates.TemplateResponse(request, "_editor.html", {"corpo": json.dumps(corpo, ensure_ascii=False, indent=2)})
+    return templates.TemplateResponse(
+        request, "_editor.html", {"corpo": json.dumps(corpo, ensure_ascii=False, indent=2)}
+    )
 
 
 @app.get("/tarefas/{id_mensagem}/arquivo")
@@ -351,8 +434,11 @@ async def console_enviar(request: Request, id_mensagem: str, corpo: str = Form(.
     try:
         dados = json.loads(corpo)
         r = await enviar_resultado(id_mensagem, corpo=dados)
-        msg = ("ok", f"RESULTADO enviado. O A0 respondeu HTTP {r['resposta_a0'].get('http')}.") if r["status"] == "respondida" else (
-            "erro", f"O A0 não aceitou: {json.dumps(r['resposta_a0'], ensure_ascii=False)[:300]}")
+        msg = (
+            ("ok", f"RESULTADO enviado. O A0 respondeu HTTP {r['resposta_a0'].get('http')}.")
+            if r["status"] == "respondida"
+            else ("erro", f"O A0 não aceitou: {json.dumps(r['resposta_a0'], ensure_ascii=False)[:300]}")
+        )
     except json.JSONDecodeError as exc:
         msg = ("erro", f"JSON inválido: {exc}")
     except ValidationError as exc:
@@ -379,7 +465,12 @@ def console_atraso(request: Request, atraso: float = Form(0)):
 @app.post("/parcial/variante", response_class=HTMLResponse)
 def console_variante(acao: str = Form(...), variante: str = Form(...)):
     armazem.set("variantes", {**(armazem.get("variantes") or {}), acao: variante})
-    return HTMLResponse("", headers={"HX-Trigger": json.dumps({"aviso": {"tipo": "ok", "texto": f"Padrão de {acao}: {variante}"}})})
+    return HTMLResponse(
+        "",
+        headers={
+            "HX-Trigger": json.dumps({"aviso": {"tipo": "ok", "texto": f"Padrão de {acao}: {variante}"}})
+        },
+    )
 
 
 @app.post("/parcial/recadastrar", response_class=HTMLResponse)

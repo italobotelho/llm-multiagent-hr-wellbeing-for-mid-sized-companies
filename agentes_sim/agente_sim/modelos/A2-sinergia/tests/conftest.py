@@ -57,6 +57,7 @@ def repositorio():
 def agente(store, embedder, config, repositorio):
     def _criar(llm=None):
         return AgenteA2(llm=llm, store=store, embedder=embedder, repositorio=repositorio, config=config)
+
     return _criar
 
 
@@ -68,18 +69,36 @@ def tarefa():
         contador["n"] += 1
         idm = extra.pop("id_mensagem", f"t-900-{contador['n']:02d}")
         base = {
-            "protocolo": "sinergia/1", "id_mensagem": idm, "tipo": "TAREFA", "acao": acao,
-            "origem": "A0", "destino": "A2",
+            "protocolo": "sinergia/1",
+            "id_mensagem": idm,
+            "tipo": "TAREFA",
+            "acao": acao,
+            "origem": "A0",
+            "destino": "A2",
             "correlacao": {"id_caso": None, "thread_id": f"chat-{id_colaborador}-900", "id_tarefa": idm},
-            "contexto": {"id_colaborador": id_colaborador, "id_empresa": 1, "perfil": "colaborador",
-                         "canal": "chat", "data_hora": "2026-11-25T09:00:00-03:00"},
+            "contexto": {
+                "id_colaborador": id_colaborador,
+                "id_empresa": 1,
+                "perfil": "colaborador",
+                "canal": "chat",
+                "data_hora": "2026-11-25T09:00:00-03:00",
+            },
             "payload": payload,
         }
         base.update(extra)
         return base
+
     return _t
 
 
 def json_llm(resposta: str, ids: list[str], cobertura="total", relato=None, sensivel=False) -> str:
-    return json.dumps({"resposta": resposta, "ids_usados": ids, "cobertura": cobertura,
-                       "sensivel": sensivel, "relato_epi": relato}, ensure_ascii=False)
+    return json.dumps(
+        {
+            "resposta": resposta,
+            "ids_usados": ids,
+            "cobertura": cobertura,
+            "sensivel": sensivel,
+            "relato_epi": relato,
+        },
+        ensure_ascii=False,
+    )

@@ -30,9 +30,11 @@ HOSTS_PERMITIDOS = {"127.0.0.1", "localhost", "[::1]"}
 CABECALHO_TOKEN = "X-A2-Token"
 ROTA_SESSAO = "/api/sessao"
 
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-       "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
-       "frame-ancestors 'none'")
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
 
 
 def novo_token() -> str:
@@ -60,7 +62,7 @@ def _origem_ok(origem: str | None) -> bool:
         return origem is None
     for prefixo in ("http://", "https://"):
         if origem.startswith(prefixo):
-            return _host_ok(origem[len(prefixo):].split("/")[0])
+            return _host_ok(origem[len(prefixo) :].split("/")[0])
     return False
 
 
@@ -72,7 +74,9 @@ class Blindagem(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         cliente = request.client.host if request.client else None
         if not _loopback(cliente):
-            return JSONResponse({"detail": "Acesso permitido apenas a partir deste computador."}, status_code=403)
+            return JSONResponse(
+                {"detail": "Acesso permitido apenas a partir deste computador."}, status_code=403
+            )
         if not _host_ok(request.headers.get("host")):
             return JSONResponse({"detail": "Host não permitido."}, status_code=400)
         caminho = request.url.path
@@ -80,7 +84,8 @@ class Blindagem(BaseHTTPMiddleware):
             if not _origem_ok(request.headers.get("origin")):
                 return JSONResponse({"detail": "Origem não permitida."}, status_code=403)
             if caminho != ROTA_SESSAO and not secrets.compare_digest(
-                    request.headers.get(CABECALHO_TOKEN, ""), self.token):
+                request.headers.get(CABECALHO_TOKEN, ""), self.token
+            ):
                 return JSONResponse({"detail": "Sessão inválida. Recarregue a página."}, status_code=401)
 
         resposta = await call_next(request)

@@ -182,9 +182,7 @@ def _renderizar_sidebar() -> tuple[ClienteConexaoA0A1, dict[str, Any]]:
             "Persistência do A1",
             options=opcoes_repo,
             format_func=lambda x: (
-                "Memória (RepositorioA1Memoria)"
-                if x == "memoria"
-                else "PostgreSQL 16 (DATABASE_URL)"
+                "Memória (RepositorioA1Memoria)" if x == "memoria" else "PostgreSQL 16 (DATABASE_URL)"
             ),
             key="sb_modo_repo",
         )
@@ -210,9 +208,7 @@ def _renderizar_sidebar() -> tuple[ClienteConexaoA0A1, dict[str, Any]]:
         modo_llm: ModoLLMConexao = st.radio(
             "Cliente LLM",
             options=opcoes_llm,
-            format_func=lambda x: (
-                "Groq Cloud Real" if x == "groq" else "MockLLM Determinístico (Offline)"
-            ),
+            format_func=lambda x: "Groq Cloud Real" if x == "groq" else "MockLLM Determinístico (Offline)",
             key="sb_modo_llm",
         )
         modelos_lista = list(_MODELOS_GROQ_SUGERIDOS)
@@ -483,9 +479,7 @@ def _renderizar_aba_simulador(
             "Caso ativo (desambiguação por id_caso / thread_id)",
             options=ids_casos,
             index=ids_casos.index(st.session_state.painel_id_caso_ativo),
-            format_func=lambda cid: (
-                f"Caso #{cid} ({casos[cid].thread_id}) — {casos[cid].estado_atual}"
-            ),
+            format_func=lambda cid: f"Caso #{cid} ({casos[cid].thread_id}) — {casos[cid].estado_atual}",
             key="sim_select_caso",
         )
         if id_selecionado != st.session_state.painel_id_caso_ativo:
@@ -509,15 +503,9 @@ def _renderizar_aba_simulador(
     caso = _obter_caso_ativo()
 
     amostras = garantir_atestados_sinteticos(cfg.atestados_storage_dir)
-    opcoes_amostras = {
-        f"{a.id_amostra} (PNG)": (a.arquivo_png, "image/png", a.sha256_png)
-        for a in amostras
-    }
+    opcoes_amostras = {f"{a.id_amostra} (PNG)": (a.arquivo_png, "image/png", a.sha256_png) for a in amostras}
     opcoes_amostras.update(
-        {
-            f"{a.id_amostra} (PDF)": (a.arquivo_pdf, "application/pdf", a.sha256_pdf)
-            for a in amostras
-        }
+        {f"{a.id_amostra} (PDF)": (a.arquivo_pdf, "application/pdf", a.sha256_pdf) for a in amostras}
     )
 
     st.caption("Cenários rápidos de demonstração (pré-configuram registro inicial + amostra):")
@@ -749,20 +737,14 @@ def _renderizar_aba_simulador(
                                 f"no documento = `{div.get('no_documento')}` vs informado antes = `{div.get('informado')}`"
                             )
                     itens_revisao = list(revisao.get("itens") or [])
-                    baixos = [
-                        it["rotulo"]
-                        for it in itens_revisao
-                        if it.get("status") == "baixa_confianca"
-                    ]
+                    baixos = [it["rotulo"] for it in itens_revisao if it.get("status") == "baixa_confianca"]
                     if baixos:
                         st.info(
                             f"Campos com confiança < {cfg.limiar_confianca_campo:.2f} "
                             f"(esvaziados para preenchimento manual): {', '.join(baixos)}"
                         )
 
-                    diag_cid_card = _obter_diagnostico_cid_para_card(
-                        caso, ext, cliente, cfg
-                    )
+                    diag_cid_card = _obter_diagnostico_cid_para_card(caso, ext, cliente, cfg)
                     grid_cols = st.columns(2)
                     for idx_item, item in enumerate(itens_revisao):
                         with grid_cols[idx_item % 2]:
@@ -933,9 +915,7 @@ def _renderizar_aba_simulador(
                                 "inicio": ed_ini.isoformat() if ed_ini is not None else None,
                                 "fim": ed_fim.isoformat() if ed_fim is not None else None,
                             },
-                            "data_emissao": (
-                                ed_emissao.isoformat() if ed_emissao is not None else None
-                            ),
+                            "data_emissao": (ed_emissao.isoformat() if ed_emissao is not None else None),
                             "profissional": {
                                 "conselho": ed_conselho.strip() or None,
                                 "numero": ed_numero.strip() or None,
@@ -1106,9 +1086,7 @@ def _renderizar_aba_simulador(
                         f"{status_res} ({troca.latencia_ms} ms)"
                     )
                     with st.expander(titulo_exp, expanded=(idx == 1)):
-                        schema_ok = (
-                            troca.schema_tarefa_valido and troca.schema_resultado_valido
-                        )
+                        schema_ok = troca.schema_tarefa_valido and troca.schema_resultado_valido
                         badges = (
                             renderizar_badge_status(status_res, variante)
                             + " "
@@ -1130,17 +1108,13 @@ def _renderizar_aba_simulador(
                         if res.get("eventos"):
                             st.caption(f"Eventos: `{res['eventos']}`")
 
-                        tab_t, tab_r = st.tabs(
-                            ["TAREFA (A0 -> A1)", "RESULTADO (A1 -> A0)"]
-                        )
+                        tab_t, tab_r = st.tabs(["TAREFA (A0 -> A1)", "RESULTADO (A1 -> A0)"])
                         with tab_t:
                             st.json(troca.tarefa)
                         with tab_r:
                             st.json(troca.resultado)
             else:
-                st.info(
-                    "Envie uma conversa, documento ou fixture para inspecionar o protocolo `sinergia/1`."
-                )
+                st.info("Envie uma conversa, documento ou fixture para inspecionar o protocolo `sinergia/1`.")
 
 
 def _renderizar_aba_contratos(
@@ -1258,7 +1232,9 @@ def _renderizar_aba_inspetor(cliente: ClienteConexaoA0A1) -> None:
     )
     for chave, titulo in nomes:
         registros = tabelas.get(chave, [])
-        with st.expander(f"{titulo} ({len(registros)} registro(s))", expanded=(chave in {"atestado", "cid_restrito"})):
+        with st.expander(
+            f"{titulo} ({len(registros)} registro(s))", expanded=(chave in {"atestado", "cid_restrito"})
+        ):
             if registros:
                 st.dataframe(registros, width="stretch")
             else:
@@ -1308,11 +1284,7 @@ def _renderizar_aba_inspetor(cliente: ClienteConexaoA0A1) -> None:
                     if cliente.modo_repo == "postgres"
                     else "repositório em memória (`RepositorioA1Memoria`)"
                 )
-                nome_doenca_salvo = (
-                    diag_consulta.get("nome_doenca")
-                    or diag_consulta.get("descricao")
-                    or ""
-                )
+                nome_doenca_salvo = diag_consulta.get("nome_doenca") or diag_consulta.get("descricao") or ""
                 st.success(
                     f"CID `{diag_consulta.get('codigo_cid')}` ({nome_doenca_salvo}) "
                     f"consultado via {fonte_txt} e salvo em {destino_repo}."
@@ -1325,9 +1297,7 @@ def _renderizar_aba_inspetor(cliente: ClienteConexaoA0A1) -> None:
                 placeholder="Ex.: ME84, M54, lombar",
                 key="insp_filtro_cid",
             )
-            cids_catalogo = cliente.listar_catalogo_cids(
-                filtro=filtro_cid or None, limite=200
-            )
+            cids_catalogo = cliente.listar_catalogo_cids(filtro=filtro_cid or None, limite=200)
             if cids_catalogo:
                 st.dataframe(cids_catalogo, width="stretch")
             else:
@@ -1344,9 +1314,7 @@ def _renderizar_aba_diagnostico_e_metricas(meta: dict[str, Any]) -> None:
             "URL HTTP A1 para diagnóstico", value="http://localhost:8001", key="diag_url_a1"
         )
     with d2:
-        url_a0_diag = st.text_input(
-            "URL HTTP A0 para diagnóstico (opcional)", value="", key="diag_url_a0"
-        )
+        url_a0_diag = st.text_input("URL HTTP A0 para diagnóstico (opcional)", value="", key="diag_url_a0")
     with d3:
         testar_groq = st.checkbox("Testar ping real na Groq", value=False, key="diag_ping_groq")
         testar_who = st.checkbox("Testar consulta real na API WHO", value=False, key="diag_ping_who")
@@ -1485,9 +1453,7 @@ def main() -> None:
     }
     var_llm: VarianteBadge = "ok" if meta["modo_llm"] == "groq" else "neutro"
     var_cid: VarianteBadge = "ok" if cfg_ativa.politica_extrair_cid else "neutro"
-    who_cred_ok = bool(
-        cfg_ativa.who_icd_client_id.strip() and cfg_ativa.who_icd_client_secret.strip()
-    )
+    who_cred_ok = bool(cfg_ativa.who_icd_client_id.strip() and cfg_ativa.who_icd_client_secret.strip())
     if cfg_ativa.who_icd_enabled and who_cred_ok:
         rotulo_who, var_who = "Ativa (OMS)", "api"
     elif cfg_ativa.who_icd_enabled:
@@ -1495,9 +1461,7 @@ def main() -> None:
     else:
         rotulo_who, var_who = "Desativada", "neutro"
     var_estado: VarianteBadge = (
-        "aviso"
-        if caso_topo.aguardando_hitl
-        else ("ok" if caso_topo.estado_atual == "VALIDADO" else "neutro")
+        "aviso" if caso_topo.aguardando_hitl else ("ok" if caso_topo.estado_atual == "VALIDADO" else "neutro")
     )
     itens_barra: list[tuple[str, str, VarianteBadge]] = [
         ("Transporte", rotulos_transp_curto[meta["modo_transporte"]], "neutro"),

@@ -61,16 +61,10 @@ def test_nomes_compativeis_abreviacao_acentos_e_divergencias() -> None:
 
 
 def test_detectar_divergencias_fixture_carla_dias() -> None:
-    tarefa_json = _carregar_fixture(
-        "a1.processar_documento/carla_divergencia_dias.tarefa.json"
-    )
-    esperado_json = _carregar_fixture(
-        "a1.processar_documento/carla_divergencia_dias.esperado.json"
-    )
+    tarefa_json = _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
+    esperado_json = _carregar_fixture("a1.processar_documento/carla_divergencia_dias.esperado.json")
     tarefa = TarefaA1.model_validate(tarefa_json)
-    extraido = AtestadoExtraido.model_validate(
-        esperado_json["payload"]["atestado_extraido"]
-    )
+    extraido = AtestadoExtraido.model_validate(esperado_json["payload"]["atestado_extraido"])
 
     divergencias = detectar_divergencias(extraido, tarefa.registro_inicial)
     assert len(divergencias) == 1
@@ -119,15 +113,13 @@ def test_calcular_prazo_entrega_fisica_com_fim_de_semana_e_feriado() -> None:
     assert calcular_prazo_entrega_fisica(date(2026, 11, 13)) == date(2026, 11, 18)
 
     # Considerando feriado em 16/11 -> retorno em 17/11 -> +2 dias úteis = 19/11
-    assert calcular_prazo_entrega_fisica(
-        date(2026, 11, 13), feriados=[date(2026, 11, 16)]
-    ) == date(2026, 11, 19)
+    assert calcular_prazo_entrega_fisica(date(2026, 11, 13), feriados=[date(2026, 11, 16)]) == date(
+        2026, 11, 19
+    )
 
 
 def test_validar_dados_confirmados_fixtures_valido_manual_e_invalido() -> None:
-    tarefa_ok = TarefaA1.model_validate(
-        _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
-    )
+    tarefa_ok = TarefaA1.model_validate(_carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json"))
     esperado_ok = _carregar_fixture("a1.confirmar/carla_confirmado_ia.esperado.json")
     payload_ok = tarefa_ok.validar_payload_acao()
     assert isinstance(payload_ok, PayloadConfirmarTarefa)
@@ -138,9 +130,7 @@ def test_validar_dados_confirmados_fixtures_valido_manual_e_invalido() -> None:
     )
     assert res_ia.valido is True
     assert res_ia.origem == esperado_ok["payload"]["origem"]
-    assert res_ia.prazo_entrega_fisica == date.fromisoformat(
-        esperado_ok["payload"]["prazo_entrega_fisica"]
-    )
+    assert res_ia.prazo_entrega_fisica == date.fromisoformat(esperado_ok["payload"]["prazo_entrega_fisica"])
     assert res_ia.mensagem_usuario == esperado_ok["saidas"][0]["texto"]
 
     # Correção manual -> origem = MANUAL
@@ -152,9 +142,7 @@ def test_validar_dados_confirmados_fixtures_valido_manual_e_invalido() -> None:
     assert res_manual.origem == "MANUAL"
 
     # Datas inválidas (fim < inicio) -> reproduz datas_invalidas.esperado.json
-    tarefa_inv = TarefaA1.model_validate(
-        _carregar_fixture("a1.confirmar/datas_invalidas.tarefa.json")
-    )
+    tarefa_inv = TarefaA1.model_validate(_carregar_fixture("a1.confirmar/datas_invalidas.tarefa.json"))
     esperado_inv = _carregar_fixture("a1.confirmar/datas_invalidas.esperado.json")
     payload_inv = tarefa_inv.validar_payload_acao()
     assert isinstance(payload_inv, PayloadConfirmarTarefa)
@@ -185,9 +173,7 @@ def test_validar_regras_e2_inativo_profissional_cid_e_marcos_legais() -> None:
 
     # Conselho/UF inválido
     prof_inv = base.model_copy(
-        update={
-            "profissional": ProfissionalExtraido(conselho="XYZ", numero="1", uf="XX")
-        }
+        update={"profissional": ProfissionalExtraido(conselho="XYZ", numero="1", uf="XX")}
     )
     res_prof = validar_dados_confirmados(prof_inv)
     assert res_prof.valido is False
@@ -207,9 +193,7 @@ def test_validar_regras_e2_inativo_profissional_cid_e_marcos_legais() -> None:
     assert m16.data_marco_16_dia == date(2026, 11, 16)
     assert m16.exige_exame_retorno_nr7 is False
 
-    m_soma = calcular_marcos_legais(
-        date(2026, 11, 10), date(2026, 11, 15), dias_acumulados_60d=10
-    )
+    m_soma = calcular_marcos_legais(date(2026, 11, 10), date(2026, 11, 15), dias_acumulados_60d=10)
     assert m_soma.dias_afastamento == 6
     assert m_soma.dias_totais_60d == 16
     assert m_soma.exige_encaminhamento_inss is True
@@ -230,17 +214,13 @@ def test_repositorio_memoria_fluxo_completo_anexo_c2_e_d2() -> None:
     assert isinstance(repo, RepositorioA1Protocol)
 
     # 1. Conferir colaboradora ativa no período (cadastro.colaborador)
-    colab = repo.conferir_colaborador_ativo(
-        42, inicio=date(2026, 11, 9), fim=date(2026, 11, 11)
-    )
+    colab = repo.conferir_colaborador_ativo(42, inicio=date(2026, 11, 9), fim=date(2026, 11, 11))
     assert colab is not None
     assert colab.ativo is True
     assert colab.id_municipio == 3509502
 
     # Antes da admissão (2024-03-01) deve marcar ativo=False no período
-    colab_antes = repo.conferir_colaborador_ativo(
-        42, inicio=date(2024, 1, 1), fim=date(2024, 1, 10)
-    )
+    colab_antes = repo.conferir_colaborador_ativo(42, inicio=date(2024, 1, 1), fim=date(2024, 1, 10))
     assert colab_antes is not None
     assert colab_antes.ativo is False
 
@@ -255,9 +235,7 @@ def test_repositorio_memoria_fluxo_completo_anexo_c2_e_d2() -> None:
 
     # 3. Profissional de saúde (criação e reuso idempotente)
     id_prof1 = repo.obter_ou_criar_profissional_saude("CRM", "123456", "SP")
-    id_prof2 = repo.obter_ou_criar_profissional_saude(
-        "crm", "123456", "sp", nome="Dr. João"
-    )
+    id_prof2 = repo.obter_ou_criar_profissional_saude("crm", "123456", "sp", nome="Dr. João")
     assert id_prof1 == id_prof2
     assert repo.profissionais[id_prof1]["nome"] == "Dr. João"
 
@@ -282,13 +260,12 @@ def test_repositorio_memoria_fluxo_completo_anexo_c2_e_d2() -> None:
     assert duplicado is not None
     assert duplicado.id_atestado == 311
 
-    sobrepostos = repo.listar_atestados_sobrepostos(
-        42, date(2026, 11, 10), date(2026, 11, 12)
-    )
+    sobrepostos = repo.listar_atestados_sobrepostos(42, date(2026, 11, 10), date(2026, 11, 12))
     assert len(sobrepostos) == 1
-    assert repo.listar_atestados_sobrepostos(
-        42, date(2026, 11, 10), date(2026, 11, 12), ignorar_id_atestado=311
-    ) == []
+    assert (
+        repo.listar_atestados_sobrepostos(42, date(2026, 11, 10), date(2026, 11, 12), ignorar_id_atestado=311)
+        == []
+    )
 
     # 5. Confirmar atestado (PENDENTE -> CONFIRMADO + prazo físico)
     confirmado = repo.confirmar_atestado_no_banco(
@@ -304,12 +281,7 @@ def test_repositorio_memoria_fluxo_completo_anexo_c2_e_d2() -> None:
     assert repo.obter_ultimo_atestado_pendente(42) is None
 
     # Acumulado em 60 dias pelo mesmo CID
-    assert (
-        repo.calcular_dias_afastamento_ultimos_60_dias(
-            42, date(2026, 11, 20), cid="M54.5"
-        )
-        == 3
-    )
+    assert repo.calcular_dias_afastamento_ultimos_60_dias(42, date(2026, 11, 20), cid="M54.5") == 3
 
     # 6. Baixa física usando fixture oficial (recebido_fisico_por = "rh.ana")
     tarefa_baixa = TarefaA1.model_validate(
@@ -448,9 +420,7 @@ def test_repositorio_postgres_sql_estrito_anexo_c2(monkeypatch: pytest.MonkeyPat
         origem_dados="IA",
         prazo_entrega_fisica=date(2026, 11, 16),
     )
-    baixado = repo_pg.registrar_baixa_fisica_no_banco(
-        311, "rh.ana", "2026-11-13T10:20:00-03:00"
-    )
+    baixado = repo_pg.registrar_baixa_fisica_no_banco(311, "rh.ana", "2026-11-13T10:20:00-03:00")
     assert baixado.recebido_fisico_por == 7
 
     assert len(queries_executadas) >= 5
@@ -462,18 +432,16 @@ def test_repositorio_postgres_sql_estrito_anexo_c2(monkeypatch: pytest.MonkeyPat
 
 
 def test_mesclar_atestado_confirmado_e_emissao_futura() -> None:
-    extraido_json = _carregar_fixture(
-        "a1.processar_documento/carla_divergencia_dias.esperado.json"
-    )["payload"]["atestado_extraido"]
+    extraido_json = _carregar_fixture("a1.processar_documento/carla_divergencia_dias.esperado.json")[
+        "payload"
+    ]["atestado_extraido"]
     confirmar_json = _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
 
     base_extraida = AtestadoExtraido.model_validate(extraido_json)
     payload_conf = TarefaA1.model_validate(confirmar_json).validar_payload_acao()
     assert isinstance(payload_conf, PayloadConfirmarTarefa)
 
-    mesclado = mesclar_atestado_confirmado(
-        payload_conf.atestado_confirmado, base_extraida
-    )
+    mesclado = mesclar_atestado_confirmado(payload_conf.atestado_confirmado, base_extraida)
     assert mesclado.nome_no_documento == "Carla Souza"
     assert mesclado.profissional.conselho == "CRM"
     assert mesclado.profissional.numero == "123456"

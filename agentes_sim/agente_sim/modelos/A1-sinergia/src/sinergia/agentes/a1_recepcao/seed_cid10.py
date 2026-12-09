@@ -59,9 +59,7 @@ def _carregar_faixas_capitulos(zf: zipfile.ZipFile) -> list[tuple[str, str, str]
     return faixas
 
 
-def _resolver_capitulo_cid10(
-    codigo_cid: str, faixas: Sequence[tuple[str, str, str]]
-) -> str:
+def _resolver_capitulo_cid10(codigo_cid: str, faixas: Sequence[tuple[str, str, str]]) -> str:
     cat3 = codigo_cid[:3].upper()
     for cat_ini, cat_fim, cap in faixas:
         if cat_ini <= cat3 <= cat_fim:
@@ -88,20 +86,14 @@ def extrair_cids10_de_zip_bytes(
             if nome_arq is None:
                 return
             with zf.open(nome_arq) as raw:
-                leitor = csv.DictReader(
-                    io.TextIOWrapper(raw, encoding="latin-1"), delimiter=";"
-                )
+                leitor = csv.DictReader(io.TextIOWrapper(raw, encoding="latin-1"), delimiter=";")
                 for linha in leitor:
                     if limite is not None and len(registros) >= limite:
                         break
-                    codigo_fmt = _formatar_codigo_cid10(
-                        str(linha.get(coluna_codigo) or "")
-                    )
+                    codigo_fmt = _formatar_codigo_cid10(str(linha.get(coluna_codigo) or ""))
                     if not codigo_fmt or len(codigo_fmt) > 8 or not eh_cid10(codigo_fmt):
                         continue
-                    descricao = " ".join(
-                        str(linha.get("DESCRICAO") or "").split()
-                    ).strip()
+                    descricao = " ".join(str(linha.get("DESCRICAO") or "").split()).strip()
                     if not descricao:
                         continue
                     capitulo = _resolver_capitulo_cid10(codigo_fmt, faixas_capitulos)
@@ -168,10 +160,7 @@ def executar_seed_cid10(
     inseridos = 0
     if not dry_run and database_url:
         repo = RepositorioA1Postgres(database_url)
-        tuplas = [
-            (c.codigo_cid, c.nome_doenca or c.descricao, c.descricao, c.capitulo)
-            for c in cids
-        ]
+        tuplas = [(c.codigo_cid, c.nome_doenca or c.descricao, c.descricao, c.capitulo) for c in cids]
         inseridos = repo.salvar_cids_em_lote(tuplas)
 
     return cids, inseridos

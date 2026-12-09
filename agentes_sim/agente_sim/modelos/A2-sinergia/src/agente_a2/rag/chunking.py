@@ -22,7 +22,7 @@ from .parser_pdf import DocumentoBase, PerguntaBase
 
 @dataclass
 class Trecho:
-    id_trecho: str            # "<id_pergunta>#<parte>"
+    id_trecho: str  # "<id_pergunta>#<parte>"
     id_pergunta: str
     parte: int
     base: str
@@ -39,7 +39,7 @@ class Trecho:
     tipos_fonte: list[str]
     ordem: int
     texto_indexado: str = ""
-    variacoes_extras: list[str] = field(default_factory=list)   # vindas de variacoes_extras.json
+    variacoes_extras: list[str] = field(default_factory=list)  # vindas de variacoes_extras.json
     embedding: list[float] | None = field(default=None, repr=False)
 
     def texto_para_prompt(self) -> str:
@@ -67,8 +67,9 @@ def _dividir(resposta: str, max_chars: int) -> list[str]:
     return partes
 
 
-def gerar_trechos(doc: DocumentoBase, max_chars: int = 1200,
-                  extras: dict[str, list[str]] | None = None) -> list[Trecho]:
+def gerar_trechos(
+    doc: DocumentoBase, max_chars: int = 1200, extras: dict[str, list[str]] | None = None
+) -> list[Trecho]:
     extras = extras or {}
     trechos: list[Trecho] = []
     for p in doc.perguntas:
