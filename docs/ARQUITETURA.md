@@ -13,10 +13,10 @@ flowchart LR
     DB[(db :5432<br/>PostgreSQL 16)]
     MP[mailpit :8025]
   end
-  subgraph Agentes["Agentes simulados (agentes_sim/)"]
-    A1[agente-a1 :8101]
-    A2[agente-a2 :8102]
-    A3[agente-a3 :8103]
+  subgraph Agentes["Agentes em agentes_sim/"]
+    A1[a1-sinergia :8101<br/>Real: OCR + LLM]
+    A2[a2-sinergia :8102<br/>Real: RAG híbrido F1-F7]
+    A3[agente-a3 :8103<br/>Simulado]
   end
   F & RH & G & AD -- navegador --> A0
   A0 -- SQL --> DB
@@ -35,7 +35,7 @@ flowchart LR
 | | `a0` | sinergia2-app | 8000 | API, frontend, grafo, agendador, entrega |
 | | `mailpit` | axllent/mailpit | 8025, 1025 | e-mail de teste |
 | | `adminer` | adminer | 8080 | ver o banco |
-| `sinergia2-agentes` | `agente-a1/a2/a3` | sinergia2-agente-sim | 8101–8103 | agentes simulados |
+| `sinergia2-agentes` | `a1-sinergia`, `a2-sinergia`, `agente-a3` | a1/a2/agente-sim | 8101–8103 (expose/ports) | A1/A2 reais e A3 simulado |
 
 Rede `sinergia2-rede` criada pelo núcleo; os agentes entram como rede externa. Volumes: `pg_dados`, `arquivos`,
 `backups`, `agentes_sim_dados`. Todos com `TZ=America/Sao_Paulo` e healthcheck.
@@ -45,13 +45,13 @@ Rede `sinergia2-rede` criada pelo núcleo; os agentes entram como rede externa. 
 - **O A0 é o único que fala com pessoas e agentes**; os agentes escrevem as mensagens, o A0 entrega (painel/e-mail).
 - **Regras primeiro, LLM só para critério** (classificar assunto, pergunta do RH, exceções).
 - **Regras como dados**: máquina de estados (`casos/estados.py`) e evento → ações (`casos/eventos.py`).
-- **Cada serviço com o seu papel de banco** (matriz em `BANCO.md`); os agentes simulados não acessam o banco.
+- **Cada serviço com o seu papel de banco** (matriz em `BANCO.md`): `a1_recepcao` (A1) e `a2_bem_estar` (A2); o simulador `agente-a3` não acessa o banco.
 - **Contrato único** `sinergia/1` (`PROTOCOLO.md`), validado nos dois lados.
 
 ## Segurança e LGPD
 
 - Só dados fictícios; nenhuma tela mostra CID (a coluna nem existe); o formulário nunca pede doença.
-- CPF e senha são trocados por marcadores antes do LLM e antes de gravar mensagens.
+- CPF, senha, e-mail, telefone e CID (preservando B31/B91) são trocados por marcadores antes do LLM e antes de gravar mensagens (com pós-filtro também em `decidir_excecao`).
 - Grupo mínimo de 5 nos agregados (visões de `relatorio`); gestor só vê os seus setores e nunca o documento.
 - Abrir anexo de atestado e a ficha do colaborador fica em `log_acesso`.
 - Senhas Argon2id; sessão no servidor (cookie HttpOnly, SameSite=Lax, Secure em HTTPS); CSRF em todo POST;
