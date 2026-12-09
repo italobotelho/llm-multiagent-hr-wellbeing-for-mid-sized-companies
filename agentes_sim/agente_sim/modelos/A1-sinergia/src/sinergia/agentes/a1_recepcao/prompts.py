@@ -121,10 +121,7 @@ class AnaliseConversaA1(BaseModel):
 
     faltando: list[str] = Field(
         default_factory=list,
-        description=(
-            "Lista de itens pendentes para processar o atestado "
-            "(ex.: ['arquivo'])."
-        ),
+        description=("Lista de itens pendentes para processar o atestado (ex.: ['arquivo'])."),
     )
     texto_resposta: str = Field(
         ...,
@@ -149,15 +146,18 @@ class AnaliseConversaA1(BaseModel):
     )
 
 
-_RE_CPF_PII = re.compile(r"(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)")
+_RE_CPF_PII = re.compile(r"(?<!\d)(\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2})(?!\d)")
 _RE_EMAIL_PII = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_RE_TEL_PII = re.compile(
-    r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9?\d{4}[-\s]?\d{4})(?!\d)"
-)
+_RE_TEL_PII = re.compile(r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}|9?\d{4}[-\s]\d{4})(?!\d)")
 _RE_CID_ROTULO_PII = re.compile(
     r"\b(CID(?:-1[01])?)\s*[:\-]?\s*([1-9A-Z][A-Z0-9]{2,3}(?:\.[A-Z0-9]{1,2})?)\b",
     re.IGNORECASE,
 )
+_RE_CID10_ISOLADO_PII = re.compile(
+    r"(?<![A-Za-z0-9\-])(?!B31\b|B91\b)(?:[A-TV-Z]\d{2}\.\d{1,2}|[A-TV-Z]\d{3})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_RE_CID10_TRES_PII = re.compile(r"(?<![A-Za-z0-9\-])[FGJKMNSZ]\d{2}(?![A-Za-z0-9.])")
 
 
 def mascarar_pii_texto(texto: str, *, mascarar_cid: bool = False) -> str:
@@ -169,6 +169,8 @@ def mascarar_pii_texto(texto: str, *, mascarar_cid: bool = False) -> str:
     resultado = _RE_TEL_PII.sub("[telefone removido]", resultado)
     if mascarar_cid:
         resultado = _RE_CID_ROTULO_PII.sub("[CID removido]", resultado)
+        resultado = _RE_CID10_ISOLADO_PII.sub("[CID removido]", resultado)
+        resultado = _RE_CID10_TRES_PII.sub("[CID removido]", resultado)
     return resultado
 
 
@@ -284,12 +286,9 @@ def construir_prompt_usuario_conversar(
         primeiro_nome = _extrair_primeiro_nome(registro_inicial.nome)
         if primeiro_nome:
             linhas_contexto.append(f"- Primeiro nome do colaborador: {primeiro_nome}")
+        linhas_contexto.append(f"- Tipo de solicitação: {registro_inicial.tipo_solicitacao}")
         linhas_contexto.append(
-            f"- Tipo de solicitação: {registro_inicial.tipo_solicitacao}"
-        )
-        linhas_contexto.append(
-            f"- Documento já anexado (`tem_documento`): "
-            f"{'sim' if registro_inicial.tem_documento else 'não'}"
+            f"- Documento já anexado (`tem_documento`): {'sim' if registro_inicial.tem_documento else 'não'}"
         )
         if registro_inicial.inicio_informado is not None:
             linhas_contexto.append(
@@ -302,7 +301,11 @@ def construir_prompt_usuario_conversar(
     else:
         linhas_contexto.append("- Registro inicial não informado.")
 
-    resumo = historico_resumo.strip() if historico_resumo and historico_resumo.strip() else "Nenhum histórico anterior."
+    resumo = (
+        historico_resumo.strip()
+        if historico_resumo and historico_resumo.strip()
+        else "Nenhum histórico anterior."
+    )
     resumo = mascarar_pii_texto(resumo, mascarar_cid=True)
     linhas_contexto.append(f"- Resumo da conversa: {resumo}")
 

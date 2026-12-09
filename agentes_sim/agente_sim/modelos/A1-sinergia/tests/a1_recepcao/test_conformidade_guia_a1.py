@@ -79,13 +79,9 @@ def test_campos_guia_v07_baixa_confianca_prazos_legais_e_aliases(tmp_path: Path)
             tipo_documento="declaracao_comparecimento",
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 1), fim=date(2026, 11, 30)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 1), fim=date(2026, 11, 30)),
             data_emissao=date(2026, 11, 1),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="123456", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="123456", uf="SP"),
             cid=None,
             municipio="Campinas",
             confianca_campos={
@@ -115,9 +111,7 @@ def test_campos_guia_v07_baixa_confianca_prazos_legais_e_aliases(tmp_path: Path)
     )
     img_obj.save(img)
 
-    t_doc = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_doc = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_doc["id_mensagem"] = "guia-v07-doc-01"
     t_doc["contexto"]["id_empresa"] = 1
     t_doc["payload"] = {"arquivo_uri": str(img), "mime": "image/png"}
@@ -162,9 +156,7 @@ def test_campos_guia_v07_baixa_confianca_prazos_legais_e_aliases(tmp_path: Path)
     id_atestado = r_conf["payload"]["id_atestado"]
 
     # Baixa física usando os nomes do Guia v0.7 (recebido_por / data_hora)
-    t_baixa = copy.deepcopy(
-        _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-    )
+    t_baixa = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
     t_baixa["id_mensagem"] = "guia-v07-baixa-03"
     t_baixa["payload"] = {
         "id_atestado": id_atestado,
@@ -238,6 +230,17 @@ def test_seguranca_ocr_path_traversal_unc_tamanho_e_paginas(
     with pytest.raises(ValueError, match="byte nulo"):
         ocr._resolver_arquivo("atestado.png\x00.pdf")
 
+    # Em produção (A1_PERMITIR_TMP_TESTE ausente), tempdir global e cwd devem ser bloqueados
+    monkeypatch.delenv("A1_PERMITIR_TMP_TESTE", raising=False)
+    arquivo_tmp_fora = tmp_path / "fora_storage.png"
+    arquivo_tmp_fora.write_bytes(b"ok")
+    with pytest.raises(ValueError, match="path traversal"):
+        ocr._resolver_arquivo(str(arquivo_tmp_fora))
+    resolvido_rel = ocr._resolver_arquivo("pyproject.toml")
+    assert resolvido_rel.is_relative_to(obter_config_a1().atestados_storage_dir.resolve(strict=False))
+    assert not resolvido_rel.exists()
+    monkeypatch.setenv("A1_PERMITIR_TMP_TESTE", "1")
+
     # Limite de tamanho de arquivo
     img_grande = tmp_path / "grande.png"
     Image.new("RGB", (200, 200), "white").save(img_grande)
@@ -272,9 +275,7 @@ def test_seguranca_rbac_baixa_fisica_e_sanitizacao_erro(tmp_path: Path) -> None:
     assert r_conf["status"] == "OK"
 
     # 1. Contexto com perfil 'colaborador' tentando dar baixa física
-    t_baixa_colab = copy.deepcopy(
-        _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-    )
+    t_baixa_colab = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
     t_baixa_colab["id_mensagem"] = "rbac-colab-01"
     t_baixa_colab["contexto"]["perfil"] = "colaborador"
     r_rbac1 = agente.executar(t_baixa_colab)
@@ -282,9 +283,7 @@ def test_seguranca_rbac_baixa_fisica_e_sanitizacao_erro(tmp_path: Path) -> None:
     assert r_rbac1["erro"]["codigo"] == "NAO_AUTORIZADO"
 
     # 2. Contexto 'rh' mas informando usuário de login com perfil COLABORADOR
-    t_baixa_user = copy.deepcopy(
-        _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-    )
+    t_baixa_user = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
     t_baixa_user["id_mensagem"] = "rbac-user-02"
     t_baixa_user["payload"]["recebido_fisico_por"] = "carla.souza"
     r_rbac2 = agente.executar(t_baixa_user)
@@ -326,9 +325,7 @@ def test_integridade_duplicidade_sha256_sobreposicao_inativo_e_concorrencia(
     copia_png.write_bytes(origem_png.read_bytes())
     sha_copia = hashlib.sha256(copia_png.read_bytes()).hexdigest()
 
-    t_doc1 = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_doc1 = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_doc1["id_mensagem"] = "int-doc-01"
     r_doc1 = agente.executar(t_doc1)
     assert r_doc1["status"] == "PRECISA_HUMANO"
@@ -479,9 +476,7 @@ def test_persistencia_5_tabelas_v07_stateless_auditoria_e_cid_restrito(
             tipo_documento="atestado_medico",
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 9), fim=date(2026, 11, 11)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
             data_emissao=date(2026, 11, 9),
             profissional=ProfissionalExtraido(
                 conselho="CRM", numero="123456", uf="SP", nome="Dr. Marcos Lima"
@@ -503,9 +498,7 @@ def test_persistencia_5_tabelas_v07_stateless_auditoria_e_cid_restrito(
     )
     agente = AgenteA1(db=repo, llm=mock_extrator, config=cfg_restrito)
 
-    t_doc = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_doc = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_doc["id_mensagem"] = "db5t-doc-01"
     r_doc = agente.executar(t_doc)
     assert r_doc["status"] == "PRECISA_HUMANO"
@@ -536,9 +529,7 @@ def test_persistencia_5_tabelas_v07_stateless_auditoria_e_cid_restrito(
 
     # 2. Simula reinício completo (nova instância sem cache em memória) + correção manual
     agente_reiniciado = AgenteA1(db=repo, llm=mock_extrator, config=cfg_restrito)
-    t_conf = copy.deepcopy(
-        _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
-    )
+    t_conf = copy.deepcopy(_carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json"))
     t_conf["id_mensagem"] = "db5t-conf-02"
     t_conf["payload"] = {
         "atestado_confirmado": {
@@ -573,9 +564,7 @@ def test_persistencia_5_tabelas_v07_stateless_auditoria_e_cid_restrito(
     assert campos_conf["cid"].valor_confirmado == "J06.9"
 
     # 3. Baixa física popula também afastamento.baixa_fisica
-    t_baixa = copy.deepcopy(
-        _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-    )
+    t_baixa = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
     t_baixa["id_mensagem"] = "db5t-baixa-03"
     t_baixa["payload"]["id_atestado"] = id_atestado
     r_baixa = agente_reiniciado.executar(t_baixa)
@@ -586,12 +575,7 @@ def test_persistencia_5_tabelas_v07_stateless_auditoria_e_cid_restrito(
     assert baixa_db.id_usuario_rh == 7
 
     # 4. Janela de 60 dias enxerga CID isolado em cid_restrito
-    assert (
-        repo.calcular_dias_afastamento_ultimos_60_dias(
-            42, date(2026, 11, 30), cid="J06.9"
-        )
-        == 16
-    )
+    assert repo.calcular_dias_afastamento_ultimos_60_dias(42, date(2026, 11, 30), cid="J06.9") == 16
 
     # 5. Política nao_extrair não cria registro em cid_restrito
     repo_sem_cid = RepositorioA1Memoria()
@@ -750,9 +734,7 @@ def test_repositorio_postgres_queries_5_tabelas_guia_v07(
         prazos_legais=["inss_16_dias"],
         politica_cid_restrito=True,
     )
-    repo_pg.registrar_baixa_fisica_no_banco(
-        311, "rh.ana", "2026-11-13T10:20:00-03:00"
-    )
+    repo_pg.registrar_baixa_fisica_no_banco(311, "rh.ana", "2026-11-13T10:20:00-03:00")
     repo_pg.calcular_dias_afastamento_ultimos_60_dias(42, date(2026, 11, 30), cid="J06.9")
 
     unificado = "\n".join(queries)
@@ -826,9 +808,7 @@ def test_desambiguacao_multiplos_casos_pendentes_por_id_caso(
 
     agente = AgenteA1(db=repo, llm=MockLLM(), config=cfg)
 
-    t_105 = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_105 = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_105["id_mensagem"] = "multi-doc-105"
     t_105["correlacao"] = {"id_caso": 105, "thread_id": "chat-42-105", "id_tarefa": "t-105"}
     t_105["registro_inicial"]["id_caso"] = 105
@@ -857,9 +837,7 @@ def test_desambiguacao_multiplos_casos_pendentes_por_id_caso(
     limpar_cache_idempotencia()
     agente_reiniciado = AgenteA1(db=repo, llm=MockLLM(), config=cfg)
 
-    t_conf_105 = copy.deepcopy(
-        _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
-    )
+    t_conf_105 = copy.deepcopy(_carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json"))
     t_conf_105["id_mensagem"] = "multi-conf-105"
     t_conf_105["correlacao"] = {
         "id_caso": 105,
@@ -1104,12 +1082,8 @@ def test_fallback_estruturado_groq_em_erro_runtime_json_schema_sem_mascarar_auth
             return AtestadoExtraido(
                 legibilidade="ok",
                 nome_no_documento="Carla Souza",
-                periodo=PeriodoAfastamento(
-                    inicio=date(2026, 11, 9), fim=date(2026, 11, 11)
-                ),
-                profissional=ProfissionalExtraido(
-                    conselho="CRM", numero="123456", uf="SP"
-                ),
+                periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
+                profissional=ProfissionalExtraido(conselho="CRM", numero="123456", uf="SP"),
             )
 
     class _LLMFallback:
@@ -1118,9 +1092,7 @@ def test_fallback_estruturado_groq_em_erro_runtime_json_schema_sem_mascarar_auth
         def __init__(self) -> None:
             self.metodos_chamados: list[str | None] = []
 
-        def with_structured_output(
-            self, _schema: type[Any], **kwargs: Any
-        ) -> _RunnableFallback:
+        def with_structured_output(self, _schema: type[Any], **kwargs: Any) -> _RunnableFallback:
             metodo = kwargs.get("method")
             self.metodos_chamados.append(metodo)
             return _RunnableFallback(metodo)
@@ -1145,9 +1117,7 @@ def test_fallback_estruturado_groq_em_erro_runtime_json_schema_sem_mascarar_auth
         def __init__(self) -> None:
             self.metodos_chamados: list[str | None] = []
 
-        def with_structured_output(
-            self, _schema: type[Any], **kwargs: Any
-        ) -> _RunnableAuthError:
+        def with_structured_output(self, _schema: type[Any], **kwargs: Any) -> _RunnableAuthError:
             self.metodos_chamados.append(kwargs.get("method"))
             return _RunnableAuthError()
 
@@ -1181,9 +1151,7 @@ def test_politica_cid_nao_extrair_e_sigilo_nao_sinalizam_baixa_confianca_cid() -
     )
 
     # 1. extrair_cid=False -> nunca inclui 'cid' em campos nem pede código CID
-    sem_cid = base_com_cid.aplicar_politica_e_limiar(
-        extrair_cid=False, limiar_confianca=0.8
-    )
+    sem_cid = base_com_cid.aplicar_politica_e_limiar(extrair_cid=False, limiar_confianca=0.8)
     assert sem_cid.cid is None
     assert "cid" not in sem_cid.campos
     msg_sem_cid = gerar_mensagem_confirmacao_extracao(sem_cid, [])
@@ -1191,9 +1159,7 @@ def test_politica_cid_nao_extrair_e_sigilo_nao_sinalizam_baixa_confianca_cid() -
 
     # 2. extrair_cid=True e cid=None (sigilo médico) -> não sinaliza baixa confiança
     sigilo = base_com_cid.model_copy(update={"cid": None})
-    aplicado_sigilo = sigilo.aplicar_politica_e_limiar(
-        extrair_cid=True, limiar_confianca=0.8
-    )
+    aplicado_sigilo = sigilo.aplicar_politica_e_limiar(extrair_cid=True, limiar_confianca=0.8)
     assert aplicado_sigilo.cid is None
     assert "cid" not in aplicado_sigilo.campos
 
@@ -1203,9 +1169,7 @@ def test_politica_cid_nao_extrair_e_sigilo_nao_sinalizam_baixa_confianca_cid() -
             "confianca_campos": {**base_com_cid.confianca_campos, "cid": 0.50}  # type: ignore[dict-item]
         }
     )
-    aplicado_baixa = baixa_conf.aplicar_politica_e_limiar(
-        extrair_cid=True, limiar_confianca=0.8
-    )
+    aplicado_baixa = baixa_conf.aplicar_politica_e_limiar(extrair_cid=True, limiar_confianca=0.8)
     assert aplicado_baixa.cid is None
     assert "cid" in aplicado_baixa.campos
     assert aplicado_baixa.campos["cid"].vazio_por_baixa_confianca is True
@@ -1220,9 +1184,7 @@ def test_quadro_revisao_atestado_e_reconstrucao_duplicado() -> None:
         nome_no_documento="Carla Souza",
         periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
         data_emissao=date(2026, 11, 9),
-        profissional=ProfissionalExtraido(
-            conselho="CRM", numero="123456", uf="SP", nome="Dr. Marcos Lima"
-        ),
+        profissional=ProfissionalExtraido(conselho="CRM", numero="123456", uf="SP", nome="Dr. Marcos Lima"),
         cid="J06.9",
         municipio="Campinas",
         confianca_campos={
@@ -1252,9 +1214,7 @@ def test_quadro_revisao_atestado_e_reconstrucao_duplicado() -> None:
         base,
         [
             DivergenciaCampo(campo="dias", no_documento=3, informado=5),
-            DivergenciaCampo(
-                campo="inicio", no_documento="2026-11-09", informado="2026-11-10"
-            ),
+            DivergenciaCampo(campo="inicio", no_documento="2026-11-09", informado="2026-11-10"),
         ],
         politica_extrair_cid=False,
     )
@@ -1274,9 +1234,7 @@ def test_quadro_revisao_atestado_e_reconstrucao_duplicado() -> None:
             }
         }
     ).aplicar_politica_e_limiar(extrair_cid=False, limiar_confianca=0.8)
-    q_baixa = construir_quadro_revisao_atestado(
-        sem_cid_baixa, [], politica_extrair_cid=False
-    )
+    q_baixa = construir_quadro_revisao_atestado(sem_cid_baixa, [], politica_extrair_cid=False)
     itens_baixa = {it.campo: it for it in q_baixa.itens}
     assert itens_baixa["profissional.numero"].status == "baixa_confianca"
     assert "cid" not in itens_baixa
@@ -1298,9 +1256,7 @@ def test_quadro_revisao_atestado_e_reconstrucao_duplicado() -> None:
         llm=MockLLM(),
         config=A1Config(groq_api_key="", politica_extrair_cid=False),
     )
-    t1 = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t1 = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t1["id_mensagem"] = "rev-dup-01"
     agente.executar(t1)
 

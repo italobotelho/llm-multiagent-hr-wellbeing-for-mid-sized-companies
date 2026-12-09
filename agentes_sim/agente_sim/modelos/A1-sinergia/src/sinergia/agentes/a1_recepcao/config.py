@@ -49,6 +49,13 @@ class A1Config:
     who_icd_seed_url: str = "http://localhost:8088"
     who_icd_local_timeout_segundos: float = 2.0
 
+    @property
+    def groq_ativo(self) -> bool:
+        """Indica se chamadas reais à Groq estão habilitadas (chave presente e sem modo mock)."""
+        modo_llm = (os.getenv("A1_MODO_LLM") or "").strip().lower()
+        llm_falso = (os.getenv("SINERGIA_LLM_FALSO") or "").strip() == "1"
+        return bool(self.groq_api_key.strip()) and modo_llm != "mock" and not llm_falso
+
     def __post_init__(self) -> None:
         if self.llm_timeout_segundos <= 0:
             raise ValueError("llm_timeout_segundos deve ser maior que zero.")
@@ -77,12 +84,8 @@ class A1Config:
                 "Valores aceitos: 'nao_extrair', 'extrair_restrito' ou 'extrair'."
             )
         else:
-            politica_extrair_cid = _str_to_bool(
-                os.getenv("POLITICA_EXTRAIR_CID"), padrao=True
-            )
-            politica_cid_modo = (
-                "extrair_restrito" if politica_extrair_cid else "nao_extrair"
-            )
+            politica_extrair_cid = _str_to_bool(os.getenv("POLITICA_EXTRAIR_CID"), padrao=True)
+            politica_cid_modo = "extrair_restrito" if politica_extrair_cid else "nao_extrair"
 
         return cls(
             groq_api_key=os.getenv("GROQ_API_KEY", ""),
@@ -94,25 +97,13 @@ class A1Config:
             ),
             politica_extrair_cid=politica_extrair_cid,
             politica_cid_modo=politica_cid_modo,
-            limiar_confianca_campo=float(
-                os.getenv("LIMIAR_CONFIANCA_CAMPO", "0.8")
-            ),
-            prazo_entrega_fisica_dias_uteis=int(
-                os.getenv("PRAZO_ENTREGA_FISICA_DIAS_UTEIS", "2")
-            ),
-            atestados_storage_dir=Path(
-                os.getenv("ATESTADOS_STORAGE_DIR", ".storage/atestados")
-            ),
-            max_arquivo_bytes=int(
-                os.getenv("MAX_ARQUIVO_BYTES", str(10 * 1024 * 1024))
-            ),
+            limiar_confianca_campo=float(os.getenv("LIMIAR_CONFIANCA_CAMPO", "0.8")),
+            prazo_entrega_fisica_dias_uteis=int(os.getenv("PRAZO_ENTREGA_FISICA_DIAS_UTEIS", "2")),
+            atestados_storage_dir=Path(os.getenv("ATESTADOS_STORAGE_DIR", ".storage/atestados")),
+            max_arquivo_bytes=int(os.getenv("MAX_ARQUIVO_BYTES", str(10 * 1024 * 1024))),
             max_paginas_pdf=int(os.getenv("MAX_PAGINAS_PDF", "5")),
-            who_icd_enabled=_str_to_bool(
-                os.getenv("WHO_ICD_ENABLED"), padrao=True
-            ),
-            who_icd_base_url=os.getenv(
-                "WHO_ICD_BASE_URL", "https://id.who.int"
-            ).strip().rstrip("/"),
+            who_icd_enabled=_str_to_bool(os.getenv("WHO_ICD_ENABLED"), padrao=True),
+            who_icd_base_url=os.getenv("WHO_ICD_BASE_URL", "https://id.who.int").strip().rstrip("/"),
             who_icd_token_url=os.getenv(
                 "WHO_ICD_TOKEN_URL",
                 "https://icdaccessmanagement.who.int/connect/token",
@@ -123,19 +114,12 @@ class A1Config:
             who_icd_linearization=os.getenv("WHO_ICD_LINEARIZATION", "mms").strip(),
             who_icd_release_10=os.getenv("WHO_ICD_RELEASE_10", "2019").strip(),
             who_icd_language=os.getenv("WHO_ICD_LANGUAGE", "pt").strip(),
-            who_icd_timeout_segundos=float(
-                os.getenv("WHO_ICD_TIMEOUT_SEGUNDOS", "10")
-            ),
-            who_icd_seed_url=os.getenv(
-                "WHO_ICD_SEED_URL", "http://localhost:8088"
-            ).strip().rstrip("/"),
-            who_icd_local_timeout_segundos=float(
-                os.getenv("WHO_ICD_LOCAL_TIMEOUT_SEGUNDOS", "2")
-            ),
+            who_icd_timeout_segundos=float(os.getenv("WHO_ICD_TIMEOUT_SEGUNDOS", "10")),
+            who_icd_seed_url=os.getenv("WHO_ICD_SEED_URL", "http://localhost:8088").strip().rstrip("/"),
+            who_icd_local_timeout_segundos=float(os.getenv("WHO_ICD_LOCAL_TIMEOUT_SEGUNDOS", "2")),
         )
 
 
 def obter_config_a1() -> A1Config:
     """Retorna a configuração ativa do Agente 1."""
     return A1Config.from_env()
-

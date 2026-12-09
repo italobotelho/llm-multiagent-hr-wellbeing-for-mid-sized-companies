@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import mimetypes
+import os
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -35,6 +39,20 @@ _MIME_POR_EXTENSAO = {
     ".webp": "image/webp",
 }
 
+_DIRETORIO_EXTRA_ATUAL: contextvars.ContextVar[Path | None] = contextvars.ContextVar(
+    "a1_diretorio_extra_ocr", default=None
+)
+
+
+@contextmanager
+def permitir_diretorio_temporario(pasta: Path) -> Iterator[None]:
+    """Autoriza temporariamente um diretório controlado (ex.: anexo baixado por `api_a0`)."""
+    token = _DIRETORIO_EXTRA_ATUAL.set(pasta.expanduser().resolve(strict=False))
+    try:
+        yield
+    finally:
+        _DIRETORIO_EXTRA_ATUAL.reset(token)
+
 
 def _resolver_arquivo(arquivo_uri: str) -> Path:
     """Resolve caminho relativo ao armazenamento privado ou um URI file://."""
@@ -49,7 +67,6 @@ def _resolver_arquivo(arquivo_uri: str) -> Path:
 
     storage_dir = obter_config_a1().atestados_storage_dir
     storage_resolvido = storage_dir.expanduser().resolve(strict=False)
-    cwd_resolvido = Path.cwd().resolve(strict=False)
 
     caminho_nativo = Path(uri)
     eh_drive_windows = len(uri) >= 2 and uri[1] == ":" and uri[0].isalpha()
@@ -57,48 +74,41 @@ def _resolver_arquivo(arquivo_uri: str) -> Path:
     if not eh_drive_windows and parsed.scheme and parsed.scheme.lower() != "file":
         raise ValueError("Somente arquivos locais ou URIs file:// são aceitos.")
 
-    ja_prefixado = False
     eh_file_uri = False
     if not eh_drive_windows and parsed.scheme:
         if parsed.netloc and parsed.netloc.lower() not in {"", "localhost"}:
-            raise ValueError(
-                "URIs file:// com host remoto não são permitidas por segurança."
-            )
+            raise ValueError("URIs file:// com host remoto não são permitidas por segurança.")
         eh_file_uri = True
         caminho = Path(url2pathname(parsed.path))
     elif caminho_nativo.is_absolute():
         caminho = caminho_nativo
     else:
         ja_prefixado = bool(
-            storage_dir.parts
-            and caminho_nativo.parts[: len(storage_dir.parts)] == storage_dir.parts
+            storage_dir.parts and caminho_nativo.parts[: len(storage_dir.parts)] == storage_dir.parts
         )
-        if ja_prefixado or caminho_nativo.exists():
-            caminho = caminho_nativo
-        else:
-            caminho = storage_dir / caminho_nativo
+        caminho = caminho_nativo if ja_prefixado else (storage_dir / caminho_nativo)
 
     resolvido = caminho.expanduser().resolve(strict=False)
     if ".." in caminho.parts and not resolvido.is_relative_to(storage_resolvido):
         raise ValueError(
-            "Caminho de arquivo fora do diretório de armazenamento permitido "
-            "(path traversal bloqueado)."
+            "Caminho de arquivo fora do diretório de armazenamento permitido (path traversal bloqueado)."
         )
+
     permitido_storage = resolvido.is_relative_to(storage_resolvido)
+    diretorio_extra = _DIRETORIO_EXTRA_ATUAL.get()
+    permitido_extra = diretorio_extra is not None and resolvido.is_relative_to(diretorio_extra)
+    amostra_env = (os.getenv("A1_AMOSTRA_TESTE") or "").strip()
+    permitido_amostra = bool(
+        amostra_env and resolvido == Path(amostra_env).expanduser().resolve(strict=False)
+    )
     permitido_tmp_teste = (
-        (caminho_nativo.is_absolute() or eh_file_uri)
+        os.getenv("A1_PERMITIR_TMP_TESTE") == "1"
+        and (caminho_nativo.is_absolute() or eh_file_uri)
         and resolvido.is_relative_to(Path(tempfile.gettempdir()).expanduser().resolve(strict=False))
     )
-    permitido_cwd = (
-        not caminho_nativo.is_absolute()
-        and not eh_file_uri
-        and (ja_prefixado or caminho_nativo.exists())
-        and resolvido.is_relative_to(cwd_resolvido)
-    )
-    if not (permitido_storage or permitido_tmp_teste or permitido_cwd):
+    if not (permitido_storage or permitido_extra or permitido_amostra or permitido_tmp_teste):
         raise ValueError(
-            "Caminho de arquivo fora do diretório de armazenamento permitido "
-            "(path traversal bloqueado)."
+            "Caminho de arquivo fora do diretório de armazenamento permitido (path traversal bloqueado)."
         )
     return resolvido
 
@@ -146,9 +156,7 @@ def _imagem_esta_em_branco(imagem: Image.Image) -> bool:
 @lru_cache(maxsize=1)
 def _obter_motor_rapidocr() -> Any:
     if RapidOCR is None:
-        raise RuntimeError(
-            "Dependência OCR indisponível: instale rapidocr-onnxruntime."
-        )
+        raise RuntimeError("Dependência OCR indisponível: instale rapidocr-onnxruntime.")
     return RapidOCR()
 
 
@@ -266,9 +274,7 @@ def _processar_pdf(caminho: Path, max_paginas: int = 5) -> tuple[str, float | No
                 continue
 
             pixmap = pagina.get_pixmap(matrix=pymupdf.Matrix(2.0, 2.0), alpha=False)
-            imagem = Image.frombytes(
-                "RGB", (pixmap.width, pixmap.height), pixmap.samples
-            )
+            imagem = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
             texto, confianca = _ocr_imagem(imagem)
             if texto:
                 textos.append(texto)
@@ -295,15 +301,11 @@ def processar_arquivo_atestado(
 
     mime_detectado = _detectar_mime(caminho, mime)
     if mime_detectado not in _MIME_POR_EXTENSAO.values():
-        raise ValueError(
-            f"Tipo de arquivo não suportado: {mime_detectado or caminho.suffix}"
-        )
+        raise ValueError(f"Tipo de arquivo não suportado: {mime_detectado or caminho.suffix}")
 
     tamanho_bytes = caminho.stat().st_size
     if tamanho_bytes > cfg.max_arquivo_bytes:
-        raise ValueError(
-            f"Arquivo excede o limite máximo permitido de {cfg.max_arquivo_bytes} bytes."
-        )
+        raise ValueError(f"Arquivo excede o limite máximo permitido de {cfg.max_arquivo_bytes} bytes.")
 
     sha256_calculado = _calcular_sha256(caminho)
     if sha256_esperado:
@@ -345,9 +347,7 @@ def processar_arquivo_atestado(
         )
 
     texto_limpo = texto.strip()
-    if not texto_limpo or (
-        confianca is not None and confianca < 0.30
-    ):
+    if not texto_limpo or (confianca is not None and confianca < 0.30):
         legibilidade = "ilegivel"
     else:
         legibilidade = "ok"

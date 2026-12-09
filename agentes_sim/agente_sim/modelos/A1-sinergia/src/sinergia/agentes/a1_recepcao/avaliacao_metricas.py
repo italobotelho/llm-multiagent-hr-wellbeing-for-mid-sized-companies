@@ -130,8 +130,7 @@ def validar_integridade_catalogo_sintetico(
             sha_real = _calcular_sha256_arquivo(caminho)
             if sha_real != sha_esperado:
                 falhas.append(
-                    f"{amostra.id_amostra}.{ext}: SHA-256 em disco {sha_real} != "
-                    f"esperado {sha_esperado}"
+                    f"{amostra.id_amostra}.{ext}: SHA-256 em disco {sha_real} != esperado {sha_esperado}"
                 )
                 continue
 
@@ -143,8 +142,7 @@ def validar_integridade_catalogo_sintetico(
                 )
                 if sha_real != sha_man:
                     falhas.append(
-                        f"{amostra.id_amostra}.{ext}: SHA-256 difere do manifesto "
-                        f"({sha_real} != {sha_man})"
+                        f"{amostra.id_amostra}.{ext}: SHA-256 difere do manifesto ({sha_real} != {sha_man})"
                     )
                     continue
 
@@ -202,9 +200,7 @@ def _executar_e_validar_idempotencia(
     res_original = servico.executar(tarefa)
     _validar_envelope_resultado(res_original, schemas_json)
 
-    if res_original.get("status") == "ERRO" and res_original.get("erro", {}).get(
-        "reprocessavel", False
-    ):
+    if res_original.get("status") == "ERRO" and res_original.get("erro", {}).get("reprocessavel", False):
         return res_original, True
 
     qtd_antes = len(repo.atestados)
@@ -244,22 +240,10 @@ def _serializar_atestado_para_payload(extraido: AtestadoExtraido) -> dict[str, A
         "legibilidade": extraido.legibilidade,
         "nome_no_documento": extraido.nome_no_documento,
         "periodo": {
-            "inicio": (
-                extraido.periodo.inicio.isoformat()
-                if extraido.periodo.inicio is not None
-                else None
-            ),
-            "fim": (
-                extraido.periodo.fim.isoformat()
-                if extraido.periodo.fim is not None
-                else None
-            ),
+            "inicio": (extraido.periodo.inicio.isoformat() if extraido.periodo.inicio is not None else None),
+            "fim": (extraido.periodo.fim.isoformat() if extraido.periodo.fim is not None else None),
         },
-        "data_emissao": (
-            extraido.data_emissao.isoformat()
-            if extraido.data_emissao is not None
-            else None
-        ),
+        "data_emissao": (extraido.data_emissao.isoformat() if extraido.data_emissao is not None else None),
         "profissional": prof_dict,
         "cid": extraido.cid,
         "municipio": extraido.municipio,
@@ -272,11 +256,7 @@ def _montar_registro_inicial(
 ) -> dict[str, Any]:
     inicio_esp = amostra.esperado.periodo.inicio
     fim_esp = amostra.esperado.periodo.fim
-    dias_esp = (
-        (fim_esp - inicio_esp).days + 1
-        if inicio_esp is not None and fim_esp is not None
-        else 1
-    )
+    dias_esp = (fim_esp - inicio_esp).days + 1 if inicio_esp is not None and fim_esp is not None else 1
     inicio_str = inicio_esp.isoformat() if inicio_esp is not None else "2026-11-09"
     return {
         "id_caso": caso_id,
@@ -446,9 +426,7 @@ def _avaliar_execucao_amostra(
             "sha256": sha256,
         },
     )
-    res_doc, replay_doc_ok = _executar_e_validar_idempotencia(
-        servico, tarefa_doc, repo_amostra, schemas_json
-    )
+    res_doc, replay_doc_ok = _executar_e_validar_idempotencia(servico, tarefa_doc, repo_amostra, schemas_json)
     replays_total += 1
     if replay_doc_ok:
         replays_identicos += 1
@@ -470,9 +448,7 @@ def _avaliar_execucao_amostra(
             "formato": formato,
             "cenario": amostra.cenario,
             "rejeicao_segura": rejeicao_segura,
-            "legibilidade_obtida": (
-                extraido.legibilidade if extraido is not None else "erro"
-            ),
+            "legibilidade_obtida": (extraido.legibilidade if extraido is not None else "erro"),
             "status": res_doc["status"],
             "estado_proposto": res_doc["estado_proposto"],
             "erro_execucao": erro_doc,
@@ -568,9 +544,7 @@ def _avaliar_execucao_amostra(
             "dias_afastamento": marcos.dias_afastamento,
             "exige_encaminhamento_inss": marcos.exige_encaminhamento_inss,
             "data_marco_16_dia": (
-                marcos.data_marco_16_dia.isoformat()
-                if marcos.data_marco_16_dia is not None
-                else None
+                marcos.data_marco_16_dia.isoformat() if marcos.data_marco_16_dia is not None else None
             ),
             "exige_exame_retorno_nr7": marcos.exige_exame_retorno_nr7,
         }
@@ -582,9 +556,7 @@ def _avaliar_execucao_amostra(
         prazo_limite = date.fromisoformat(prazo_entrega_fisica)
         fim_ref = fim_esp or prazo_limite
         data_entrega = min(prazo_limite, fim_ref + timedelta(days=1))
-        dt_recebimento = datetime.combine(
-            data_entrega, datetime.min.time(), tzinfo=UTC
-        ).replace(hour=10)
+        dt_recebimento = datetime.combine(data_entrega, datetime.min.time(), tzinfo=UTC).replace(hour=10)
 
         tarefa_baixa = _montar_tarefa_base(
             id_mensagem=f"t32-baixa-{amostra.id_amostra}-{formato}",
@@ -616,9 +588,7 @@ def _avaliar_execucao_amostra(
                 and at_db.prazo_entrega_fisica is not None
             ):
                 recebido_fisico_em = at_db.recebido_fisico_em.date().isoformat()
-                baixado_no_prazo = (
-                    at_db.recebido_fisico_em.date() <= at_db.prazo_entrega_fisica
-                )
+                baixado_no_prazo = at_db.recebido_fisico_em.date() <= at_db.prazo_entrega_fisica
 
     return "legivel", {
         "id_amostra": amostra.id_amostra,
@@ -632,9 +602,7 @@ def _avaliar_execucao_amostra(
         "diferencas": diffs,
         "erro_execucao": erro_doc,
         "acertos_campos": acertos_campos,
-        "divergencias_detectadas": (res_doc.get("payload") or {}).get(
-            "divergencias", []
-        ),
+        "divergencias_detectadas": (res_doc.get("payload") or {}).get("divergencias", []),
         "confirmado_ok": confirmado_ok,
         "origem_confirmada": origem_confirmada,
         "campos_corrigidos": campos_corrigidos,
@@ -693,9 +661,7 @@ def _avaliar_cenario_estendido_baixa_fisica(
 
         extraido_ext, _ = _extrair_atestado_de_resultado(res_doc)
         if extraido_ext is not None:
-            exato_ext, _, campos_div_ext, _ = _comparar_campos_extracao(
-                extraido_ext, amostra.esperado
-            )
+            exato_ext, _, campos_div_ext, _ = _comparar_campos_extracao(extraido_ext, amostra.esperado)
         else:
             exato_ext = False
             campos_div_ext = list(CAMPOS_EXTRACAO)
@@ -739,8 +705,7 @@ def _avaliar_cenario_estendido_baixa_fisica(
                     "recebido_fisico_em": None,
                     "no_prazo": False,
                     "elegivel_alerta_a35": True,
-                    "erro": payload_conf.get("motivo")
-                    or (res_conf.get("erro") or {}).get("mensagem"),
+                    "erro": payload_conf.get("motivo") or (res_conf.get("erro") or {}).get("mensagem"),
                 }
             )
             continue
@@ -754,9 +719,7 @@ def _avaliar_cenario_estendido_baixa_fisica(
             if eh_atrasado
             else min(prazo_limite, fim_esp + timedelta(days=1))
         )
-        dt_recebimento = datetime.combine(
-            data_entrega, datetime.min.time(), tzinfo=UTC
-        ).replace(hour=11)
+        dt_recebimento = datetime.combine(data_entrega, datetime.min.time(), tzinfo=UTC).replace(hour=11)
 
         res_baixa = servico.executar(
             _montar_tarefa_base(
@@ -851,9 +814,7 @@ def avaliar_metricas_task_32(
 
     llm, nome_llm = _selecionar_llm(cfg_com_cid, modo_llm=modo_llm)
     amostras = garantir_atestados_sinteticos(cfg_com_cid.atestados_storage_dir)
-    integridade_catalogo = validar_integridade_catalogo_sintetico(
-        amostras, cfg_com_cid.atestados_storage_dir
-    )
+    integridade_catalogo = validar_integridade_catalogo_sintetico(amostras, cfg_com_cid.atestados_storage_dir)
     schemas_json = exportar_json_schemas_a1()
 
     detalhes_legiveis: list[dict[str, Any]] = []
@@ -878,37 +839,21 @@ def avaliar_metricas_task_32(
             else:
                 detalhes_legiveis.append(registro)
 
-    legiveis_amostras_unicas = sum(
-        1 for a in amostras if a.esperado.legibilidade == "ok"
-    )
+    legiveis_amostras_unicas = sum(1 for a in amostras if a.esperado.legibilidade == "ok")
     legiveis_total = len(detalhes_legiveis)
     legiveis_exatos = sum(1 for item in detalhes_legiveis if item["extracao_exata"])
     confirmados_total = sum(1 for item in detalhes_legiveis if item["confirmado_ok"])
-    confirmados_ia = sum(
-        1 for item in detalhes_legiveis if item["origem_confirmada"] == "IA"
-    )
-    confirmados_manual = sum(
-        1 for item in detalhes_legiveis if item["origem_confirmada"] == "MANUAL"
-    )
-    ocultou_cid_total = sum(
-        1 for item in detalhes_legiveis if item["ocultou_cid_sem_politica"]
-    )
-    baixados_nominal = sum(
-        1 for item in detalhes_legiveis if item["baixado_no_prazo"]
-    )
+    confirmados_ia = sum(1 for item in detalhes_legiveis if item["origem_confirmada"] == "IA")
+    confirmados_manual = sum(1 for item in detalhes_legiveis if item["origem_confirmada"] == "MANUAL")
+    ocultou_cid_total = sum(1 for item in detalhes_legiveis if item["ocultou_cid_sem_politica"])
+    baixados_nominal = sum(1 for item in detalhes_legiveis if item["baixado_no_prazo"])
 
     ilegiveis_total = len(detalhes_ilegiveis)
-    ilegiveis_rejeitados = sum(
-        1 for item in detalhes_ilegiveis if item["rejeicao_segura"]
-    )
+    ilegiveis_rejeitados = sum(1 for item in detalhes_ilegiveis if item["rejeicao_segura"])
 
-    replays_total = sum(
-        int(item["replays_total"])
-        for item in (*detalhes_legiveis, *detalhes_ilegiveis)
-    )
+    replays_total = sum(int(item["replays_total"]) for item in (*detalhes_legiveis, *detalhes_ilegiveis))
     replays_identicos = sum(
-        int(item["replays_identicos"])
-        for item in (*detalhes_legiveis, *detalhes_ilegiveis)
+        int(item["replays_identicos"]) for item in (*detalhes_legiveis, *detalhes_ilegiveis)
     )
     idempotencia_integra = replays_total > 0 and replays_identicos == replays_total
 
@@ -927,9 +872,7 @@ def avaliar_metricas_task_32(
 
     acuracia_por_campo: dict[str, dict[str, Any]] = {}
     for campo in CAMPOS_EXTRACAO:
-        acertos = sum(
-            1 for item in detalhes_legiveis if item["acertos_campos"].get(campo, False)
-        )
+        acertos = sum(1 for item in detalhes_legiveis if item["acertos_campos"].get(campo, False))
         acuracia_por_campo[campo] = {
             "acertos": acertos,
             "total": legiveis_total,
@@ -966,9 +909,7 @@ def avaliar_metricas_task_32(
     )
     meta_baixa_nominal_atingida = taxa_baixa_nominal >= META_BAIXA_MIN_PCT
     meta_baixa_atingida = (
-        catalogo_integro
-        and meta_baixa_nominal_atingida
-        and bool(cenario_estendido["meta_atingida"])
+        catalogo_integro and meta_baixa_nominal_atingida and bool(cenario_estendido["meta_atingida"])
     )
 
     return {
@@ -1016,10 +957,7 @@ def gerar_relatorio_markdown_task_32(relatorio: dict[str, Any]) -> str:
         "",
         f"- **Motor LLM utilizado:** `{relatorio['modo_llm']}`",
         f"- **Formatos avaliados:** `{', '.join(relatorio['formatos_avaliados'])}`",
-        (
-            "- **Simulação de revisão manual (`ruido_leve`):** "
-            f"`{relatorio['simular_revisao_manual_ruido']}`"
-        ),
+        (f"- **Simulação de revisão manual (`ruido_leve`):** `{relatorio['simular_revisao_manual_ruido']}`"),
         (
             "- **Integridade criptográfica (SHA-256):** "
             f"{integridade['arquivos_validos']}/{integridade['total_arquivos_verificados']} "
@@ -1042,7 +980,7 @@ def gerar_relatorio_markdown_task_32(relatorio: dict[str, Any]) -> str:
             "| Extração bruta exata (gabarito) | >= 80,0% | "
             f"{relatorio['legiveis_exatos']}/{relatorio['legiveis_execucoes_total']} "
             f"({relatorio['taxa_extracao_bruta_exata_pct']:.1f}%) | "
-            f"{'APROVADA' if relatorio['meta_extracao_atingida'] else 'REPROVADA'} |"
+            f"{'APROVADA' if relatorio['taxa_extracao_bruta_exata_pct'] >= META_EXTRACAO_MIN_PCT else 'REPROVADA'} |"
         ),
         (
             "| Confirmação sem correção (`origem = IA`) | >= 80,0% | "
@@ -1075,10 +1013,7 @@ def gerar_relatorio_markdown_task_32(relatorio: dict[str, Any]) -> str:
     ]
 
     for campo, dados in relatorio["acuracia_por_campo"].items():
-        linhas.append(
-            f"| `{campo}` | {dados['acertos']} | {dados['total']} | "
-            f"{dados['taxa_pct']:.1f}% |"
-        )
+        linhas.append(f"| `{campo}` | {dados['acertos']} | {dados['total']} | {dados['taxa_pct']:.1f}% |")
 
     linhas.extend(
         [
@@ -1126,9 +1061,7 @@ def gerar_relatorio_markdown_task_32(relatorio: dict[str, Any]) -> str:
 
 
 def _construir_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Avaliador das métricas da Seção 10 do Agente 1 (Task 3.2)."
-    )
+    parser = argparse.ArgumentParser(description="Avaliador das métricas da Seção 10 do Agente 1 (Task 3.2).")
     parser.add_argument(
         "--modo-llm",
         choices=["auto", "mock", "groq"],
@@ -1164,9 +1097,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = _construir_parser()
     args = parser.parse_args(argv)
 
-    formatos: tuple[FormatoAvaliacao, ...] = (
-        ("png", "pdf") if args.formato == "ambos" else (args.formato,)
-    )
+    formatos: tuple[FormatoAvaliacao, ...] = ("png", "pdf") if args.formato == "ambos" else (args.formato,)
     relatorio = avaliar_metricas_task_32(
         modo_llm=args.modo_llm,
         formatos=formatos,

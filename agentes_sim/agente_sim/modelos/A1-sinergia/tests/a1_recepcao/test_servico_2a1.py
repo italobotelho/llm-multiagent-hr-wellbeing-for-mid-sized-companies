@@ -168,9 +168,7 @@ def test_documento_ilegivel_duplicado_manual_e_payload_invalido(tmp_path) -> Non
     # 1. Documento em branco -> legibilidade = "ilegivel", estado NOVO, sem gravar
     img_branca = tmp_path / "branca.png"
     Image.new("RGB", (300, 200), "white").save(img_branca)
-    t_ilegivel = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_ilegivel = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_ilegivel["id_mensagem"] = "t-ilegivel-01"
     t_ilegivel["payload"] = {"arquivo_uri": str(img_branca), "mime": "image/png"}
     res_ilegivel = servico.executar(t_ilegivel)
@@ -194,9 +192,7 @@ def test_documento_ilegivel_duplicado_manual_e_payload_invalido(tmp_path) -> Non
     assert len(repo.atestados) == 1
 
     # 3. Confirmação com campos_corrigidos -> origem MANUAL e preserva CRM/SP 123456
-    t_manual = copy.deepcopy(
-        _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
-    )
+    t_manual = copy.deepcopy(_carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json"))
     t_manual["id_mensagem"] = "t-manual-03"
     t_manual["payload"]["atestado_confirmado"]["periodo"]["fim"] = "2026-11-12"
     t_manual["payload"]["campos_corrigidos"] = ["periodo.fim"]
@@ -224,9 +220,7 @@ def test_retomada_confirmacao_apos_reinicio_e_repositorio_padrao_cacheado() -> N
     cfg_mem = A1Config(groq_api_key="", database_url="", politica_extrair_cid=True)
 
     # 1. Processa via função de módulo sem passar repositorio= (usa repositório cacheado)
-    t_proc = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_proc = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_proc["id_mensagem"] = "t-cache-repo-01"
     r_proc = executar(t_proc, llm=mock_llm, config=cfg_mem)
     assert r_proc["payload"]["atestado_extraido"]["cid"] == "J06.9"
@@ -276,8 +270,8 @@ def test_retomada_confirmacao_apos_reinicio_e_repositorio_padrao_cacheado() -> N
 
 
 @pytest.mark.skipif(
-    not (_CFG.groq_api_key and _postgres_disponivel(_CFG.database_url)),
-    reason="GROQ_API_KEY ou PostgreSQL 16 com seed da Carla indisponível.",
+    not (_CFG.groq_ativo and _postgres_disponivel(_CFG.database_url)),
+    reason="GROQ_API_KEY indisponível, modo offline ou PostgreSQL 16 com seed da Carla indisponível.",
 )
 def test_fluxo_completo_4_acoes_com_postgres_e_groq_reais() -> None:
     """Roda as 4 ações do caso 105 no PostgreSQL 16 + OCR + ChatGroq reais."""
@@ -304,19 +298,13 @@ def test_fluxo_completo_4_acoes_com_postgres_e_groq_reais() -> None:
         assert "arquivo" in r1["payload"]["faltando"]
 
         # 2. a1.processar_documento (PNG real com marca d'água -> RapidOCR -> Groq)
-        t2 = copy.deepcopy(
-            _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-        )
+        t2 = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
         t2["id_mensagem"] = "e2e-pg-groq-02"
-        t2["payload"]["arquivo_uri"] = (
-            ".storage/atestados/atestado_carla_105.png"
-        )
+        t2["payload"]["arquivo_uri"] = ".storage/atestados/atestado_carla_105.png"
         r2 = servico.executar(t2)
         assert r2["status"] == "PRECISA_HUMANO"
         assert r2["estado_proposto"] == "RECEBIDO"
-        assert r2["payload"]["divergencias"] == [
-            {"campo": "dias", "no_documento": 3, "informado": 5}
-        ]
+        assert r2["payload"]["divergencias"] == [{"campo": "dias", "no_documento": 3, "informado": 5}]
         pend = repo.obter_ultimo_atestado_pendente(42)
         assert pend is not None
         id_atestado_criado = pend.id_atestado
@@ -333,9 +321,7 @@ def test_fluxo_completo_4_acoes_com_postgres_e_groq_reais() -> None:
         assert r3["payload"]["prazo_entrega_fisica"] == "2026-11-16"
 
         # 4. a1.registrar_baixa_fisica
-        t4 = copy.deepcopy(
-            _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-        )
+        t4 = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
         t4["id_mensagem"] = "e2e-pg-groq-04"
         t4["payload"]["id_atestado"] = id_atestado_criado
         r4 = servico.executar(t4)

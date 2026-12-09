@@ -19,6 +19,12 @@ from sinergia.agentes.a1_recepcao import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _permitir_tmp_teste_em_pytest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Libera arquivos em `tmp_path` apenas durante a execução de testes."""
+    monkeypatch.setenv("A1_PERMITIR_TMP_TESTE", "1")
+
+
 @pytest.fixture
 def repositorio_memoria_a1() -> RepositorioA1Memoria:
     """Retorna um repositório em memória isolado e pré-populado."""

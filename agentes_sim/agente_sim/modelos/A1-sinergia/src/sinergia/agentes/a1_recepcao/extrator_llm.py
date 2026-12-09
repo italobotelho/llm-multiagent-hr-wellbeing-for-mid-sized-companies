@@ -122,11 +122,7 @@ def _extrair_atestado_deterministico(mensagens: Any) -> AtestadoExtraido:
     match_ocr = _RE_OCR_TAG.search(humano)
     texto_ocr = match_ocr.group(1).strip() if match_ocr else humano.strip()
 
-    if (
-        not texto_ocr
-        or "[TEXTO OCR VAZIO" in texto_ocr.upper()
-        or "ILEGIVEL" in texto_ocr.upper()
-    ):
+    if not texto_ocr or "[TEXTO OCR VAZIO" in texto_ocr.upper() or "ILEGIVEL" in texto_ocr.upper():
         return AtestadoExtraido(legibilidade="ilegivel")
 
     extrair_cid = "POLITICA_EXTRAIR_CID=false" not in sistema
@@ -238,9 +234,7 @@ def _extrair_atestado_deterministico(mensagens: Any) -> AtestadoExtraido:
                 break
     if municipio:
         sem_acento = "".join(
-            ch
-            for ch in unicodedata.normalize("NFKD", municipio)
-            if not unicodedata.combining(ch)
+            ch for ch in unicodedata.normalize("NFKD", municipio) if not unicodedata.combining(ch)
         )
         if sem_acento.lower() == "sao paulo":
             municipio = "São Paulo"
@@ -294,9 +288,7 @@ def _analisar_conversa_deterministica(mensagens: Any) -> AnaliseConversaA1:
     saudacao = f"Entendi, {primeiro_nome}." if primeiro_nome else "Entendi."
 
     if alterou_contato:
-        texto_resp = (
-            f"{saudacao} Vou encaminhar ao RH o pedido de atualização do seu contato."
-        )
+        texto_resp = f"{saudacao} Vou encaminhar ao RH o pedido de atualização do seu contato."
         if not tem_doc:
             texto_resp += " Quando puder, envie também uma foto ou PDF do atestado."
         motivo = (
@@ -415,17 +407,13 @@ def obter_cliente_llm(
     cfg = config or obter_config_a1()
     modelo_final = (modelo or cfg.llm_model).strip()
     chave_final = (api_key if api_key is not None else cfg.groq_api_key).strip()
-    timeout_final = float(
-        cfg.llm_timeout_segundos if timeout is None else timeout
-    )
+    timeout_final = float(cfg.llm_timeout_segundos if timeout is None else timeout)
     if not chave_final:
         raise ValueError(
             "GROQ_API_KEY não configurada no ambiente/.env. "
             "Configure a chave ou injete um MockLLM para testes offline."
         )
-    return _criar_chat_groq_cacheado(
-        modelo_final, chave_final, float(temperature), timeout_final
-    )
+    return _criar_chat_groq_cacheado(modelo_final, chave_final, float(temperature), timeout_final)
 
 
 def _obter_nome_modelo(llm: Any, config: A1Config) -> str:
@@ -556,9 +544,7 @@ def _tem_campos_essenciais(extraido: AtestadoExtraido) -> bool:
 
 
 def _normalizar_ascii(texto: str) -> str:
-    return "".join(
-        ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch)
-    ).lower()
+    return "".join(ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch)).lower()
 
 
 def _validar_grounding_contra_ocr(
@@ -595,8 +581,19 @@ def _validar_grounding_contra_ocr(
         ini = periodo.inicio
         ocr_ascii = _normalizar_ascii(texto_ocr)
         meses_lista = [
-            "", "janeiro", "fevereiro", "marco", "abril", "maio", "junho",
-            "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+            "",
+            "janeiro",
+            "fevereiro",
+            "marco",
+            "abril",
+            "maio",
+            "junho",
+            "julho",
+            "agosto",
+            "setembro",
+            "outubro",
+            "novembro",
+            "dezembro",
         ]
         candidatos_data = (
             f"{ini.day:02d}/{ini.month:02d}",
@@ -606,7 +603,14 @@ def _validar_grounding_contra_ocr(
             f"{ini.day} de {meses_lista[ini.month]}",
             f"{ini.day:02d} de {meses_lista[ini.month]}",
         )
-        if not any(c in ocr_ascii for c in candidatos_data):
+        anos_ocr = re.findall(r"\b(?:19|20)\d{2}\b", ocr_ascii)
+        ano_curto = f"{ini.year % 100:02d}"
+        ano_compativel = (
+            not anos_ocr
+            or str(ini.year) in anos_ocr
+            or bool(re.search(rf"/{ano_curto}\b|-{ano_curto}\b", ocr_ascii))
+        )
+        if not ano_compativel or not any(c in ocr_ascii for c in candidatos_data):
             periodo = PeriodoAfastamento(inicio=None, fim=None)
             confianca_atualizada["periodo.inicio"] = 0.0
             confianca_atualizada["periodo.fim"] = 0.0
@@ -643,17 +647,11 @@ def extrair_atestado_via_llm(
     """
     cfg = config or obter_config_a1()
     usar_cid = cfg.politica_extrair_cid if extrair_cid is None else extrair_cid
-    limiar = (
-        cfg.limiar_confianca_campo if limiar_confianca is None else limiar_confianca
-    )
+    limiar = cfg.limiar_confianca_campo if limiar_confianca is None else limiar_confianca
 
     if isinstance(entrada_ocr, ResultadoOCR):
         texto_ocr = entrada_ocr.texto_extraido
-        conf_ocr = (
-            confianca_media_ocr
-            if confianca_media_ocr is not None
-            else entrada_ocr.confianca_media
-        )
+        conf_ocr = confianca_media_ocr if confianca_media_ocr is not None else entrada_ocr.confianca_media
         mime_final = mime or entrada_ocr.mime
         ocr_ilegivel = entrada_ocr.legibilidade == "ilegivel"
     else:
@@ -662,17 +660,9 @@ def extrair_atestado_via_llm(
         mime_final = mime
         ocr_ilegivel = False
 
-    if (
-        ocr_ilegivel
-        or not texto_ocr.strip()
-        or (conf_ocr is not None and conf_ocr < _LIMIAR_OCR_ILEGIVEL)
-    ):
+    if ocr_ilegivel or not texto_ocr.strip() or (conf_ocr is not None and conf_ocr < _LIMIAR_OCR_ILEGIVEL):
         atestado_vazio = AtestadoExtraido(legibilidade="ilegivel")
-        conf_decisao = (
-            round(max(0.0, min(1.0, float(conf_ocr))), 4)
-            if conf_ocr is not None
-            else 0.0
-        )
+        conf_decisao = round(max(0.0, min(1.0, float(conf_ocr))), 4) if conf_ocr is not None else 0.0
         return atestado_vazio, DecisaoAgente(
             motivo="documento ilegivel ou vazio no OCR",
             usou_llm=False,
