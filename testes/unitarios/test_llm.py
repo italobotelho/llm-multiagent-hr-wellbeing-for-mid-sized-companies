@@ -14,6 +14,8 @@ def com_chave(monkeypatch):
     monkeypatch.delenv("SINERGIA_LLM_FALSO", raising=False)
     monkeypatch.setattr(llm, "config", lambda: dict(CONFIG))
     monkeypatch.setattr(llm.bd, "executar", lambda *a, **k: 1)
+    monkeypatch.setattr(llm.bd, "linha", lambda *a, **k: None)
+    monkeypatch.setattr(llm.bd, "linhas", lambda *a, **k: [])
 
 
 class FalsoChatGroq:
@@ -50,6 +52,7 @@ def groq_falsa(monkeypatch, com_chave):
 
 
 def test_sem_chave_e_modo_falso(monkeypatch):
+    monkeypatch.setattr(llm.bd, "executar", lambda *a, **k: 1)
     monkeypatch.setattr(llm, "config", lambda: dict(CONFIG, chave=""))
     assert llm.estado()["falso"] and "sem chave" in llm.estado()["motivo"]
     assert llm.classificar_assunto("oi", []) is None
@@ -71,9 +74,17 @@ def test_classificacao_estruturada_usa_modelo_rapido_e_protege_cpf(groq_falsa):
 
 
 def test_decisao_nas_excecoes_usa_modelo_principal(groq_falsa):
-    groq_falsa.resposta = llm.DecisaoExcecao(justificativa="Ponto nos 3 dias; conferir com o gestor.")
+    groq_falsa.resposta = llm.DecisaoExcecao(
+        justificativa="Divergência de ponto para carla@empresa.com (19) 99999-0000 CID F41.1."
+    )
     d = llm.decidir_excecao("divergencia_ponto", {"caso": 1})
     assert d.modelo == "openai/gpt-oss-120b" and d.decisao == "ESCALAR"
+    assert "[e-mail removido]" in d.justificativa
+    assert "[telefone removido]" in d.justificativa
+    assert "[CID removido]" in d.justificativa
+    assert llm.CHAMADAS[0]["custo_usd"] > 0 and llm.CHAMADAS[0]["custo_brl"] > 0
+    resumo = llm.resumo_metricas()
+    assert resumo["total_chamadas"] >= 1 and resumo["custo_usd_total"] > 0
 
 
 def test_falha_da_groq_vira_indisponivel(groq_falsa):

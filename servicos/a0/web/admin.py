@@ -248,7 +248,8 @@ def tela_integracoes(request: Request, u: dict = Depends(ADMIN)):
     except RuntimeError:
         chave = "(não foi possível decifrar: a CHAVE_MESTRA mudou)"
     return pagina(request, "paginas/admin_integracoes.html", {"groq": g, "smtp": ints.get("smtp", {}), "chave_mascarada": chave,
-                                                               "estado_llm": llm.estado(), "chamadas": list(llm.CHAMADAS)[:10]})
+                                                               "estado_llm": llm.estado(), "chamadas": llm.ultimas_chamadas(10),
+                                                               "resumo_llm": llm.resumo_metricas()})
 
 
 @rotas.post("/admin/integracoes/groq")

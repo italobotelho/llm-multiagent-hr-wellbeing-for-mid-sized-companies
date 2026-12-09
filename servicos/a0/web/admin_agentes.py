@@ -184,4 +184,5 @@ def verificar_saude() -> list[dict]:
 @rotas.get("/admin/saude")
 def tela_saude(request: Request, u: dict = Depends(ADMIN)):
     return pagina(request, "paginas/saude.html", {"itens": verificar_saude(), "ambiente": carregar().ambiente,
-                                                   "chamadas_llm": list(llm.CHAMADAS)[:15]})
+                                                   "chamadas_llm": llm.ultimas_chamadas(15),
+                                                   "resumo_llm": llm.resumo_metricas()})

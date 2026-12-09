@@ -159,9 +159,13 @@ def test_llm_escolhe_assunto(cache, monkeypatch):
 
 # ------------------------------------------------------------------ proteção e cifra
 @pytest.mark.parametrize("entrada,esperado", [
-    ("meu cpf 123.456.789-09 ok", "meu cpf [CPF removido] ok"), ("CPF 12345678909", "CPF [CPF removido]"),
-    ("minha senha é abc123", "minha senha: [removida]"), ("password: xyz", "password: [removida]"),
-    ("telefone 19 99999-1234", "telefone 19 99999-1234"),
+    ("meu cpf 123.456.789-09 ok", "meu cpf [CPF removido] ok"),
+    ("CPF 12345678909", "CPF [CPF removido]"),
+    ("minha senha é abc123", "minha senha: [removida]"),
+    ("password: xyz", "password: [removida]"),
+    ("telefone 19 99999-1234", "telefone [telefone removido]"),
+    ("contato (11) 98765-4321 ou carla@empresa.com.br", "contato [telefone removido] ou [e-mail removido]"),
+    ("atestado CID-10: F41.1 e M54.5, benefício B91", "atestado [CID removido] e [CID removido], benefício B91"),
 ])
 def test_remove_cpf_e_senha(entrada, esperado):
     assert remover_dados_sensiveis(entrada) == esperado

@@ -63,7 +63,11 @@ def motivo_espera(c: dict, agora: datetime, con=None) -> tuple[str | None, datet
         return "De férias: entrega na volta", _proximo_turno(c, datetime.combine(ferias, time(23, 59), tzinfo=tempo.FUSO))
     ini, fim = c["jornada_inicio"], c["jornada_fim"]
     agora_t = agora.timetz().replace(tzinfo=None)
-    dentro = agora.weekday() < 5 and (ini <= agora_t <= fim if ini < fim else (agora_t >= ini or agora_t <= fim))
+    if ini < fim:
+        dentro = agora.weekday() < 5 and (ini <= agora_t <= fim)
+    else:
+        # Turno noturno atravessa a meia-noite: começa seg–sex (weekday < 5) e termina ter–sáb (1 <= weekday <= 5).
+        dentro = (agora.weekday() < 5 and agora_t >= ini) or (1 <= agora.weekday() <= 5 and agora_t <= fim)
     if not dentro:
         return "Fora da jornada: entrega no início do próximo turno", _proximo_turno(c, agora)
     return None, agora
