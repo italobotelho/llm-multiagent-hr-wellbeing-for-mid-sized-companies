@@ -89,6 +89,18 @@
         "situacao": "vida_util_15d"
       }
     },
+    "a2.acompanhar_afastamento": {
+      "agente": "A2",
+      "descricao": "F7: acolhimento e orientações exclusivas no retorno ao trabalho",
+      "exemplo": {
+        "id_caso": 99,
+        "marco": "retorno",
+        "dias": 30,
+        "prazos_legais": [
+          "exame_retorno"
+        ]
+      }
+    },
     "a2.gerar_lembretes": {
       "agente": "A2",
       "descricao": "Gera lembretes de pausa para a janela",

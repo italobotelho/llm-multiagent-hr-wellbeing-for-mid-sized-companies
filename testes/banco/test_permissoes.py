@@ -14,22 +14,45 @@ CASOS = [
     ("a0_orquestrador", "SELECT 1 FROM cadastro.colaborador LIMIT 1", True),
     ("a0_orquestrador", "SELECT 1 FROM afastamento.atestado LIMIT 1", True),
     ("a0_orquestrador", "SELECT 1 FROM relatorio.vw_casos_estado LIMIT 1", True),
-    ("a0_orquestrador", "UPDATE cadastro.colaborador SET email = email, telefone = telefone, preferencia_aviso = preferencia_aviso, email_confirmado_em = email_confirmado_em WHERE false", True),
+    (
+        "a0_orquestrador",
+        "UPDATE cadastro.colaborador SET email = email, telefone = telefone, preferencia_aviso = preferencia_aviso, email_confirmado_em = email_confirmado_em WHERE false",
+        True,
+    ),
     ("a0_orquestrador", "UPDATE cadastro.colaborador SET nome = nome WHERE false", False),
     ("a0_orquestrador", "UPDATE cadastro.colaborador SET cpf = cpf WHERE false", False),
     ("a0_orquestrador", "UPDATE cadastro.colaborador SET id_setor = id_setor WHERE false", False),
-    ("a0_orquestrador", "INSERT INTO cadastro.colaborador SELECT * FROM cadastro.colaborador WHERE false", False),
+    (
+        "a0_orquestrador",
+        "INSERT INTO cadastro.colaborador SELECT * FROM cadastro.colaborador WHERE false",
+        False,
+    ),
     ("a0_orquestrador", "UPDATE cadastro.usuario SET ativo = ativo WHERE false", True),
-    ("a0_orquestrador", "INSERT INTO cadastro.profissional_saude SELECT * FROM cadastro.profissional_saude WHERE false", True),
+    (
+        "a0_orquestrador",
+        "INSERT INTO cadastro.profissional_saude SELECT * FROM cadastro.profissional_saude WHERE false",
+        True,
+    ),
     ("a0_orquestrador", "UPDATE cadastro.parametro_sistema SET valor = valor WHERE false", True),
     ("a0_orquestrador", "UPDATE cadastro.setor SET nome = nome WHERE false", False),
     ("a0_orquestrador", "INSERT INTO orquestracao.caso SELECT * FROM orquestracao.caso WHERE false", True),
     ("a0_orquestrador", "UPDATE configuracao.assunto SET nome = nome WHERE false", True),
-    ("a0_orquestrador", "INSERT INTO orquestracao.caso_transicao SELECT * FROM orquestracao.caso_transicao WHERE false", True),
+    (
+        "a0_orquestrador",
+        "INSERT INTO orquestracao.caso_transicao SELECT * FROM orquestracao.caso_transicao WHERE false",
+        True,
+    ),
     ("a0_orquestrador", "UPDATE orquestracao.caso_transicao SET motivo = motivo WHERE false", False),
+    ("a0_orquestrador", "INSERT INTO orquestracao.chamada_llm (funcao) VALUES ('teste') ", True),
+    ("a0_orquestrador", "UPDATE orquestracao.chamada_llm SET funcao = funcao WHERE false", False),
+    ("a0_orquestrador", "DELETE FROM orquestracao.chamada_llm WHERE false", False),
     ("a0_orquestrador", "DELETE FROM orquestracao.log_acesso WHERE false", False),
     ("a0_orquestrador", "DELETE FROM configuracao.historico WHERE false", False),
-    ("a0_orquestrador", "INSERT INTO afastamento.atestado SELECT * FROM afastamento.atestado WHERE false", False),
+    (
+        "a0_orquestrador",
+        "INSERT INTO afastamento.atestado SELECT * FROM afastamento.atestado WHERE false",
+        False,
+    ),
     ("a0_orquestrador", "UPDATE bem_estar.lembrete SET texto = texto WHERE false", False),
     ("a0_orquestrador", "UPDATE apoio.alerta SET status = status WHERE false", False),
     ("a0_orquestrador", "CREATE TABLE langgraph.teste_permissao (x int)", True),
@@ -44,10 +67,24 @@ CASOS = [
     ("a1_recepcao", "UPDATE bem_estar.lembrete SET texto = texto WHERE false", False),
     # ---- a2_bem_estar
     ("a2_bem_estar", "INSERT INTO bem_estar.lembrete SELECT * FROM bem_estar.lembrete WHERE false", True),
-    ("a2_bem_estar", "INSERT INTO apoio.solicitacao_epi SELECT * FROM apoio.solicitacao_epi WHERE false", True),
+    (
+        "a2_bem_estar",
+        "INSERT INTO apoio.solicitacao_epi SELECT * FROM apoio.solicitacao_epi WHERE false",
+        True,
+    ),
     ("a2_bem_estar", "UPDATE apoio.solicitacao_epi SET status = status WHERE false", False),
     ("a2_bem_estar", "INSERT INTO apoio.alerta SELECT * FROM apoio.alerta WHERE false", False),
-    ("a2_bem_estar", "INSERT INTO afastamento.atestado SELECT * FROM afastamento.atestado WHERE false", False),
+    (
+        "a2_bem_estar",
+        "INSERT INTO afastamento.atestado SELECT * FROM afastamento.atestado WHERE false",
+        False,
+    ),
+    (
+        "a2_bem_estar",
+        "SELECT id_atestado, id_colaborador, inicio, fim, situacao_validacao FROM afastamento.atestado LIMIT 1",
+        True,
+    ),
+    ("a2_bem_estar", "SELECT arquivo_uri FROM afastamento.atestado LIMIT 1", False),
     ("a2_bem_estar", "SELECT 1 FROM orquestracao.caso LIMIT 1", False),
     # ---- a3_apoio
     ("a3_apoio", "INSERT INTO apoio.alerta SELECT * FROM apoio.alerta WHERE false", True),
@@ -105,9 +142,21 @@ def test_papeis_nao_sao_superusuarios():
     from .conftest import engine
 
     with engine().connect() as con:
-        linhas = con.execute(text(
-            "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = ANY(:p)"),
-            {"p": ["a0_orquestrador", "a1_recepcao", "a2_bem_estar", "a3_apoio", "rh_consulta", "carga_dados", "manutencao"]},
+        linhas = con.execute(
+            text(
+                "SELECT rolname, rolsuper, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = ANY(:p)"
+            ),
+            {
+                "p": [
+                    "a0_orquestrador",
+                    "a1_recepcao",
+                    "a2_bem_estar",
+                    "a3_apoio",
+                    "rh_consulta",
+                    "carga_dados",
+                    "manutencao",
+                ]
+            },
         ).all()
     assert len(linhas) == 7
     assert not any(r.rolsuper or r.rolcreaterole or r.rolcreatedb for r in linhas)
