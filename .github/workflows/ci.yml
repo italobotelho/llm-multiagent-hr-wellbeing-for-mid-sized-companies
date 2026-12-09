@@ -2,7 +2,7 @@ name: CI SinergIA
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "feat/**"]
   pull_request:
 
 jobs:
@@ -21,11 +21,16 @@ jobs:
       - name: Lint (Ruff)
         run: uv run ruff check .
 
+      - name: Formatação (Ruff format)
+        run: uv run ruff format --check .
+
       - name: Testes unitários do núcleo A0
         run: uv run pytest testes/unitarios -q
 
       - name: Testes offline do A1-Sinergia
         working-directory: agentes_sim/agente_sim/modelos/A1-sinergia
+        env:
+          A1_MODO_LLM: mock
         run: |
           PYTHONPATH=src uv run --isolated \
             --with pytest --with fastapi --with httpx --with pydantic \
@@ -40,5 +45,5 @@ jobs:
           PYTHONPATH=src uv run --isolated \
             --with pytest --with fastapi --with httpx --with pydantic \
             --with python-dotenv --with pypdf --with openpyxl \
-            --with reportlab --with langchain-groq --with sqlalchemy \
+            --with reportlab --with langchain-groq --with sqlalchemy --with tzdata \
             pytest tests -q
