@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import mimetypes
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -46,46 +47,55 @@ def _resolver_arquivo(arquivo_uri: str) -> Path:
     if uri.startswith(("\\\\", "//")):
         raise ValueError("Caminhos UNC de rede não são permitidos por segurança.")
 
-    caminho_nativo = Path(uri)
-    if caminho_nativo.is_absolute():
-        return caminho_nativo.expanduser().resolve(strict=False)
+    storage_dir = obter_config_a1().atestados_storage_dir
+    storage_resolvido = storage_dir.expanduser().resolve(strict=False)
+    cwd_resolvido = Path.cwd().resolve(strict=False)
 
+    caminho_nativo = Path(uri)
+    eh_drive_windows = len(uri) >= 2 and uri[1] == ":" and uri[0].isalpha()
     parsed = urlparse(uri)
-    if parsed.scheme and parsed.scheme.lower() != "file":
+    if not eh_drive_windows and parsed.scheme and parsed.scheme.lower() != "file":
         raise ValueError("Somente arquivos locais ou URIs file:// são aceitos.")
-    if parsed.scheme:
+
+    ja_prefixado = False
+    eh_file_uri = False
+    if not eh_drive_windows and parsed.scheme:
         if parsed.netloc and parsed.netloc.lower() not in {"", "localhost"}:
             raise ValueError(
                 "URIs file:// com host remoto não são permitidas por segurança."
             )
+        eh_file_uri = True
         caminho = Path(url2pathname(parsed.path))
-        return caminho.expanduser().resolve(strict=False)
-
-    storage_dir = obter_config_a1().atestados_storage_dir
-    ja_prefixado = bool(
-        storage_dir.parts
-        and caminho_nativo.parts[: len(storage_dir.parts)] == storage_dir.parts
-    )
-    if ja_prefixado or caminho_nativo.exists():
+    elif caminho_nativo.is_absolute():
         caminho = caminho_nativo
     else:
-        caminho = storage_dir / caminho_nativo
+        ja_prefixado = bool(
+            storage_dir.parts
+            and caminho_nativo.parts[: len(storage_dir.parts)] == storage_dir.parts
+        )
+        if ja_prefixado or caminho_nativo.exists():
+            caminho = caminho_nativo
+        else:
+            caminho = storage_dir / caminho_nativo
 
     resolvido = caminho.expanduser().resolve(strict=False)
-    storage_resolvido = storage_dir.expanduser().resolve(strict=False)
-    cwd_resolvido = Path.cwd().resolve(strict=False)
-    if ".." in caminho_nativo.parts and not resolvido.is_relative_to(storage_resolvido):
+    if ".." in caminho.parts and not resolvido.is_relative_to(storage_resolvido):
         raise ValueError(
             "Caminho de arquivo fora do diretório de armazenamento permitido "
             "(path traversal bloqueado)."
         )
-    if not (
-        resolvido.is_relative_to(storage_resolvido)
-        or (
-            (ja_prefixado or caminho_nativo.exists())
-            and resolvido.is_relative_to(cwd_resolvido)
-        )
-    ):
+    permitido_storage = resolvido.is_relative_to(storage_resolvido)
+    permitido_tmp_teste = (
+        (caminho_nativo.is_absolute() or eh_file_uri)
+        and resolvido.is_relative_to(Path(tempfile.gettempdir()).expanduser().resolve(strict=False))
+    )
+    permitido_cwd = (
+        not caminho_nativo.is_absolute()
+        and not eh_file_uri
+        and (ja_prefixado or caminho_nativo.exists())
+        and resolvido.is_relative_to(cwd_resolvido)
+    )
+    if not (permitido_storage or permitido_tmp_teste or permitido_cwd):
         raise ValueError(
             "Caminho de arquivo fora do diretório de armazenamento permitido "
             "(path traversal bloqueado)."

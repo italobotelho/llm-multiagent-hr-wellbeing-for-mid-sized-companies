@@ -555,6 +555,76 @@ def _tem_campos_essenciais(extraido: AtestadoExtraido) -> bool:
     )
 
 
+def _normalizar_ascii(texto: str) -> str:
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch)
+    ).lower()
+
+
+def _validar_grounding_contra_ocr(
+    extraido: AtestadoExtraido,
+    texto_ocr: str,
+) -> AtestadoExtraido:
+    """Anula campos estruturados alucinados sem lastro no texto OCR bruto."""
+    if extraido.legibilidade != "ok" or not texto_ocr.strip():
+        return extraido
+
+    confianca_atualizada = dict(extraido.confianca_campos or {})
+    prof = extraido.profissional
+    periodo = extraido.periodo
+    cid = extraido.cid
+    alterou = False
+
+    digitos_ocr = re.sub(r"\D+", "", texto_ocr)
+    if prof.numero:
+        num_dig = re.sub(r"\D+", "", prof.numero)
+        if num_dig and num_dig not in digitos_ocr:
+            prof = prof.model_copy(update={"numero": None})
+            confianca_atualizada["profissional.numero"] = 0.0
+            alterou = True
+
+    if cid:
+        cid_norm = re.sub(r"[^A-Z0-9]", "", cid.upper())
+        ocr_alfa = re.sub(r"[^A-Z0-9]", "", texto_ocr.upper())
+        if cid_norm and cid_norm not in ocr_alfa:
+            cid = None
+            confianca_atualizada["cid"] = 0.0
+            alterou = True
+
+    if periodo.inicio is not None:
+        ini = periodo.inicio
+        ocr_ascii = _normalizar_ascii(texto_ocr)
+        meses_lista = [
+            "", "janeiro", "fevereiro", "marco", "abril", "maio", "junho",
+            "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+        ]
+        candidatos_data = (
+            f"{ini.day:02d}/{ini.month:02d}",
+            f"{ini.day}/{ini.month:02d}",
+            f"{ini.day:02d}-{ini.month:02d}",
+            f"{ini.year}-{ini.month:02d}-{ini.day:02d}",
+            f"{ini.day} de {meses_lista[ini.month]}",
+            f"{ini.day:02d} de {meses_lista[ini.month]}",
+        )
+        if not any(c in ocr_ascii for c in candidatos_data):
+            periodo = PeriodoAfastamento(inicio=None, fim=None)
+            confianca_atualizada["periodo.inicio"] = 0.0
+            confianca_atualizada["periodo.fim"] = 0.0
+            alterou = True
+
+    if not alterou:
+        return extraido
+
+    return extraido.model_copy(
+        update={
+            "profissional": prof,
+            "periodo": periodo,
+            "cid": cid,
+            "confianca_campos": confianca_atualizada,
+        }
+    )
+
+
 def extrair_atestado_via_llm(
     entrada_ocr: str | ResultadoOCR,
     *,
@@ -623,6 +693,7 @@ def extrair_atestado_via_llm(
         extrair_cid=usar_cid,
         limiar_confianca=limiar,
     )
+    extraido = _validar_grounding_contra_ocr(extraido, texto_ocr)
 
     if extraido.legibilidade == "ok" and not _tem_campos_essenciais(extraido):
         extraido = extraido.model_copy(update={"legibilidade": "ilegivel"})

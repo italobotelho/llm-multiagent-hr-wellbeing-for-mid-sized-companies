@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AnaliseConversaA1,
@@ -188,7 +187,10 @@ def test_fallback_with_structured_output_sem_argumento_method() -> None:
         def with_structured_output(self, _schema: type[Any]) -> _RunnableSimples:
             return _RunnableSimples()
 
-    ext, dec = extrair_atestado_via_llm("ATESTADO", llm=_MockSemMethod())
+    ext, dec = extrair_atestado_via_llm(
+        "ATESTADO Carla Souza 09/11/2026 a 11/11/2026 CRM/SP 123456",
+        llm=_MockSemMethod(),
+    )
     assert ext.legibilidade == "ok"
     assert dec.modelo == "custom/sem-method"
     assert dec.confianca == 0.92
@@ -304,3 +306,49 @@ def test_pipeline_real_1a1_1a3_1b1_com_atestado_png_e_groq() -> None:
     assert dec_conv.usou_llm is True
     assert "arquivo" in analise.faltando
     assert "carla" in analise.texto_resposta.lower()
+
+
+def test_mascaramento_pii_pre_llm_e_grounding_pos_llm() -> None:
+    """Garante mascaramento pré-Groq (CPF/e-mail/telefone/CID) e bloqueio de alucinação pós-LLM."""
+    from sinergia.agentes.a1_recepcao.prompts import (
+        construir_mensagens_conversar,
+        construir_mensagens_extracao,
+    )
+
+    msgs_conv = construir_mensagens_conversar(
+        "Meu CPF é 123.456.789-09, novo e-mail ana@empresa.com, tel (11) 98765-4321 e CID F41.1"
+    )
+    corpo_conv = msgs_conv[1][1]
+    assert "123.456.789-09" not in corpo_conv and "[CPF removido]" in corpo_conv
+    assert "ana@empresa.com" not in corpo_conv and "[e-mail removido]" in corpo_conv
+    assert "98765-4321" not in corpo_conv and "[telefone removido]" in corpo_conv
+    assert "F41.1" not in corpo_conv and "[CID removido]" in corpo_conv
+
+    msgs_ext = construir_mensagens_extracao(
+        "Paciente Carla, CPF 111.222.333-44, CID J06.9, 09/11/2026, CRM/SP 123456",
+        extrair_cid=False,
+    )
+    corpo_ext = msgs_ext[1][1]
+    assert "111.222.333-44" not in corpo_ext and "[CPF removido]" in corpo_ext
+    assert "J06.9" not in corpo_ext and "[CID removido]" in corpo_ext
+
+    # Grounding pós-LLM: se o LLM inventar CRM e CID ausentes no texto OCR, eles são zerados
+    def llm_alucinando(_mensagens: Any) -> AtestadoExtraido:
+        return AtestadoExtraido(
+            tipo_documento="atestado_medico",
+            legibilidade="ok",
+            nome_no_documento="Carla Souza",
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="999999", uf="SP"),
+            cid="M54.5",
+            confianca_campos={"profissional.numero": 0.95, "cid": 0.95, "periodo.inicio": 0.95},
+        )
+
+    extraido, _ = extrair_atestado_via_llm(
+        "ATESTADO Carla Souza afastamento 09/11/2026 a 11/11/2026 CRM/SP 123456",
+        llm=MockLLM(extracao_padrao=llm_alucinando),
+        extrair_cid=True,
+    )
+    assert extraido.profissional.numero is None
+    assert extraido.cid is None
+    assert extraido.periodo.inicio == date(2026, 11, 9)

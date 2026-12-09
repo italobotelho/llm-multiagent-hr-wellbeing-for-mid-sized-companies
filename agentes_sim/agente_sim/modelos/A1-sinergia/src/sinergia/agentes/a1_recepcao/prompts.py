@@ -149,6 +149,29 @@ class AnaliseConversaA1(BaseModel):
     )
 
 
+_RE_CPF_PII = re.compile(r"(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?!\d)")
+_RE_EMAIL_PII = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_RE_TEL_PII = re.compile(
+    r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?(?:9?\d{4}[-\s]?\d{4})(?!\d)"
+)
+_RE_CID_ROTULO_PII = re.compile(
+    r"\b(CID(?:-1[01])?)\s*[:\-]?\s*([1-9A-Z][A-Z0-9]{2,3}(?:\.[A-Z0-9]{1,2})?)\b",
+    re.IGNORECASE,
+)
+
+
+def mascarar_pii_texto(texto: str, *, mascarar_cid: bool = False) -> str:
+    """Mascara CPF, e-mail, telefone e opcionalmente CID antes do envio ao LLM."""
+    if not texto:
+        return texto
+    resultado = _RE_CPF_PII.sub("[CPF removido]", texto)
+    resultado = _RE_EMAIL_PII.sub("[e-mail removido]", resultado)
+    resultado = _RE_TEL_PII.sub("[telefone removido]", resultado)
+    if mascarar_cid:
+        resultado = _RE_CID_ROTULO_PII.sub("[CID removido]", resultado)
+    return resultado
+
+
 def _sanitizar_delimitador(texto: str, tag: str) -> str:
     """Neutraliza ocorrências da tag delimitadora dentro de texto não confiável."""
     padrao = rf"<\s*(/?)\s*{re.escape(tag)}\s*>"
@@ -185,6 +208,7 @@ SYSTEM_PROMPT_EXTRACAO_ATESTADO: str = construir_prompt_sistema_extracao(
 def construir_prompt_usuario_extracao(
     texto_ocr: str,
     *,
+    extrair_cid: bool = True,
     confianca_media_ocr: float | None = None,
     mime: str | None = None,
 ) -> str:
@@ -200,7 +224,7 @@ def construir_prompt_usuario_extracao(
         metadados.append(f"- Confiança média do OCR: {confianca_media_ocr:.2f}")
 
     bloco_meta = "\n".join(metadados) if metadados else "- Sem metadados adicionais de leitura."
-    texto_limpo = texto_ocr.strip()
+    texto_limpo = mascarar_pii_texto(texto_ocr.strip(), mascarar_cid=not extrair_cid)
     if not texto_limpo:
         texto_seguro = "[TEXTO OCR VAZIO — DOCUMENTO SEM CONTEÚDO LEGÍVEL]"
     else:
@@ -228,6 +252,7 @@ def construir_mensagens_extracao(
     )
     user_prompt = construir_prompt_usuario_extracao(
         texto_ocr,
+        extrair_cid=extrair_cid,
         confianca_media_ocr=confianca_media_ocr,
         mime=mime,
     )
@@ -278,9 +303,10 @@ def construir_prompt_usuario_conversar(
         linhas_contexto.append("- Registro inicial não informado.")
 
     resumo = historico_resumo.strip() if historico_resumo and historico_resumo.strip() else "Nenhum histórico anterior."
+    resumo = mascarar_pii_texto(resumo, mascarar_cid=True)
     linhas_contexto.append(f"- Resumo da conversa: {resumo}")
 
-    mensagem_limpa = texto.strip()
+    mensagem_limpa = mascarar_pii_texto(texto.strip(), mascarar_cid=True)
     mensagem_segura = (
         _sanitizar_delimitador(mensagem_limpa, "mensagem_colaborador")
         if mensagem_limpa

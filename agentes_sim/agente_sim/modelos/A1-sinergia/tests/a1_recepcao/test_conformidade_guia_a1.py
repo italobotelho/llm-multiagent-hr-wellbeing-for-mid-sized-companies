@@ -16,7 +16,6 @@ import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AgenteA1,
@@ -108,8 +107,12 @@ def test_campos_guia_v07_baixa_confianca_prazos_legais_e_aliases(tmp_path: Path)
     )
 
     img = tmp_path / "atestado_30d.png"
-    img_obj = Image.new("RGB", (400, 200), "white")
-    ImageDraw.Draw(img_obj).text((20, 40), "ATESTADO 30 DIAS", fill="black")
+    img_obj = Image.new("RGB", (560, 220), "white")
+    ImageDraw.Draw(img_obj).text(
+        (20, 40),
+        "ATESTADO 01/11/2026 a 30/11/2026 CRM/SP 123456",
+        fill="black",
+    )
     img_obj.save(img)
 
     t_doc = copy.deepcopy(
@@ -176,22 +179,37 @@ def test_campos_guia_v07_baixa_confianca_prazos_legais_e_aliases(tmp_path: Path)
 
 
 def test_endpoint_fastapi_post_executar_e_health() -> None:
-    """Valida a interface HTTP isolada POST /executar e GET /health (Guia A1 §2.2 e §3)."""
+    """Valida autenticação Bearer em POST /executar, ausência de headers CID e GET /health."""
     repo = RepositorioA1Memoria()
     agente = AgenteA1(
         db=repo,
         llm=MockLLM(),
         config=A1Config(groq_api_key="", politica_extrair_cid=False),
     )
-    client = TestClient(criar_app_a1(agente=agente))
+    client = TestClient(criar_app_a1(agente=agente, api_token="segredo-a1-teste"))
 
     resp_health = client.get("/health")
     assert resp_health.status_code == 200
     assert resp_health.json()["agente"] == "A1"
 
     tarefa_conv = _carregar_fixture("a1.conversar/falta_arquivo.tarefa.json")
-    resp_exec = client.post("/executar", json=tarefa_conv)
+    assert client.post("/executar", json=tarefa_conv).status_code == 401
+    assert (
+        client.post(
+            "/executar",
+            json=tarefa_conv,
+            headers={"Authorization": "Bearer errado"},
+        ).status_code
+        == 401
+    )
+
+    resp_exec = client.post(
+        "/executar",
+        json=tarefa_conv,
+        headers={"Authorization": "Bearer segredo-a1-teste"},
+    )
     assert resp_exec.status_code == 200
+    assert not any(k.lower().startswith("x-sinergia-cid") for k in resp_exec.headers)
     body = resp_exec.json()
     assert body["status"] == "OK"
     assert body["estado_proposto"] == "NOVO"
@@ -201,9 +219,15 @@ def test_endpoint_fastapi_post_executar_e_health() -> None:
 def test_seguranca_ocr_path_traversal_unc_tamanho_e_paginas(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Garante bloqueios contra path traversal, UNC, file:// remoto e limites Anti-DoS."""
+    """Garante bloqueios contra path traversal (relativo, absoluto, file://), UNC e limites Anti-DoS."""
     with pytest.raises(ValueError, match="path traversal"):
         ocr._resolver_arquivo("../../Windows/System32/drivers/etc/hosts")
+
+    with pytest.raises(ValueError, match="path traversal"):
+        ocr._resolver_arquivo("/etc/passwd")
+
+    with pytest.raises(ValueError, match="path traversal"):
+        ocr._resolver_arquivo("file:///etc/passwd")
 
     with pytest.raises(ValueError, match="UNC"):
         ocr._resolver_arquivo(r"\\attacker-server\share\atestado.png")
@@ -752,6 +776,7 @@ def test_fastapi_modo_local_por_variaveis_ambiente(
     monkeypatch.setenv("DATABASE_URL", "postgresql://inativo:inativo@127.0.0.1:59999/inativo")
     monkeypatch.setenv("GROQ_API_KEY", "")
 
+    monkeypatch.setenv("A1_API_TOKEN", "segredo-env-a1")
     client = TestClient(criar_app_a1())
 
     res_health = client.get("/health")
@@ -764,7 +789,11 @@ def test_fastapi_modo_local_por_variaveis_ambiente(
 
     tarefa = copy.deepcopy(_carregar_fixture("a1.conversar/falta_arquivo.tarefa.json"))
     tarefa["id_mensagem"] = "api-env-local-01"
-    res_exec = client.post("/executar", json=tarefa)
+    res_exec = client.post(
+        "/executar",
+        json=tarefa,
+        headers={"Authorization": "Bearer segredo-env-a1"},
+    )
     assert res_exec.status_code == 200
     assert res_exec.json()["status"] == "OK"
 
@@ -1097,7 +1126,10 @@ def test_fallback_estruturado_groq_em_erro_runtime_json_schema_sem_mascarar_auth
             return _RunnableFallback(metodo)
 
     llm_fb = _LLMFallback()
-    ext, dec = extrair_atestado_via_llm("ATESTADO CARLA", llm=llm_fb)
+    ext, dec = extrair_atestado_via_llm(
+        "ATESTADO CARLA 09/11/2026 a 11/11/2026 CRM/SP 123456",
+        llm=llm_fb,
+    )
     assert ext.legibilidade == "ok"
     assert ext.profissional.numero == "123456"
     assert dec.modelo == "groq/fallback-test"

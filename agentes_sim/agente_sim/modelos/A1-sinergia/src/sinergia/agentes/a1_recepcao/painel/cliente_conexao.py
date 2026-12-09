@@ -160,6 +160,7 @@ class ClienteConexaoA0A1:
         url_a1_http: str = "http://localhost:8001",
         url_a0_http: str = "http://localhost:8000",
         token_jwt_a0: str = "",
+        token_api_a1: str = "",
         repositorio_memoria: RepositorioA1Memoria | None = None,
         cache_idempotencia: dict[str, Any] | Any | None = None,
         extracoes_pendentes: dict[Any, Any] | None = None,
@@ -174,6 +175,7 @@ class ClienteConexaoA0A1:
         self.url_a1_http = url_a1_http
         self.url_a0_http = url_a0_http
         self.token_jwt_a0 = token_jwt_a0
+        self.token_api_a1 = token_api_a1
         self.repositorio_memoria = repositorio_memoria or RepositorioA1Memoria()
         self._cache_idempotencia = (
             cache_idempotencia if cache_idempotencia is not None else {}
@@ -262,11 +264,17 @@ class ClienteConexaoA0A1:
         base = self.url_a1_http.strip().rstrip("/")
         destino = f"{base}/executar" if base else "/executar"
         timeout = max(float(self.config.llm_timeout_segundos) + 10.0, 30.0)
+        headers = (
+            {"Authorization": f"Bearer {self.token_api_a1.strip()}"}
+            if self.token_api_a1.strip()
+            else None
+        )
         try:
             resp = _executar_post_http(
                 self._http_client,
                 destino,
                 json_body=tarefa,
+                headers=headers,
                 timeout=timeout,
             )
             if resp.status_code != 200:
