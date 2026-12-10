@@ -13,9 +13,12 @@ from .. import bd
 
 def config_smtp() -> dict:
     cfg = carregar()
-    p = (bd.valor("SELECT parametros FROM configuracao.integracao WHERE nome = 'smtp' AND ativo") or {})
-    return {"host": p.get("host") or cfg.smtp_host, "porta": int(p.get("porta") or cfg.smtp_porta),
-            "remetente": p.get("remetente") or cfg.email_remetente}
+    p = bd.valor("SELECT parametros FROM configuracao.integracao WHERE nome = 'smtp' AND ativo") or {}
+    return {
+        "host": p.get("host") or cfg.smtp_host,
+        "porta": int(p.get("porta") or cfg.smtp_porta),
+        "remetente": p.get("remetente") or cfg.email_remetente,
+    }
 
 
 def enviar(para: str, assunto: str, texto: str, html: str | None = None) -> str:

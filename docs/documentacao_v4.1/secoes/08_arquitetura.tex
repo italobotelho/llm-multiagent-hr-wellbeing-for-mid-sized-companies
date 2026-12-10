@@ -1,0 +1,295 @@
+\section{Arquitetura da Solução (Modelo C4), APIs e MLOps}
+\label{sec:arquitetura}
+
+A arquitetura efetivamente implementada do SinergIA é documentada segundo o \textbf{Modelo C4} (\textit{Context, Containers, Components}), alinhada ao repositório principal e a \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/ARQUITETURA.md}{docs/ARQUITETURA.md}. As Subseções~\ref{sec:apis} e~\ref{sec:mlops} detalham os contratos de API (\texttt{sinergia/1}) e as práticas de MLOps/AIOps.
+
+\subsection{C4 Nível 1 --- Contexto do Sistema}
+
+A Figura~\ref{fig:c4-contexto} posiciona a \textbf{Plataforma SinergIA} entre os seis perfis humanos e as dependências externas (Groq Cloud, servidor SMTP e API WHO ICD opcional da extensão clínica A1). Toda requisição humana passa pela camada autenticada de orquestração.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.8cm and 0.9cm]
+        \node[c4person] (colab) {\textbf{Colaborador}\\[2pt]Atestados e\\bem-estar};
+        \node[c4person, right=0.5cm of colab] (rh) {\textbf{RH / DP}\\[2pt]Fila, chat de\\dados e baixas};
+        \node[c4person, right=0.5cm of rh] (tst) {\textbf{TST / Gestor}\\[2pt]EPIs (NR-06) e\\dashboards $k \ge 5$};
+        \node[c4person, right=0.5cm of tst] (admin) {\textbf{Auditor / Admin}\\[2pt]Governança, jobs\\e bases RAG};
+
+        \node[c4sys, below=1.35cm of $(rh.south)!0.5!(tst.south)$, minimum width=7.8cm, minimum height=1.5cm] (sinergia)
+            {\textbf{Plataforma SinergIA} \textit{[Sistema Multiagente]}\\[3pt]
+             Orquestração em estrela (\texttt{sinergia/1}), portal web 6 perfis,\\
+             recepção/validação de atestados e núcleo proativo de bem-estar (RAG)};
+
+        \node[c4ext, below left=1.4cm and -0.4cm of sinergia] (groq) {\textbf{Groq Cloud}\\[2pt]\textit{[API Externa]}\\Inferência LLMs\\(\texttt{gpt-oss-20b/120b})};
+        \node[c4ext, below=1.4cm of sinergia] (who) {\textbf{API WHO ICD (OMS)}\\[2pt]\textit{[Opcional --- A1]}\\Validação CID-10/11\\(desab.\ no Compose)};
+        \node[c4ext, below right=1.4cm and -0.4cm of sinergia] (smtp) {\textbf{Servidor SMTP}\\[2pt]\textit{[Mailpit / E-mail]}\\Protocolos, avisos\\e notificações};
+
+        \draw[c4arrow] (colab.south) -- ++(0,-0.45) -| ([xshift=-2.5cm]sinergia.north);
+        \draw[c4arrow] (rh.south) -- ++(0,-0.45) -| ([xshift=-0.85cm]sinergia.north);
+        \draw[c4arrow] (tst.south) -- ++(0,-0.45) -| ([xshift=0.85cm]sinergia.north);
+        \draw[c4arrow] (admin.south) -- ++(0,-0.45) -| ([xshift=2.5cm]sinergia.north);
+
+        \draw[c4arrow] ([xshift=-2.0cm]sinergia.south) -- node[c4label, pos=0.52] {HTTPS / JSON\\(PII mascarado no A0/A2)} (groq.north);
+        \draw[c4darrow] (sinergia.south) -- node[c4label, pos=0.52] {REST / OAuth2\\(extensão clínica)} (who.north);
+        \draw[c4arrow] ([xshift=2.0cm]sinergia.south) -- node[c4label, pos=0.52] {SMTP\\(retentativa)} (smtp.north);
+    \end{tikzpicture}%
+    }
+    \caption{Modelo C4 --- Nível 1 (Contexto do Sistema): atores humanos, Plataforma SinergIA e dependências externas.}
+    \label{fig:c4-contexto}
+\end{figure}
+
+\subsection{C4 Nível 2 --- Contêineres, Redes e Topologia em Estrela}
+
+Dois projetos Docker Compose compartilham a rede bridge \texttt{sinergia2-rede} (Figura~\ref{fig:c4-conteineres}):
+\begin{itemize}
+    \item \textbf{Núcleo (\texttt{docker-compose.yml}):} \texttt{db} (PostgreSQL~16, publicado em \texttt{127.0.0.1:5432}), \texttt{db-init} (migrações \texttt{0001}--\texttt{0011}, permissões e carga fictícia), \texttt{a0} (publicado em \texttt{:8000}), \texttt{mailpit} (\texttt{:1025/:8025}) e \texttt{adminer} (\texttt{:8080}).
+    \item \textbf{Agentes (\texttt{agentes\_sim/docker-compose.yml}):} sobem por padrão \texttt{a1-sinergia} (\texttt{expose: 8101}, \texttt{A1\_MODO\_LLM=mock}, \texttt{POLITICA\_CID=nao\_extrair}, conectado ao PostgreSQL via \texttt{a1\_recepcao}), \texttt{a2-sinergia} (\texttt{expose: 8102}, \texttt{Dockerfile.integracao} com pré-carregamento de \textit{embeddings} MiniLM no \texttt{lifespan} de startup antes da abertura do servidor HTTP, trava por \texttt{id\_mensagem}, \texttt{DATABASE\_URL} via papel \texttt{a2\_bem\_estar} e \texttt{RAG\_EXIGIR\_APROVACAO=\$\{RAG\_EXIGIR\_APROVACAO:-1\}}), além de \texttt{agente-a3} (\texttt{ports: 8103}, simulador JSON). Perfis opcionais sobem consoles locais (\texttt{console-a1} Streamlit em \texttt{127.0.0.1:8101}; \texttt{console-a2} com \texttt{network\_mode: host} em \texttt{:8112} no Linux) e simuladores de retorno (\texttt{retorno-a1}, \texttt{retorno-a2}).
+    \item \textbf{Observabilidade opcional (\texttt{observabilidade/docker-compose.yml}):} projeto \texttt{sinergia2-obs} publicando apenas em \texttt{127.0.0.1} o \textbf{Langfuse~4.94} (\texttt{:3000}, com ClickHouse, Redis, MinIO e Postgres próprio), \textbf{Grafana~13.0} (\texttt{:3001}, 3 dashboards provisionados + vista SQL \path{observabilidade/postgresql/indicadores.sql}), \textbf{Prometheus~3.16} (\texttt{:9090}, raspando \texttt{:9464/metrics} em modo privado na rede \texttt{sinergia2-rede}) e \textbf{cAdvisor~0.61}. Instrumentação não intrusiva pelo pacote \texttt{sinergia\_observabilidade} (adaptadores A1/A2 e máscara por \textit{allowlist} de privacidade sem envio de PII).
+\end{itemize}
+Na Figura~\ref{fig:c4-conteineres}, linhas \textbf{contínuas} indicam fluxos ativos na composição padrão (\texttt{A0}, \texttt{A1} e \texttt{A2 $\rightarrow$ PostgreSQL} com \texttt{DATABASE\_URL} ativa) e linhas \textbf{tracejadas} indicam integrações desabilitadas ou simuladas (\texttt{A1 $\rightarrow$ WHO ICD} com \texttt{WHO\_ICD\_ENABLED=false} e \texttt{A3} simulado). A Figura~\ref{fig:arquitetura-tecnica-ref} preserva a visão técnica complementar incorporada do pacote visual do projeto.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}
+        % Núcleo e Agentes com espaçamento amplo para zero colisão
+        \node[c4cont, fill=c4system, text width=7.2cm, minimum height=1.45cm] (a0) at (0.4, 0.0)
+            {\textbf{A0 --- Orquestrador \& Portal Web} \texttt{ports: 8000}\\[2pt]
+             \textit{[FastAPI, HTMX~2, Tailwind~4, LangGraph 11 nós, APScheduler 7 jobs]}\\
+             Auth Argon2id/CSRF, roteamento, casos, turnos e auditoria};
+
+        \node[c4cont, text width=3.5cm, minimum height=1.35cm] (a1) at (-5.6, -3.3)
+            {\textbf{A1 --- Recepção} \texttt{expose: 8101}\\[2pt]
+             \textit{[FastAPI, RapidOCR, mock]}\\
+             OCR, extração, regras e\\baixa (\texttt{POLITICA\_CID=nao\_extrair})};
+
+        \node[c4cont, text width=3.5cm, minimum height=1.35cm] (a2) at (0.4, -3.3)
+            {\textbf{A2 --- Bem-Estar} \texttt{expose: 8102}\\[2pt]
+             \textit{[FastAPI, LangChain, MiniLM/BM25]}\\
+             RAG (190 Q\&As), guardrails\\(\texttt{DATABASE\_URL} + \texttt{RAG\_EXIGIR\_APROVACAO=1})};
+
+        \node[c4fut, text width=3.4cm, minimum height=1.35cm] (a3) at (6.2, -3.3)
+            {\textbf{A3 --- Simulador} \texttt{ports: 8103}\\[2pt]
+             \textit{[FastAPI JSON / Pós-retorno futuro]}\\
+             Simulador E2E + Chat RH\\(A3 real planejado)};
+
+        % Camada de dados interna (corredor x = -2.6 livre entre A1 [-7.5..-3.7] e A2 [-1.5..2.3])
+        \node[c4db, text width=4.1cm, minimum height=1.45cm] (pg) at (-2.6, -6.4)
+            {\textbf{PostgreSQL 16} \texttt{127.0.0.1:5432}\\[1pt]
+             8 schemas, 62 tabelas, 11 visões\\7 papéis RBAC + triggers imutáveis};
+
+        \node[c4db, fill=c4container, text width=3.6cm, minimum height=1.45cm] (sqlite) at (3.4, -6.4)
+            {\textbf{Índices \& SQLite A2}\\[1pt]
+             Índice 384d, cache 24~h\\e \texttt{a2\_interacao} (HMAC)};
+
+        % Boundary Docker
+        \begin{pgfonlayer}{background}
+            \node[c4boundary, inner sep=14pt, fit=(a0)(a1)(a2)(a3)(pg)(sqlite),
+                  label={[font=\sffamily\scriptsize\bfseries, text=c4border]above left:Rede Docker \texttt{sinergia2-rede}}] (net) {};
+        \end{pgfonlayer}
+
+        % Externos fora do boundary
+        \node[c4ext, text width=2.4cm] (users) at (-10.2, 0.0)
+            {\textbf{Navegador}\\[1pt]6 perfis RBAC\\(HTTP/HTTPS)};
+        \node[c4ext, text width=2.4cm] (mail) at (10.2, 0.0)
+            {\textbf{Mailpit / SMTP}\\[1pt]\texttt{:1025 / :8025}\\Entregas e-mail};
+        \node[c4ext, text width=2.5cm] (who) at (-10.3, -3.3)
+            {\textbf{API WHO ICD}\\[1pt]OMS \texttt{:8088} /\\id.who.int};
+        \node[c4ext, text width=3.8cm] (groq) at (0.4, -9.2)
+            {\textbf{Groq Cloud (LLMs)}\\[1pt]\texttt{gpt-oss-20b / 120b}\\(HTTPS opcional)};
+
+        % Conexões sem sobreposição
+        \draw[c4arrow] (users.east) -- node[c4label, above] {HTMX} (a0.west);
+        \draw[c4arrow] (a0.east) -- node[c4label, above] {SMTP} (mail.west);
+
+        % Estrela A0 -> A1, A2, A3
+        \draw[c4arrow] ([xshift=-2.6cm]a0.south) -- node[c4label, pos=0.48] {\texttt{sinergia/1}\\Bearer + URL} ([xshift=0.6cm]a1.north);
+        \draw[c4arrow] (a0.south) -- node[c4label, pos=0.48] {\texttt{sinergia/1}\\Bearer (200)} (a2.north);
+        \draw[c4darrow] ([xshift=2.6cm]a0.south) -- node[c4label, pos=0.48] {\texttt{sinergia/1}\\(200 / 202)} ([xshift=-0.6cm]a3.north);
+
+        % Persistência: A0, A1 e A2 conectados ao PostgreSQL; A2 também mantém SQLite/índice local
+        \draw[c4arrow] (-2.6, -0.78) -- node[c4label, pos=0.58] {\texttt{a0\_orquestrador}} (pg.north);
+        \draw[c4arrow] ([xshift=0.8cm]a1.south) -- node[c4label, left, pos=0.45] {\texttt{a1\_recepcao}} ([xshift=-1.4cm]pg.north);
+        \draw[c4arrow] ([xshift=-0.9cm]a2.south) -- node[c4label, right, pos=0.45] {\texttt{a2\_bem\_estar}\\(Compose ativo)} ([xshift=1.4cm]pg.north);
+        \draw[c4arrow] ([xshift=1.1cm]a2.south) -- node[c4label, right, pos=0.45] {local / SQLite} ([xshift=-0.5cm]sqlite.north);
+
+        % Externos: WHO ICD (desabilitado no Compose) e Groq Cloud
+        \draw[c4darrow] (a1.west) -- node[c4label, above] {CID 2 níveis\\(desab.\ Compose)} (who.east);
+        \draw[c4arrow] ([xshift=0.2cm]a2.south) -- node[c4label, pos=0.82] {LLM A2} ([xshift=0.2cm]groq.north);
+        \draw[c4darrow] ([xshift=-1.0cm]a1.south) |- node[c4label, pos=0.25] {LLM A1 (mock padrão)} (groq.west);
+        \draw[c4arrow] ([yshift=-0.45cm]a0.east) -- (8.8, -0.45) -- node[c4label, pos=0.52] {LLM A0} (8.8, -9.2) -- (groq.east);
+    \end{tikzpicture}%
+    }
+    \caption{Modelo C4 --- Nível 2 (Contêineres): topologia em estrela na rede \texttt{sinergia2-rede}, portas e conexões reais vs.\ pendentes/simuladas.}
+    \label{fig:c4-conteineres}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.94\textwidth,height=0.58\textheight,keepaspectratio]{figuras/11_arquitetura_tecnica.png}
+    \caption{Diagrama técnico de arquitetura integrado ao pacote visual (referência estrutural de camadas; topologia de implantação e conexões vigentes no C4 da Figura~\ref{fig:c4-conteineres}).}
+    \label{fig:arquitetura-tecnica-ref}
+\end{figure}
+
+\subsection{C4 Nível 3 --- Componentes Internos}
+
+A Figura~\ref{fig:c4-componentes} detalha os componentes internos de A0, A1 e A2, atualizada para os \textbf{11 nós} e \textbf{7 jobs} do A0 e para o snapshot integrado de A1 e A2.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.4cm and 0.45cm]
+        % --- A0 ---
+        \node[c4comp, minimum width=2.9cm] (a0w) {\textbf{Portal Web \& Auth}\\FastAPI, HTMX~2, Argon2id};
+        \node[c4comp, minimum width=2.9cm, right=of a0w] (a0g) {\textbf{Grafo LangGraph}\\11 nós + \texttt{PostgresSaver}};
+        \node[c4comp, minimum width=2.9cm, right=of a0g] (a0d) {\textbf{Despachante REST}\\\texttt{sinergia/1} + URLs 15~min};
+        \node[c4comp, minimum width=2.9cm, right=of a0d] (a0s) {\textbf{Turnos \& APScheduler}\\7 jobs, SMTP e FSM 9 est.};
+        \begin{pgfonlayer}{background}
+            \node[c4boundary, fit=(a0w)(a0g)(a0d)(a0s),
+                  label={[font=\sffamily\scriptsize\bfseries, text=c4border]above left:C4 Nível 3A --- Contêiner A0 (Orquestrador)}] {};
+        \end{pgfonlayer}
+        \draw[c4arrow] (a0w) -- (a0g);
+        \draw[c4arrow] (a0g) -- (a0d);
+        \draw[c4arrow] (a0d) -- (a0s);
+
+        % --- A1 ---
+        \node[c4comp, minimum width=2.9cm, below=1.25cm of a0w] (a1r) {\textbf{Adaptador REST}\\6 ações \texttt{a1.*}, \texttt{SHA-256}};
+        \node[c4comp, minimum width=2.9cm, right=of a1r] (a1o) {\textbf{OCR \& Extrator}\\PyMuPDF, RapidOCR, mock/LLM};
+        \node[c4comp, minimum width=2.9cm, right=of a1o] (a1c) {\textbf{Validador \& CID}\\Regras; WHO ICD na ext.\ clínica};
+        \node[c4comp, minimum width=2.9cm, right=of a1c] (a1p) {\textbf{Persistência \& HITL}\\\texttt{afastamento.*} + Fila RH};
+        \begin{pgfonlayer}{background}
+            \node[c4boundary, fit=(a1r)(a1o)(a1c)(a1p),
+                  label={[font=\sffamily\scriptsize\bfseries, text=c4border]above left:C4 Nível 3B --- Contêiner A1 (Recepção e Processamento)}] {};
+        \end{pgfonlayer}
+        \draw[c4arrow] (a1r) -- (a1o);
+        \draw[c4arrow] (a1o) -- (a1c);
+        \draw[c4arrow] (a1c) -- (a1p);
+
+        % --- A2 ---
+        \node[c4comp, minimum width=2.9cm, below=1.25cm of a1r] (a2r) {\textbf{API REST \& Cache}\\FastAPI, SQLite 24~h (409)};
+        \node[c4comp, minimum width=2.9cm, right=of a2r] (a2i) {\textbf{Guardrails Entrada}\\Crise, 13 regras inj., PII};
+        \node[c4comp, minimum width=2.9cm, right=of a2i] (a2m) {\textbf{Motor RAG Completo}\\MiniLM+BM25, RRF, MMR};
+        \node[c4comp, minimum width=2.9cm, right=of a2m] (a2o) {\textbf{Síntese \& Saída}\\LLM/Extrativo, IDs e lex.};
+        \begin{pgfonlayer}{background}
+            \node[c4boundary, fit=(a2r)(a2i)(a2m)(a2o),
+                  label={[font=\sffamily\scriptsize\bfseries, text=c4border]above left:C4 Nível 3C --- Contêiner A2 (Bem-Estar e RAG)}] {};
+        \end{pgfonlayer}
+        \draw[c4arrow] (a2r) -- (a2i);
+        \draw[c4arrow] (a2i) -- (a2m);
+        \draw[c4arrow] (a2m) -- (a2o);
+    \end{tikzpicture}%
+    }
+    \caption{Modelo C4 --- Nível 3 (Componentes): pipelines internos dos contêineres A0, A1 e A2.}
+    \label{fig:c4-componentes}
+\end{figure}
+
+\subsection{Organização do banco de dados e controle de privilégios}
+
+O PostgreSQL~16 central organiza-se em \textbf{8 schemas} (\textbf{62 tabelas} criadas pelas 11 migrações \texttt{0001}--\texttt{0011}, incluindo \texttt{0010\_metricas\_llm\_e\_a2.sql} e \texttt{0011\_comentario\_resultado\_a1.sql}, mais \texttt{public.migracao\_aplicada} e tabelas de checkpoint criadas pelo \texttt{PostgresSaver} no schema \texttt{langgraph}, além de \textbf{11 visões}; Tabela~\ref{tab:schemas-bd}), com controle de integridade por \texttt{SHA-256} (\href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/db/migracoes}{db/migracoes/} e \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/db/permissoes.sql}{db/permissoes.sql}). Cinco tabelas críticas de auditoria operam sob trigger \texttt{public.somente\_insercao()} bloqueando \texttt{UPDATE}/\texttt{DELETE}: \texttt{orquestracao.caso\_transicao}, \texttt{orquestracao.log\_acesso}, \texttt{orquestracao.chamada\_llm}, \texttt{configuracao.historico} e \texttt{apoio.alerta\_historico}. Em \texttt{db/permissoes.sql}, o papel \texttt{a0\_orquestrador} recebe \texttt{REVOKE SELECT ON afastamento.resultado\_a1}, \texttt{REVOKE UPDATE, DELETE ON orquestracao.chamada\_llm} e \texttt{GRANT UPDATE} restrito às quatro colunas de contato em \texttt{cadastro.colaborador}; adicionalmente, \texttt{a2\_bem\_estar} recebe \texttt{USAGE ON SCHEMA afastamento} e \texttt{SELECT} restrito às colunas sem CID (\texttt{id\_atestado}, \texttt{id\_colaborador}, \texttt{inicio}, \texttt{fim}, \texttt{situacao\_validacao}) de \texttt{afastamento.atestado}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Schemas do banco PostgreSQL~16 (8 schemas, 62 tabelas nas 11 migrações e 11 visões).}
+    \label{tab:schemas-bd}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.6cm} Y}
+        \toprule
+        \textbf{Schema} & \textbf{Papel gravador} & \textbf{Conteúdo principal} \\
+        \midrule
+        \texttt{cadastro} (24 tab.) & Carga / A0 (restrito) & Empresa, áreas, setores, cargos, colaboradores (\texttt{jornada\_inicio}/\texttt{fim}), usuários, ponto, férias, SST, EPIs, benefícios, feriados, parâmetros, médicos e clínicas \\
+        \addlinespace
+        \texttt{afastamento} (6 tab.) & \texttt{a1\_recepcao} & Atestados (sem CID no núcleo), arquivos, campos, divergências, baixa física e \texttt{resultado\_a1}; leitura colunar sem CID concedida a \texttt{a2\_bem\_estar} \\
+        \addlinespace
+        \texttt{bem\_estar} (4 tab.) & \texttt{a2\_bem\_estar} & Tipos e preferências de pausa, histórico de lembretes e tabela reservada \texttt{recomendacao\_beneficio} \\
+        \addlinespace
+        \texttt{apoio} (6 tab.) & \texttt{a3\_apoio} / \texttt{a2\_bem\_estar} (EPI) & Alertas, \texttt{alerta\_historico} (somente inserção), avisos, entregas EPI, \texttt{solicitacao\_epi} (alinhada em \texttt{0010} com \texttt{motivo} e \texttt{origem\_id\_mensagem} única) e indicadores \\
+        \addlinespace
+        \texttt{orquestracao} (15 tab.) & \texttt{a0\_orquestrador} & Anexos, conversas, casos, transições imutáveis, mensagens, tráfego, decisões, \texttt{chamada\_llm} (tokens/latência/custo US\$-R\$ imutável), entregas, caixa RH, sessões, \texttt{log\_acesso} e \texttt{avaliacao\_judge} (reservada/vazia) \\
+        \texttt{configuracao} (7 tab.) & \texttt{a0\_orquestrador} & Assuntos, cadastro e visão \texttt{vw\_agente} (150~s), códigos, integrações cifradas, modelos, 7 jobs e \texttt{historico} imutável \\
+        \texttt{relatorio} (10 visões) & Nenhum (leitura \texttt{rh\_consulta}, 5~s) & Visões agregadas com \texttt{GROUPING SETS} e supressão $k \ge 5$, sem anexos nem CID \\
+        \texttt{langgraph} & \texttt{a0\_orquestrador} & Checkpoints assíncronos gerenciados pelo \texttt{PostgresSaver} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{APIs, contratos de comunicação e rastreabilidade}
+\label{sec:apis}
+
+A comunicação inter-serviços segue o contrato único \texttt{sinergia/1} (\href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/PROTOCOLO.md}{PROTOCOLO.md} e \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/docs/contratos}{docs/contratos/}), cobrindo 17 ações (6 \texttt{a1.*}, 5 \texttt{a2.*}, 6 \texttt{a3.*}) e 9 eventos de domínio. As Tabelas~\ref{tab:endpoints-api} e~\ref{tab:contrato-sinergia} resumem as rotas expostas e a estrutura do envelope.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Principais rotas web e endpoints REST implementados na plataforma SinergIA.}
+    \label{tab:endpoints-api}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{4.6cm} Y >{\raggedright\arraybackslash}p{2.3cm}}
+        \toprule
+        \textbf{Método} & \textbf{Rota} & \textbf{Finalidade} & \textbf{Serviço / Perfil} \\
+        \midrule
+        \texttt{GET / POST} & \path{/entrar}, \path{/sair}, \path{/privacidade}, \path{/trocar-senha} & Login Argon2id, aceite LGPD e troca de senha & A0 (Todos) \\
+        \texttt{GET / POST} & \path{/chat}, \path{/chat/mensagem}, \path{/chat/novas} & Chat LangGraph + polling HTMX (2~s) & A0 (Colaborador) \\
+        \texttt{GET / POST} & \path{/ausencia}, \path{/atestados}, \path{/mensagens}, \path{/meus-dados} & Formulário 3 passos, linha do tempo, caixa e e-mail & A0 (Colaborador) \\
+        \texttt{GET / POST} & \path{/rh/fila}, \path{/rh/fila/{id}/decidir}, \path{/rh/casos/{id}/baixa} & Fila de divergências, anexo auditado e baixa física & A0 (RH / Admin) \\
+        \texttt{GET / POST} & \path{/rh/chat}, \path{/rh/chat/mensagem}, \path{/rh/chat/executar} & Chat de dados, normas via A2 e ações confirmadas & A0 (RH) \\
+        \texttt{GET} & \path{/dashboard} e \path{/admin/*} & Dashboards $k \ge 5$, aprovação, tráfego, assuntos e jobs & A0 (Gestor/TST/Adm) \\
+        \texttt{POST / GET} & \path{/agentes/registrar}, \path{/agentes/{ag}/sinal}, \path{/agentes/resultados}, \path{/arquivos/{id}} & Auto-registro, heartbeat, callback 202 e download assinado (15~min) & A0 (Bearer) \\
+        \texttt{POST / GET} & \path{/tarefas}, \path{/saude}, \path{/cartao} & Despacho \texttt{sinergia/1} (200/202), saúde e catálogo & A1, A2, A3 \\
+        \texttt{POST / GET} & \path{/executar}, \path{/health} & API clínica autônoma do A1 (\texttt{/executar} protegido por Bearer token \texttt{A1\_API\_TOKEN}; sem headers de CID) & Módulo A1 (Bearer) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Estrutura do envelope \texttt{sinergia/1}, códigos HTTP e catálogo de ações.}
+    \label{tab:contrato-sinergia}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} Y}
+        \toprule
+        \textbf{Elemento} & \textbf{Especificação verificada em \texttt{pacotes/sinergia\_contratos}} \\
+        \midrule
+        \textbf{TAREFA} \newline (\texttt{A0 $\rightarrow$ Agente}) &
+        \texttt{protocolo} (\texttt{"sinergia/1"}), \texttt{id\_mensagem} (UUID idempotente), \texttt{tipo} (\texttt{"TAREFA"}), \texttt{acao}, \texttt{origem/destino}, \texttt{correlacao} (\texttt{id\_caso}, \texttt{thread\_id}, \texttt{id\_tarefa}), \texttt{contexto} (\texttt{id\_colaborador}, \texttt{perfil}, \texttt{canal}, \texttt{data\_hora}), \texttt{registro\_inicial} e \texttt{payload}. \\
+        \addlinespace
+        \textbf{RESULTADO} \newline (\texttt{Agente $\rightarrow$ A0}) &
+        \texttt{em\_resposta\_a} (UUID da tarefa), \texttt{status} (\texttt{OK}, \texttt{PRECISA\_HUMANO} ou \texttt{ERRO}), \texttt{estado\_proposto} (validado pela FSM do A0), \texttt{saidas} (\texttt{tipo}, \texttt{para}, \texttt{titulo}, \texttt{texto}, \texttt{fontes}, \texttt{sensivel}), \texttt{eventos}, \texttt{decisao} (\texttt{motivo}, \texttt{usou\_llm}, \texttt{confianca}, \texttt{modelo}) e \texttt{erro}. \\
+        \addlinespace
+        \textbf{Respostas HTTP e transporte} &
+        \texttt{200} (síncrono); \texttt{202} (assíncrono com callback em \texttt{/agentes/resultados}); \texttt{401} (Bearer inválido); \texttt{409} (UUID repetido com conteúdo divergente no A2); \texttt{422} (envelope inválido). Autenticação Bearer (token cifrado em Fernet no A0) e suporte a HTTPS com CA privada. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{MLOps, LLMOps e AIOps no ciclo de vida da plataforma}
+\label{sec:mlops}
+
+Diferentemente de software determinístico ou de aprendizado de máquina tradicional sobre variáveis numéricas estruturadas, aplicações com LLMs e recuperação aumentada operam sobre linguagem natural aberta e saídas não determinísticas, sujeitas a falhas silenciosas (APIs HTTP~200 com resposta incorreta ou desalinhada) e dependentes da cadeia integrada modelo--prompt--contexto--recuperação--logs~\cite{breck2017mltestscore,nogare2025mlops,ozer2025llmops,operdata2026llmops}. Orientando-se pela rubrica de prontidão produtiva de Breck et al.~\cite{breck2017mltestscore} (testes de dados, modelo, infraestrutura e monitoramento), pela arquitetura metodológica MLOps de Nogare et al.~\cite{nogare2025mlops} e pelas práticas de ciclo de vida e observabilidade de LLMOps~\cite{ozer2025llmops,operdata2026llmops}, a Tabela~\ref{tab:mlops-sinergia} distingue o que já está implementado no código daquilo que permanece planejado.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Práticas de MLOps e AIOps: implementadas no MVP vs.\ planejadas.}
+    \label{tab:mlops-sinergia}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} Y >{\raggedright\arraybackslash}p{4.3cm}}
+        \toprule
+        \textbf{Dimensão} & \textbf{Implementado e verificado no repositório} & \textbf{Planejado / não implantado} \\
+        \midrule
+        \textbf{Versionamento de artefatos e dados} &
+        Git + \texttt{uv.lock} no núcleo; 11 migrações SQL (\texttt{0001}--\texttt{0011}) verificadas por \texttt{SHA-256} (\texttt{db\_init/migrar.py}); ingestão RAG idempotente por \texttt{SHA-256}; prompts versionados no A0 (\texttt{llm.py}), A1 (\texttt{prompts.py}) e A2 (\texttt{a2\_prompt}) &
+        Padronização futura de \texttt{uv.lock} dedicado no A1 e A2; versionamento do Corpus Golden externo \\
+        \addlinespace
+        \textbf{Observabilidade e telemetria} &
+        Tráfego \texttt{sinergia/1} em \texttt{orquestracao.tarefa\_agente} (painel 2~s); persistência imutável em \texttt{orquestracao.chamada\_llm} com cálculo de custo US\$/R\$, tokens e latência visível em \path{/admin/saude} e \path{/admin/integracoes}; pilha opcional OpenTelemetry/Langfuse~4.94 + Prometheus~3.16 (\texttt{:9464}) + Grafana~13.0 + cAdvisor~0.61 (\texttt{sinergia\_observabilidade} com máscara por \textit{allowlist} e adaptadores externos, mais \path{observabilidade/postgresql/indicadores.sql}); \texttt{scripts/monitoramento/monitor.py} (8 visões SQL) e \texttt{a2\_interacao} (HMAC) no A2 &
+        Alertas automáticos externos de drift ou estouro de orçamento \\
+        \addlinespace
+        \textbf{AIOps e degradação graciosa} &
+        Heartbeat a cada 60~s com janela \texttt{online} de 150~s (\texttt{vw\_agente}); modo falso determinístico no A0 e fallback extrativo no A2 em falha ou ausência de LLM; \texttt{max\_retries=2}; expiração automática de tarefas 202 (job \texttt{assincronas}) e retentativa SMTP &
+        Circuit breaker adaptativo por taxa de erro da Groq \\
+        \addlinespace
+        \textbf{Homologação, CI/CD e qualidade contínua} &
+        Pipeline GitHub Actions (\path{.github/workflows/ci.yml}) executando \texttt{ruff check .}, \texttt{ruff format --check .} e suítes offline A0/A1/A2 em \texttt{main}/\texttt{master}/\texttt{feat/**}; \texttt{RAG\_EXIGIR\_APROVACAO=1} padrão; suíte \textit{hold-out} inédita de 28 perguntas (\path{holdout_rag_28.json}), testes contrafactuais PT-BR e scripts de benchmark Groq reais em \path{scripts/benchmark_a0_groq.py} e \path{scripts/benchmark_a2_groq.py}; auditoria \texttt{somente\_insercao()} &
+        Execução em Compose com PostgreSQL vivo e ativação do worker assíncrono sobre \texttt{orquestracao.avaliacao\_judge} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

@@ -1,0 +1,77 @@
+\section{Repositório e Anexos Digitais}
+\label{sec:repositorio}
+
+\subsection{Repositório principal e organização das frentes paralelas}
+
+O \textbf{repositório de entrega e consolidação v4.1 da plataforma SinergIA} --- concentrando o Orquestrador~A0, portal web, PostgreSQL~16, contratos \texttt{sinergia/1}, composição Docker, CI/CD e snapshots integrados de A1 e A2 na branch \texttt{feat/auditoria-p0-p1-groq-v41} --- é:
+\begin{quote}
+    \textbf{\url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41}}
+\end{quote}
+\textit{(Upstream de referência: \url{https://github.com/khipucode/llm-multiagent-hr-wellbeing-for-mid-sized-companies}).}
+
+Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios dedicados às evoluções isoladas de A1 e A2 e à base inicial, convergindo ao núcleo via \texttt{sinergia/1} (Tabela~\ref{tab:mapa-repositorios}).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Mapa consolidado dos repositórios do projeto SinergIA.}
+    \label{tab:mapa-repositorios}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm} Y}
+        \toprule
+        \textbf{Repositório e papel} & \textbf{Entregas consolidadas (contagem revalidada)} \\
+        \midrule
+        \textbf{[ENTREGA v4.1 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41} &
+        Orquestrador~A0 (portal HTMX/Tailwind~4, grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler, Chat RH, dashboards $k \ge 5$, PostgreSQL com 8 schemas / 62 tabelas nas 11 migrações \texttt{0001}--\texttt{0011} / 11 visões / 7 papéis), A1 endurecido e A2 com RAG/SQL/F6/F7 alinhados + observabilidade opcional (Langfuse/Prometheus/Grafana/cAdvisor), simulador A3, suítes automatizadas (unitários A0, A1 offline, A2 c/ \textit{hold-out} e contrafactuais, banco) e CI GitHub Actions (\texttt{ruff check} + \texttt{ruff format}). \\
+        \addlinespace
+        \textit{[Frente paralela A1 --- Recepção]} \newline \url{https://github.com/italobotelho/sinergia-a1} &
+        Evolução especializada do Agente~A1 (PyMuPDF/RapidOCR, \texttt{ChatGroq}, validação CID-10/CID-11 com WHO ICD 2 níveis, RLS, fluxo 4A/4B, retentativa guiada 2$\times$, trava antifraude e baterias sintéticas). \\
+        \addlinespace
+        \textit{[Frente paralela A2 --- Bem-Estar]} \newline \url{https://github.com/tiagotff/residencia-sinergia-a2} &
+        Evolução especializada do Agente~A2 (\texttt{a2.responder}, \texttt{a2.orientar\_epi} exposta e \texttt{a2.acompanhar\_afastamento} restrita a \texttt{retorno}, RAG sobre 190 Q\&As com MiniLM 384d + BM25 + RRF + MMR, guardrails pré/pós, \textit{hold-out} 28 itens e contrafactuais PT-BR). \\
+        \addlinespace
+        \textit{[Base histórica --- Pesquisa e RAG inicial]} \newline \url{https://github.com/tiagotff/residencia-sinergia} &
+        Base inicial contendo a pesquisa exploratória ($N = 42$ no registro arquivado no NotebookLM), diagramas arquiteturais e subsistema RAG base (87 testes). \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Anexos digitais}
+
+A Tabela~\ref{tab:anexos-digitais} indexa os artefatos técnicos completos nos repositórios oficiais, complementados pelo roteiro visual do Anexo~\ref{sec:anexo-usabilidade}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Índice de anexos digitais nos repositórios oficiais do SinergIA.}
+    \label{tab:anexos-digitais}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} Y >{\raggedright\arraybackslash}p{3.0cm}}
+        \toprule
+        \textbf{Categoria} & \textbf{Conteúdo disponível} & \textbf{Link direto} \\
+        \midrule
+        Execução, Compose e Arquitetura interna &
+        Subida Docker, variáveis \texttt{.env}, topologia atualizada e suítes \texttt{pytest} &
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/COMO_RODAR.md}{COMO\_RODAR.md} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/ARQUITETURA.md}{ARQUITETURA.md} \\
+        \addlinespace
+        Contratos \texttt{sinergia/1} &
+        Especificação do protocolo, catálogo de 17 ações / 9 eventos e JSON Schemas &
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/PROTOCOLO.md}{PROTOCOLO.md} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/docs/contratos}{docs/contratos/} \\
+        \addlinespace
+        Banco de Dados e RBAC &
+        11 migrações SQL (62 tabelas, 11 visões), 7 papéis RBAC e dicionário &
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/db/migracoes}{db/migracoes/} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/db/permissoes.sql}{permissoes.sql} \\
+        \addlinespace
+        Monitoramento, CI e Benchmarks Groq &
+        Monitor somente leitura (\texttt{monitor.py}), CI GitHub Actions, roteiros 1--14 e scripts de benchmark Groq reais &
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/scripts}{scripts/} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/ROTEIRO_DE_TESTE.md}{ROTEIRO\_DE\_TESTE.md} \\
+        \addlinespace
+        Diagramas, Relatórios e Bases &
+        Diagramas, bases PDF do A2 e relatório Corpus Golden do A1 &
+        \href{https://github.com/tiagotff/residencia-sinergia/tree/main/docs/diagramas}{diagramas/} \newline
+        \href{https://github.com/italobotelho/sinergia-a1/blob/main/docs/relatorio_extraction_accuracy_golden.md}{Corpus Golden (A1)} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}

@@ -35,9 +35,16 @@ def salvar(arquivo: UploadFile, id_usuario: int) -> dict:
     destino = Path(carregar().pasta_arquivos) / rel
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_bytes(dados)
-    return bd.linha("""INSERT INTO orquestracao.arquivo (caminho, nome_original, mime, tamanho, sha256, enviado_por)
-                       VALUES (:c, :n, :m, :t, :s, :u) RETURNING *""", c=rel, n=(arquivo.filename or "anexo")[:200], m=mime,
-                    t=len(dados), s=hashlib.sha256(dados).hexdigest(), u=id_usuario)
+    return bd.linha(
+        """INSERT INTO orquestracao.arquivo (caminho, nome_original, mime, tamanho, sha256, enviado_por)
+                       VALUES (:c, :n, :m, :t, :s, :u) RETURNING *""",
+        c=rel,
+        n=(arquivo.filename or "anexo")[:200],
+        m=mime,
+        t=len(dados),
+        s=hashlib.sha256(dados).hexdigest(),
+        u=id_usuario,
+    )
 
 
 def servir(id_arquivo: int) -> FileResponse:
@@ -48,6 +55,8 @@ def servir(id_arquivo: int) -> FileResponse:
     if not caminho.is_file():
         raise HTTPException(404, "O arquivo não está mais no volume.")
     r = FileResponse(caminho, media_type=a["mime"])
-    r.headers["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+    r.headers["Content-Security-Policy"] = (
+        "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+    )
     r.headers["Cache-Control"] = "private, max-age=300"
     return r

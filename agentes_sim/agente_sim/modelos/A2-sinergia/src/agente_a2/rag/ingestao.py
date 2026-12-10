@@ -30,8 +30,11 @@ def carregar_extras(pasta: Path) -> dict[str, list[str]]:
     if not caminho.exists():
         return {}
     dados = json.loads(caminho.read_text(encoding="utf-8"))
-    return {k: [str(v).strip() for v in vs if str(v).strip()] for k, vs in dados.items()
-            if not k.startswith("_") and isinstance(vs, list)}
+    return {
+        k: [str(v).strip() for v in vs if str(v).strip()]
+        for k, vs in dados.items()
+        if not k.startswith("_") and isinstance(vs, list)
+    }
 
 
 def ingerir_pasta(pasta: Path, store: Store, embedder: Embedder) -> dict[str, dict]:
@@ -51,11 +54,12 @@ def ingerir_pasta(pasta: Path, store: Store, embedder: Embedder) -> dict[str, di
         extras_base = {k: v for k, v in extras.items() if k.startswith(esperado)}
         if extras_base:
             # A assinatura do documento inclui as variações extras: editar o JSON reindexa a base.
-            doc.sha256 = hashlib.sha256((doc.sha256 + json.dumps(extras_base, sort_keys=True,
-                                                                 ensure_ascii=False)).encode()).hexdigest()
+            doc.sha256 = hashlib.sha256(
+                (doc.sha256 + json.dumps(extras_base, sort_keys=True, ensure_ascii=False)).encode()
+            ).hexdigest()
         trechos = gerar_trechos(doc, extras=extras_base)
         vetores = embedder.embed_documentos([t.texto_indexado for t in trechos])
-        for t, v in zip(trechos, vetores):
+        for t, v in zip(trechos, vetores, strict=False):
             t.embedding = v
         gravou = store.salvar_documento(base.slug, trechos)
         relatorio[base.slug] = {

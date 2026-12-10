@@ -11,13 +11,18 @@ Fornece:
 from __future__ import annotations
 
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     GabaritoAtestadoSintetico,
     MockLLM,
     RepositorioA1Memoria,
     garantir_atestados_sinteticos,
 )
+
+
+@pytest.fixture(autouse=True)
+def _permitir_tmp_teste_em_pytest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Libera arquivos em `tmp_path` apenas durante a execução de testes."""
+    monkeypatch.setenv("A1_PERMITIR_TMP_TESTE", "1")
 
 
 @pytest.fixture

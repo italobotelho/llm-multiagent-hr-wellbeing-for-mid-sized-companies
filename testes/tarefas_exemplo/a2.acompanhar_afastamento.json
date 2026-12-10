@@ -1,0 +1,29 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-b6e1-32040fc5aa58",
+  "acao": "a2.acompanhar_afastamento",
+  "origem": "A0",
+  "destino": "A2",
+  "correlacao": {
+    "id_caso": 99,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-b6e1-32040fc5aa58"
+  },
+  "payload": {
+    "id_caso": 99,
+    "marco": "retorno",
+    "dias": 30,
+    "prazos_legais": ["exame_retorno"]
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 2,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": {
+    "id_colaborador": 2,
+    "nome": "Colaborador Exemplo"
+  }
+}

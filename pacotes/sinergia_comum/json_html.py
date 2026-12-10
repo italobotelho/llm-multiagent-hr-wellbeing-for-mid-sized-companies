@@ -6,7 +6,9 @@ import html
 import json
 import re
 
-_TOKEN = re.compile(r'("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)')
+_TOKEN = re.compile(
+    r'("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)'
+)
 
 
 def json_colorido(dados) -> str:
@@ -24,7 +26,7 @@ def json_colorido(dados) -> str:
 
     partes, pos = [], 0
     for m in _TOKEN.finditer(texto):
-        partes.append(html.escape(texto[pos:m.start()]))
+        partes.append(html.escape(texto[pos : m.start()]))
         partes.append(troca(m))
         pos = m.end()
     partes.append(html.escape(texto[pos:]))

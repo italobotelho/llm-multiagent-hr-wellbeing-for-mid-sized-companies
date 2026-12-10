@@ -44,11 +44,7 @@ _NAO_INFORMADO: Any = object()
 
 
 def _normalizar_texto_busca(texto: str) -> str:
-    sem_acentos = "".join(
-        ch
-        for ch in unicodedata.normalize("NFKD", texto)
-        if not unicodedata.combining(ch)
-    )
+    sem_acentos = "".join(ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch))
     return " ".join(sem_acentos.strip().lower().split())
 
 
@@ -132,13 +128,9 @@ class RegistroAtestadoDB(BaseModel):
     @model_validator(mode="after")
     def _validar_restricoes_check(self) -> Self:
         if self.fim_afastamento < self.inicio_afastamento:
-            raise ValueError(
-                "fim_afastamento não pode ser anterior a inicio_afastamento."
-            )
+            raise ValueError("fim_afastamento não pode ser anterior a inicio_afastamento.")
         if (self.recebido_fisico_em is None) != (self.recebido_fisico_por is None):
-            raise ValueError(
-                "recebido_fisico_em e recebido_fisico_por devem ser preenchidos juntos."
-            )
+            raise ValueError("recebido_fisico_em e recebido_fisico_por devem ser preenchidos juntos.")
         return self
 
 
@@ -224,9 +216,7 @@ class RepositorioA1Protocol(Protocol):
 
     def obter_municipio(self, id_municipio: int) -> tuple[str, str] | None: ...
 
-    def validar_cid(
-        self, codigo_cid: str | None, *, politica_extrair_cid: bool = True
-    ) -> str | None: ...
+    def validar_cid(self, codigo_cid: str | None, *, politica_extrair_cid: bool = True) -> str | None: ...
 
     def obter_cid(self, codigo_cid: str | None) -> dict[str, str] | None: ...
 
@@ -244,13 +234,9 @@ class RepositorioA1Protocol(Protocol):
         registros: Sequence[tuple[str, str, str] | tuple[str, str, str, str]],
     ) -> int: ...
 
-    def listar_cids(
-        self, filtro: str | None = None, *, limite: int = 200
-    ) -> list[dict[str, str]]: ...
+    def listar_cids(self, filtro: str | None = None, *, limite: int = 200) -> list[dict[str, str]]: ...
 
-    def listar_atestados_recentes(
-        self, *, limite: int = 50
-    ) -> list[dict[str, Any]]: ...
+    def listar_atestados_recentes(self, *, limite: int = 50) -> list[dict[str, Any]]: ...
 
     def resolver_id_usuario(
         self,
@@ -354,9 +340,7 @@ class RepositorioA1Protocol(Protocol):
         id_caso: int | None = None,
     ) -> RegistroArquivoAtestadoDB: ...
 
-    def listar_arquivos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroArquivoAtestadoDB]: ...
+    def listar_arquivos_atestado(self, id_atestado: int) -> list[RegistroArquivoAtestadoDB]: ...
 
     def salvar_campos_atestado(
         self,
@@ -366,13 +350,9 @@ class RepositorioA1Protocol(Protocol):
         id_caso: int | None = None,
     ) -> list[RegistroCampoAtestadoDB]: ...
 
-    def listar_campos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroCampoAtestadoDB]: ...
+    def listar_campos_atestado(self, id_atestado: int) -> list[RegistroCampoAtestadoDB]: ...
 
-    def obter_baixa_fisica(
-        self, id_atestado: int
-    ) -> RegistroBaixaFisicaDB | None: ...
+    def obter_baixa_fisica(self, id_atestado: int) -> RegistroBaixaFisicaDB | None: ...
 
     def salvar_cid_restrito(
         self,
@@ -382,9 +362,7 @@ class RepositorioA1Protocol(Protocol):
         nome_doenca: str | None = None,
     ) -> RegistroCidRestritoDB | None: ...
 
-    def obter_cid_restrito(
-        self, id_atestado: int
-    ) -> RegistroCidRestritoDB | None: ...
+    def obter_cid_restrito(self, id_atestado: int) -> RegistroCidRestritoDB | None: ...
 
 
 def _colaborador_ativo_no_periodo(
@@ -458,13 +436,9 @@ class _CursorDictAdapter:
             return dict(row)
         desc = getattr(self._cursor, "description", None)
         if desc:
-            colunas = [
-                col.name if hasattr(col, "name") else col[0] for col in desc
-            ]
+            colunas = [col.name if hasattr(col, "name") else col[0] for col in desc]
             return dict(zip(colunas, row, strict=True))
-        raise TypeError(
-            f"Linha de cursor incompatível com mapeamento por nome de coluna: {type(row)!r}"
-        )
+        raise TypeError(f"Linha de cursor incompatível com mapeamento por nome de coluna: {type(row)!r}")
 
     def fetchone(self) -> dict[str, Any] | None:
         return self._converter_linha(self._cursor.fetchone())
@@ -490,9 +464,7 @@ def _extrair_raw_conn_sqlalchemy(sa_conn: Any) -> Any:
         candidato = getattr(sa_conn, attr, None)
         if candidato is not None and callable(getattr(candidato, "cursor", None)):
             return candidato
-    raise TypeError(
-        "Objeto SQLAlchemy sem conexão DB-API com método .cursor()."
-    )
+    raise TypeError("Objeto SQLAlchemy sem conexão DB-API com método .cursor().")
 
 
 class _ConexaoAdaptada:
@@ -530,10 +502,7 @@ class _ConexaoAdaptada:
         if hasattr(self._alvo, "connection") or hasattr(self._alvo, "dbapi_connection"):
             raw_conn = _extrair_raw_conn_sqlalchemy(self._alvo)
             return _CursorDictAdapter(raw_conn.cursor())
-        raise TypeError(
-            "Conexão de banco incompatível com RepositorioA1Postgres: "
-            f"{type(self._alvo)!r}."
-        )
+        raise TypeError(f"Conexão de banco incompatível com RepositorioA1Postgres: {type(self._alvo)!r}.")
 
     def commit(self) -> None:
         if self._modo_engine and self._raw_checked_out is not None:
@@ -549,9 +518,7 @@ class RepositorioA1Postgres:
 
     def __init__(self, database_url: str = "", *, conn: Any | None = None) -> None:
         if conn is None and psycopg is None:
-            raise RuntimeError(
-                "Driver psycopg não encontrado. Instale com: pip install 'psycopg[binary]'"
-            )
+            raise RuntimeError("Driver psycopg não encontrado. Instale com: pip install 'psycopg[binary]'")
         self._database_url = database_url
         self._conn = conn
         self._sha256_por_chave: dict[tuple[int, str], int] = {}
@@ -729,9 +696,7 @@ class RepositorioA1Postgres:
                 return None
             return str(row["nome"]), str(row["sigla_uf"])
 
-    def validar_cid(
-        self, codigo_cid: str | None, *, politica_extrair_cid: bool = True
-    ) -> str | None:
+    def validar_cid(self, codigo_cid: str | None, *, politica_extrair_cid: bool = True) -> str | None:
         if not politica_extrair_cid or not codigo_cid or not codigo_cid.strip():
             return None
         codigo_norm = codigo_cid.strip().upper()
@@ -809,9 +774,7 @@ class RepositorioA1Postgres:
         if not codigo_norm:
             raise ValueError("codigo_cid é obrigatório.")
         desc_limpa = " ".join(descricao.split()).strip() or f"CID {codigo_norm}"
-        nome_limpo = (
-            " ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa
-        )[:255]
+        nome_limpo = (" ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa)[:255]
         cap_limpo = (capitulo.strip() or codigo_norm[:1])[:10]
         sql = """
             INSERT INTO afastamento.cid (codigo_cid, nome_doenca, descricao, capitulo)
@@ -845,9 +808,7 @@ class RepositorioA1Postgres:
             if not codigo_norm:
                 continue
             desc_limpa = " ".join(descricao.split()).strip() or f"CID {codigo_norm}"
-            nome_limpo = (
-                " ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa
-            )[:255]
+            nome_limpo = (" ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa)[:255]
             cap_limpo = (capitulo.strip() or codigo_norm[:1])[:10]
             normalizados.append((codigo_norm, nome_limpo, desc_limpa, cap_limpo))
         if not normalizados:
@@ -867,9 +828,7 @@ class RepositorioA1Postgres:
             conn.commit()
         return len(normalizados)
 
-    def listar_cids(
-        self, filtro: str | None = None, *, limite: int = 200
-    ) -> list[dict[str, str]]:
+    def listar_cids(self, filtro: str | None = None, *, limite: int = 200) -> list[dict[str, str]]:
         limite_seguro = max(1, min(int(limite), 5000))
         with self._conectar() as conn, conn.cursor() as cur:
             if filtro and filtro.strip():
@@ -912,9 +871,7 @@ class RepositorioA1Postgres:
                 for r in cur.fetchall()
             ]
 
-    def listar_atestados_recentes(
-        self, *, limite: int = 50
-    ) -> list[dict[str, Any]]:
+    def listar_atestados_recentes(self, *, limite: int = 50) -> list[dict[str, Any]]:
         limite_seguro = max(1, min(int(limite), 500))
         sql = """
             SELECT a.id_atestado,
@@ -1041,9 +998,7 @@ class RepositorioA1Postgres:
 
         id_conselho = self.validar_conselho_profissional(conselho, uf_norm)
         if id_conselho is None:
-            raise ValueError(
-                f"Conselho ou UF não reconhecido no catálogo: {conselho!r}/{uf_norm!r}"
-            )
+            raise ValueError(f"Conselho ou UF não reconhecido no catálogo: {conselho!r}/{uf_norm!r}")
 
         nome_limpo = nome.strip() if nome and nome.strip() else None
         sql = """
@@ -1249,9 +1204,7 @@ class RepositorioA1Postgres:
         """
         with self._conectar() as conn, conn.cursor() as cur:
             nome_doenca_final = (
-                self._resolver_nome_doenca_cid(cur, cid_norm, nome_doenca)
-                if cid_norm is not None
-                else None
+                self._resolver_nome_doenca_cid(cur, cid_norm, nome_doenca) if cid_norm is not None else None
             )
             cur.execute(
                 sql,
@@ -1351,11 +1304,7 @@ class RepositorioA1Postgres:
                     (id_colaborador,),
                 )
                 row_legado = cur.fetchone()
-                return (
-                    RegistroAtestadoDB(**row_legado)
-                    if row_legado is not None
-                    else None
-                )
+                return RegistroAtestadoDB(**row_legado) if row_legado is not None else None
 
             cur.execute(
                 """
@@ -1415,15 +1364,11 @@ class RepositorioA1Postgres:
             nome_doenca_final: str | None = None
             if codigo_cid is not _NAO_INFORMADO:
                 cid_norm_confirmado = (
-                    codigo_cid.strip().upper()[:8]
-                    if codigo_cid and str(codigo_cid).strip()
-                    else None
+                    codigo_cid.strip().upper()[:8] if codigo_cid and str(codigo_cid).strip() else None
                 )
                 if cid_norm_confirmado is not None:
                     nome_arg = None if nome_doenca is _NAO_INFORMADO else nome_doenca
-                    nome_doenca_final = self._resolver_nome_doenca_cid(
-                        cur, cid_norm_confirmado, nome_arg
-                    )
+                    nome_doenca_final = self._resolver_nome_doenca_cid(cur, cid_norm_confirmado, nome_arg)
                 set_clauses.append("codigo_cid = %s")
                 params.append(cid_norm_confirmado)
                 set_clauses.append("nome_doenca = %s")
@@ -1448,7 +1393,7 @@ class RepositorioA1Postgres:
             params.append(id_atestado)
             sql = f"""
                 UPDATE afastamento.atestado
-                SET {', '.join(set_clauses)}
+                SET {", ".join(set_clauses)}
                 WHERE id_atestado = %s
                 RETURNING *
             """
@@ -1487,9 +1432,7 @@ class RepositorioA1Postgres:
         *,
         perfis_permitidos: Collection[str] | None = ("RH", "ADMIN"),
     ) -> RegistroAtestadoDB:
-        id_usuario_rh = self.resolver_id_usuario(
-            recebido_fisico_por, perfis_permitidos=perfis_permitidos
-        )
+        id_usuario_rh = self.resolver_id_usuario(recebido_fisico_por, perfis_permitidos=perfis_permitidos)
         dt_recebimento = _parse_datetime_iso(recebido_fisico_em)
         recebido_por_texto = str(recebido_fisico_por).strip() or str(id_usuario_rh)
 
@@ -1505,9 +1448,7 @@ class RepositorioA1Postgres:
             cur.execute(sql, (dt_recebimento, id_usuario_rh, id_atestado))
             row = cur.fetchone()
             if row is None:
-                raise ValueError(
-                    f"Atestado {id_atestado} não encontrado ou ainda não confirmado."
-                )
+                raise ValueError(f"Atestado {id_atestado} não encontrado ou ainda não confirmado.")
             cur.execute(
                 """
                 INSERT INTO afastamento.baixa_fisica (
@@ -1545,18 +1486,14 @@ class RepositorioA1Postgres:
             RETURNING *
         """
         with self._conectar() as conn, conn.cursor() as cur:
-            cur.execute(
-                sql, (id_atestado, id_caso, id_colaborador, uri_limpa, mime, sha_norm)
-            )
+            cur.execute(sql, (id_atestado, id_caso, id_colaborador, uri_limpa, mime, sha_norm))
             row = cur.fetchone()
             conn.commit()
             self._sha256_por_chave[(id_colaborador, sha_norm)] = id_atestado
             self._sha256_global[sha_norm] = id_atestado
             return RegistroArquivoAtestadoDB(**row)
 
-    def listar_arquivos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroArquivoAtestadoDB]:
+    def listar_arquivos_atestado(self, id_atestado: int) -> list[RegistroArquivoAtestadoDB]:
         sql = """
             SELECT *
             FROM afastamento.atestado_arquivo
@@ -1627,9 +1564,7 @@ class RepositorioA1Postgres:
             conn.commit()
         return salvos
 
-    def listar_campos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroCampoAtestadoDB]:
+    def listar_campos_atestado(self, id_atestado: int) -> list[RegistroCampoAtestadoDB]:
         sql = """
             SELECT *
             FROM afastamento.atestado_campo
@@ -1663,9 +1598,7 @@ class RepositorioA1Postgres:
                 conn.commit()
                 return None
             cid_norm = str(codigo_cid).strip().upper()[:8]
-            nome_doenca_final = self._resolver_nome_doenca_cid(
-                cur, cid_norm, nome_doenca
-            )
+            nome_doenca_final = self._resolver_nome_doenca_cid(cur, cid_norm, nome_doenca)
             cur.execute(
                 """
                 INSERT INTO afastamento.cid_restrito (id_atestado, codigo_cid, nome_doenca)
@@ -1779,12 +1712,8 @@ class RepositorioA1Memoria:
             cargo_nome="Analista de Operações",
             setor_nome="Logística",
         )
-        self.registrar_usuario(
-            id_usuario=42, id_colaborador=42, login="carla.souza", perfil="COLABORADOR"
-        )
-        self.registrar_usuario(
-            id_usuario=7, id_colaborador=None, login="rh.ana", perfil="RH"
-        )
+        self.registrar_usuario(id_usuario=42, id_colaborador=42, login="carla.souza", perfil="COLABORADOR")
+        self.registrar_usuario(id_usuario=7, id_colaborador=None, login="rh.ana", perfil="RH")
 
     def registrar_usuario(
         self,
@@ -1813,9 +1742,7 @@ class RepositorioA1Memoria:
         colab = self.colaboradores.get(id_colaborador)
         if colab is None:
             return None
-        ativo_periodo = _colaborador_ativo_no_periodo(
-            colab.ativo, colab.data_admissao, inicio, fim
-        )
+        ativo_periodo = _colaborador_ativo_no_periodo(colab.ativo, colab.data_admissao, inicio, fim)
         return colab.model_copy(update={"ativo": ativo_periodo})
 
     def buscar_id_municipio(
@@ -1828,9 +1755,7 @@ class RepositorioA1Memoria:
             alvo = _normalizar_texto_busca(nome_municipio)
             uf_alvo = sigla_uf.strip().upper() if sigla_uf and sigla_uf.strip() else None
             for id_mun, (nome, uf) in self.municipios.items():
-                if _normalizar_texto_busca(nome) == alvo and (
-                    uf_alvo is None or uf.upper() == uf_alvo
-                ):
+                if _normalizar_texto_busca(nome) == alvo and (uf_alvo is None or uf.upper() == uf_alvo):
                     return id_mun
 
         if id_colaborador_fallback is not None:
@@ -1872,9 +1797,7 @@ class RepositorioA1Memoria:
     def obter_municipio(self, id_municipio: int) -> tuple[str, str] | None:
         return self.municipios.get(id_municipio)
 
-    def validar_cid(
-        self, codigo_cid: str | None, *, politica_extrair_cid: bool = True
-    ) -> str | None:
+    def validar_cid(self, codigo_cid: str | None, *, politica_extrair_cid: bool = True) -> str | None:
         if not politica_extrair_cid or not codigo_cid or not codigo_cid.strip():
             return None
         codigo_norm = codigo_cid.strip().upper()
@@ -1900,11 +1823,7 @@ class RepositorioA1Memoria:
 
     @staticmethod
     def _capitulo_padrao_cid(codigo_norm: str) -> str:
-        return (
-            codigo_norm[:2]
-            if len(codigo_norm) >= 4 and "." not in codigo_norm[:4]
-            else codigo_norm[:1]
-        )
+        return codigo_norm[:2] if len(codigo_norm) >= 4 and "." not in codigo_norm[:4] else codigo_norm[:1]
 
     def obter_cid(self, codigo_cid: str | None) -> dict[str, str] | None:
         if not codigo_cid or not codigo_cid.strip():
@@ -1935,9 +1854,7 @@ class RepositorioA1Memoria:
         if not codigo_norm:
             raise ValueError("codigo_cid é obrigatório.")
         desc_limpa = " ".join(descricao.split()).strip() or f"CID {codigo_norm}"
-        nome_limpo = (
-            " ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa
-        )[:255]
+        nome_limpo = (" ".join((nome_doenca or desc_limpa).split()).strip() or desc_limpa)[:255]
         cap_limpo = (capitulo.strip() or self._capitulo_padrao_cid(codigo_norm))[:10]
         self.cids[codigo_norm] = desc_limpa
         self.cids_detalhes[codigo_norm] = {
@@ -1969,9 +1886,7 @@ class RepositorioA1Memoria:
                 total += 1
         return total
 
-    def listar_cids(
-        self, filtro: str | None = None, *, limite: int = 200
-    ) -> list[dict[str, str]]:
+    def listar_cids(self, filtro: str | None = None, *, limite: int = 200) -> list[dict[str, str]]:
         termo = filtro.strip().lower() if filtro and filtro.strip() else None
         itens: list[dict[str, str]] = []
         for codigo in sorted(self.cids.keys()):
@@ -1998,9 +1913,7 @@ class RepositorioA1Memoria:
                 break
         return itens
 
-    def listar_atestados_recentes(
-        self, *, limite: int = 50
-    ) -> list[dict[str, Any]]:
+    def listar_atestados_recentes(self, *, limite: int = 50) -> list[dict[str, Any]]:
         ordenados = sorted(
             self.atestados.values(),
             key=lambda a: (a.postado_em, a.id_atestado),
@@ -2102,9 +2015,7 @@ class RepositorioA1Memoria:
 
         id_conselho = self.validar_conselho_profissional(conselho, uf_norm)
         if id_conselho is None:
-            raise ValueError(
-                f"Conselho ou UF não reconhecido no catálogo: {conselho!r}/{uf_norm!r}"
-            )
+            raise ValueError(f"Conselho ou UF não reconhecido no catálogo: {conselho!r}/{uf_norm!r}")
 
         chave = (id_conselho, numero_limpo, uf_norm)
         if chave in self._chave_profissional:
@@ -2138,12 +2049,9 @@ class RepositorioA1Memoria:
             arquivos_match = [
                 arq
                 for arq in self.arquivos_atestado.values()
-                if arq.sha256 == sha_norm
-                and (id_colaborador is None or arq.id_colaborador == id_colaborador)
+                if arq.sha256 == sha_norm and (id_colaborador is None or arq.id_colaborador == id_colaborador)
             ]
-            arquivos_match.sort(
-                key=lambda arq: (arq.enviado_em, arq.id_arquivo), reverse=True
-            )
+            arquivos_match.sort(key=lambda arq: (arq.enviado_em, arq.id_arquivo), reverse=True)
             for arq in arquivos_match:
                 reg = self.atestados.get(arq.id_atestado)
                 if reg is not None and reg.status != "REJEITADO":
@@ -2205,9 +2113,7 @@ class RepositorioA1Memoria:
                 continue
             cid_restrito = self.cids_restritos.get(at.id_atestado)
             if cid_restrito is not None and at.codigo_cid is None:
-                do_colaborador.append(
-                    at.model_copy(update={"codigo_cid": cid_restrito.codigo_cid})
-                )
+                do_colaborador.append(at.model_copy(update={"codigo_cid": cid_restrito.codigo_cid}))
             else:
                 do_colaborador.append(at)
         return _somar_dias_janela_60d(do_colaborador, data_referencia, cid)
@@ -2272,9 +2178,7 @@ class RepositorioA1Memoria:
         )
         self.atestados[id_atestado] = registro
         if politica_cid_restrito and cid_norm is not None:
-            self.salvar_cid_restrito(
-                id_atestado, cid_norm, nome_doenca=nome_doenca_final
-            )
+            self.salvar_cid_restrito(id_atestado, cid_norm, nome_doenca=nome_doenca_final)
         if arquivo_sha256 and arquivo_sha256.strip():
             self.registrar_arquivo_atestado(
                 id_atestado,
@@ -2297,28 +2201,20 @@ class RepositorioA1Memoria:
             pendentes_caso = [
                 at
                 for at in self.atestados.values()
-                if at.id_colaborador == id_colaborador
-                and at.id_caso == id_caso
-                and at.status == "PENDENTE"
+                if at.id_colaborador == id_colaborador and at.id_caso == id_caso and at.status == "PENDENTE"
             ]
             if pendentes_caso:
-                pendentes_caso.sort(
-                    key=lambda at: (at.postado_em, at.id_atestado), reverse=True
-                )
+                pendentes_caso.sort(key=lambda at: (at.postado_em, at.id_atestado), reverse=True)
                 return pendentes_caso[0].model_copy(deep=True)
 
             pendentes_legados = [
                 at
                 for at in self.atestados.values()
-                if at.id_colaborador == id_colaborador
-                and at.id_caso is None
-                and at.status == "PENDENTE"
+                if at.id_colaborador == id_colaborador and at.id_caso is None and at.status == "PENDENTE"
             ]
             if not pendentes_legados:
                 return None
-            pendentes_legados.sort(
-                key=lambda at: (at.postado_em, at.id_atestado), reverse=True
-            )
+            pendentes_legados.sort(key=lambda at: (at.postado_em, at.id_atestado), reverse=True)
             return pendentes_legados[0].model_copy(deep=True)
 
         pendentes = [
@@ -2378,9 +2274,7 @@ class RepositorioA1Memoria:
             updates["codigo_cid"] = cid_norm
             updates["nome_doenca"] = nome_doenca_final
             if politica_cid_restrito:
-                self.salvar_cid_restrito(
-                    id_atestado, cid_norm, nome_doenca=nome_doenca_final
-                )
+                self.salvar_cid_restrito(id_atestado, cid_norm, nome_doenca=nome_doenca_final)
         elif nome_doenca is not _NAO_INFORMADO:
             updates["nome_doenca"] = (
                 " ".join(str(nome_doenca).split()).strip()[:255]
@@ -2410,13 +2304,9 @@ class RepositorioA1Memoria:
     ) -> RegistroAtestadoDB:
         atual = self.atestados.get(id_atestado)
         if atual is None or atual.status != "CONFIRMADO":
-            raise ValueError(
-                f"Atestado {id_atestado} não encontrado ou ainda não confirmado."
-            )
+            raise ValueError(f"Atestado {id_atestado} não encontrado ou ainda não confirmado.")
 
-        id_usuario_rh = self.resolver_id_usuario(
-            recebido_fisico_por, perfis_permitidos=perfis_permitidos
-        )
+        id_usuario_rh = self.resolver_id_usuario(recebido_fisico_por, perfis_permitidos=perfis_permitidos)
         dt_recebimento = _parse_datetime_iso(recebido_fisico_em)
         atualizado = atual.model_copy(
             update={
@@ -2469,9 +2359,7 @@ class RepositorioA1Memoria:
         self._sha256_global[sha_norm] = id_atestado
         return registro.model_copy(deep=True)
 
-    def listar_arquivos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroArquivoAtestadoDB]:
+    def listar_arquivos_atestado(self, id_atestado: int) -> list[RegistroArquivoAtestadoDB]:
         itens = [
             arq.model_copy(deep=True)
             for arq in self.arquivos_atestado.values()
@@ -2508,14 +2396,10 @@ class RepositorioA1Memoria:
                             else existente.valor_confirmado
                         ),
                         "confianca": (
-                            item["confianca"]
-                            if item.get("confianca") is not None
-                            else existente.confianca
+                            item["confianca"] if item.get("confianca") is not None else existente.confianca
                         ),
                         "origem": item.get("origem", "IA"),
-                        "vazio_por_baixa_confianca": bool(
-                            item.get("vazio_por_baixa_confianca", False)
-                        ),
+                        "vazio_por_baixa_confianca": bool(item.get("vazio_por_baixa_confianca", False)),
                         "atualizado_em": agora,
                     }
                 )
@@ -2531,18 +2415,14 @@ class RepositorioA1Memoria:
                     valor_confirmado=item.get("valor_confirmado"),
                     confianca=item.get("confianca"),
                     origem=item.get("origem", "IA"),
-                    vazio_por_baixa_confianca=bool(
-                        item.get("vazio_por_baixa_confianca", False)
-                    ),
+                    vazio_por_baixa_confianca=bool(item.get("vazio_por_baixa_confianca", False)),
                     atualizado_em=agora,
                 )
             self.campos_atestado[chave] = registro
             salvos.append(registro.model_copy(deep=True))
         return salvos
 
-    def listar_campos_atestado(
-        self, id_atestado: int
-    ) -> list[RegistroCampoAtestadoDB]:
+    def listar_campos_atestado(self, id_atestado: int) -> list[RegistroCampoAtestadoDB]:
         itens = [
             campo.model_copy(deep=True)
             for campo in self.campos_atestado.values()

@@ -1,0 +1,26 @@
+{
+  "protocolo": "sinergia/1",
+  "id_mensagem": "ffffffff-ffff-4fff-b6e1-32040fc5aa57",
+  "acao": "a2.orientar_epi",
+  "origem": "A0",
+  "destino": "A2",
+  "correlacao": {
+    "id_caso": null,
+    "thread_id": null,
+    "id_tarefa": "ffffffff-ffff-4fff-b6e1-32040fc5aa57"
+  },
+  "payload": {
+    "id_alerta": 901,
+    "id_colaborador": 57,
+    "id_epi": 12,
+    "situacao": "vida_util_15d"
+  },
+  "tipo": "TAREFA",
+  "contexto": {
+    "id_colaborador": 57,
+    "perfil": "COLABORADOR",
+    "canal": "portal",
+    "data_hora": "2026-11-24T10:00:00-03:00"
+  },
+  "registro_inicial": null
+}

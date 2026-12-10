@@ -28,8 +28,10 @@ from .catalogo import BASES
 
 log = logging.getLogger(__name__)
 
-_CONTINUACAO = re.compile(r"\b(isso|isto|disso|nisso|daquilo|dessa|desse|nessa|nesse|essa|esse|ela|ele|elas|eles|"
-                          r"e agora|e se|tambem|mesma coisa|certo|errado|verdade|entao|ok|mas)\b")
+_CONTINUACAO = re.compile(
+    r"\b(isso|isto|disso|nisso|daquilo|dessa|desse|nessa|nesse|essa|esse|ela|ele|elas|eles|"
+    r"e agora|e se|tambem|mesma coisa|certo|errado|verdade|entao|ok|mas)\b"
+)
 
 SYSTEM_PLANO = """Você prepara buscas para uma base de conhecimento de bem-estar no trabalho com 4 temas:
 epi (equipamentos de proteção individual), pausas_ergonomia (pausas, intervalos, postura, ergonomia),
@@ -68,17 +70,27 @@ class PlanoConsulta:
         return vistas[:5]
 
     def para_telemetria(self) -> dict:
-        return {"autonoma": self.autonoma, "subconsultas": self.subconsultas, "tema": self.tema,
-                "usou_llm": self.usou_llm, "usou_historico": self.usou_historico, "motivo": self.motivo,
-                "ms": self.ms}
+        return {
+            "autonoma": self.autonoma,
+            "subconsultas": self.subconsultas,
+            "tema": self.tema,
+            "usou_llm": self.usou_llm,
+            "usou_historico": self.usou_historico,
+            "motivo": self.motivo,
+            "ms": self.ms,
+        }
 
 
 def heuristico(pergunta: str, historico: str) -> PlanoConsulta:
     """Sem LLM: mensagem curta ou de continuação ganha as duas últimas falas na consulta."""
     if historico and (len(tokens(pergunta)) <= 3 or _CONTINUACAO.search(dobrar(pergunta))):
         anteriores = " ".join(historico.split(" | ")[-2:])[-400:]
-        return PlanoConsulta(pergunta, f"{anteriores} {pergunta}", usou_historico=True,
-                             motivo="heurística: continuação com histórico")
+        return PlanoConsulta(
+            pergunta,
+            f"{anteriores} {pergunta}",
+            usou_historico=True,
+            motivo="heurística: continuação com histórico",
+        )
     return PlanoConsulta(pergunta, pergunta, motivo="heurística: pergunta autônoma")
 
 
@@ -90,19 +102,29 @@ def _limpa(texto: str, limite: int = 240) -> str:
 def planejar(pergunta: str, historico: str, llm=None) -> PlanoConsulta:
     if llm is None:
         return heuristico(pergunta, historico)
-    usuario = (f"<historico>\n{historico or 'sem histórico'}\n</historico>\n"
-               f"<mensagem_atual>\n{pergunta}\n</mensagem_atual>")
+    usuario = (
+        f"<historico>\n{historico or 'sem histórico'}\n</historico>\n"
+        f"<mensagem_atual>\n{pergunta}\n</mensagem_atual>"
+    )
     inicio = time.perf_counter()
     try:
         bruto = llm.gerar([("system", SYSTEM_PLANO), ("user", usuario)])
         ini, fim = bruto.find("{"), bruto.rfind("}")
-        dados = json.loads(bruto[ini:fim + 1])
+        dados = json.loads(bruto[ini : fim + 1])
         autonoma = _limpa(dados.get("pergunta_autonoma")) or pergunta
         subs = [_limpa(s, 160) for s in (dados.get("subconsultas") or [])[:3] if _limpa(s, 160)]
         tema = str(dados.get("tema") or "").strip().lower()
         ms = round((time.perf_counter() - inicio) * 1000)
-        return PlanoConsulta(pergunta, autonoma, subs, tema if tema in BASES else None, usou_llm=True,
-                             usou_historico=bool(historico), motivo="reescrita pelo LLM", ms=ms)
+        return PlanoConsulta(
+            pergunta,
+            autonoma,
+            subs,
+            tema if tema in BASES else None,
+            usou_llm=True,
+            usou_historico=bool(historico),
+            motivo="reescrita pelo LLM",
+            ms=ms,
+        )
     except Exception as e:  # rede, JSON inválido, timeout: segue com a heurística
         log.info("Planejamento da consulta caiu na heurística: %s", e)
         plano = heuristico(pergunta, historico)

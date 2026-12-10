@@ -40,26 +40,52 @@ def job_confirmacoes() -> str:
         with bd.transacao() as con:
             if c["horas"] >= h_rh:
                 estados.mover(con, c["id_caso"], "ESCALADO", "AGENDADOR", f"Sem conferência em {h_rh} h")
-                processador._abrir_conversa_rh(con, c["id_caso"], f"Caso {c['id_caso']}: atestado sem conferência",
-                                               f"O funcionário não conferiu os dados lidos do atestado em {h_rh} h.")
-                entrega.avisar_perfil("RH", f"Caso {c['id_caso']} escalado", f"Atestado sem conferência há mais de {h_rh} h.",
-                                      origem=f"escalado:{c['id_caso']}:conferencia", id_caso=c["id_caso"], con=con)
+                processador._abrir_conversa_rh(
+                    con,
+                    c["id_caso"],
+                    f"Caso {c['id_caso']}: atestado sem conferência",
+                    f"O funcionário não conferiu os dados lidos do atestado em {h_rh} h.",
+                )
+                entrega.avisar_perfil(
+                    "RH",
+                    f"Caso {c['id_caso']} escalado",
+                    f"Atestado sem conferência há mais de {h_rh} h.",
+                    origem=f"escalado:{c['id_caso']}:conferencia",
+                    id_caso=c["id_caso"],
+                    con=con,
+                )
                 escalados += 1
             elif c["horas"] >= h_lembrete:
-                n = entrega.entregar_simples(c["id_usuario"], "Confira os dados do seu atestado",
-                                             "Lemos seu atestado, mas falta você confirmar os dados no chat do SinergIA.",
-                                             origem=f"lembrete-conferencia:{c['id_caso']}", id_caso=c["id_caso"], email=True, con=con)
+                n = entrega.entregar_simples(
+                    c["id_usuario"],
+                    "Confira os dados do seu atestado",
+                    "Lemos seu atestado, mas falta você confirmar os dados no chat do SinergIA.",
+                    origem=f"lembrete-conferencia:{c['id_caso']}",
+                    id_caso=c["id_caso"],
+                    email=True,
+                    con=con,
+                )
                 entrega.mandar_emails(n)
                 lembrados += 1
     hoje = tempo.hoje()
-    for c in bd.linhas("""SELECT k.id_caso, u.id_usuario, c.nome FROM orquestracao.caso k
+    for c in bd.linhas(
+        """SELECT k.id_caso, u.id_usuario, c.nome FROM orquestracao.caso k
                           JOIN cadastro.usuario u ON u.id_colaborador = k.id_colaborador
                           JOIN cadastro.colaborador c ON c.id_colaborador = k.id_colaborador
-                          WHERE k.estado = 'EM_ACOMPANHAMENTO' AND (k.dados_atestado ->> 'fim')::date < :h""", h=hoje):
+                          WHERE k.estado = 'EM_ACOMPANHAMENTO' AND (k.dados_atestado ->> 'fim')::date < :h""",
+        h=hoje,
+    ):
         with bd.transacao() as con:
             if estados.mover(con, c["id_caso"], "ENCERRADO", "AGENDADOR", "Retorno do afastamento"):
                 titulo, texto = modelos_mensagem.texto("retorno_afastamento", nome=c["nome"].split()[0])
-                entrega.entregar_simples(c["id_usuario"], titulo, texto, origem=f"retorno:{c['id_caso']}", id_caso=c["id_caso"], con=con)
+                entrega.entregar_simples(
+                    c["id_usuario"],
+                    titulo,
+                    texto,
+                    origem=f"retorno:{c['id_caso']}",
+                    id_caso=c["id_caso"],
+                    con=con,
+                )
                 encerrados += 1
     return f"lembretes: {lembrados} · escalados: {escalados} · encerrados no retorno: {encerrados}"
 
@@ -80,7 +106,10 @@ def job_rotina_a3() -> str:
 
 def job_lembretes_pausa() -> str:
     agora = tempo.agora()
-    return _rodar_agente("a2.gerar_lembretes", {"janela": {"de": agora.isoformat(), "ate": (agora + timedelta(minutes=15)).isoformat()}})
+    return _rodar_agente(
+        "a2.gerar_lembretes",
+        {"janela": {"de": agora.isoformat(), "ate": (agora + timedelta(minutes=15)).isoformat()}},
+    )
 
 
 def job_recomendacao() -> str:
@@ -89,9 +118,18 @@ def job_recomendacao() -> str:
 
 def job_limpeza() -> str:
     s = bd.executar("DELETE FROM orquestracao.sessao WHERE expira_em < now()")
-    v = bd.executar("DELETE FROM orquestracao.verificacao_contato WHERE confirmado_em IS NULL AND expira_em < now() - interval '1 day'")
+    v = bd.executar(
+        "DELETE FROM orquestracao.verificacao_contato WHERE confirmado_em IS NULL AND expira_em < now() - interval '1 day'"
+    )
     return f"sessões vencidas apagadas: {s} · códigos de e-mail vencidos: {v} · links de arquivo expiram sozinhos (15 min)"
 
 
-JOBS = {"entregas": job_entregas, "assincronas": job_assincronas, "confirmacoes": job_confirmacoes, "rotina_a3": job_rotina_a3,
-        "lembretes_pausa": job_lembretes_pausa, "recomendacao": job_recomendacao, "limpeza": job_limpeza}
+JOBS = {
+    "entregas": job_entregas,
+    "assincronas": job_assincronas,
+    "confirmacoes": job_confirmacoes,
+    "rotina_a3": job_rotina_a3,
+    "lembretes_pausa": job_lembretes_pausa,
+    "recomendacao": job_recomendacao,
+    "limpeza": job_limpeza,
+}

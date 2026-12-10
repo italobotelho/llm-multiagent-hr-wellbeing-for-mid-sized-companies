@@ -27,13 +27,20 @@ def receber(dados: dict, agente: str) -> dict:
     try:
         res = Resultado.model_validate(dados)
     except ValidationError as exc:
-        raise ResultadoRecusado(422, "RESULTADO inválido", [{"campo": ".".join(map(str, e["loc"])), "erro": e["msg"]}
-                                                            for e in exc.errors()]) from exc
+        raise ResultadoRecusado(
+            422,
+            "RESULTADO inválido",
+            [{"campo": ".".join(map(str, e["loc"])), "erro": e["msg"]} for e in exc.errors()],
+        ) from exc
     if res.origem != agente:
         raise ResultadoRecusado(403, f"o token é do {agente}, mas o RESULTADO diz origem {res.origem}")
     resultado = json.loads(res.model_dump_json())
     with bd.transacao() as con:
-        t = bd.linha("SELECT * FROM orquestracao.tarefa_agente WHERE id_mensagem = :i FOR UPDATE", con, i=str(res.em_resposta_a))
+        t = bd.linha(
+            "SELECT * FROM orquestracao.tarefa_agente WHERE id_mensagem = :i FOR UPDATE",
+            con,
+            i=str(res.em_resposta_a),
+        )
         if not t:
             raise ResultadoRecusado(404, "não há TAREFA com esse id (em_resposta_a)")
         if t["destino"] != agente:
@@ -43,12 +50,17 @@ def receber(dados: dict, agente: str) -> dict:
                 return {"ok": True, "repetido": True}
             raise ResultadoRecusado(409, "esta TAREFA já foi respondida")
         atrasado = t["status"] == "EXPIRADA"
-        bd.executar("""UPDATE orquestracao.tarefa_agente SET status = 'RESPONDIDA', modo = 'ASSINCRONO',
+        bd.executar(
+            """UPDATE orquestracao.tarefa_agente SET status = 'RESPONDIDA', modo = 'ASSINCRONO',
                        resultado = CAST(:r AS jsonb), respondida_em = now(),
                        duracao_ms = (extract(epoch FROM now() - enviada_em) * 1000)::integer,
                        erro = CASE WHEN :atrasado THEN 'resposta chegou depois do prazo' ELSE erro END
-                       WHERE id_mensagem = :i""", con, r=json.dumps(resultado, ensure_ascii=False), i=t["id_mensagem"],
-                    atrasado=atrasado)
+                       WHERE id_mensagem = :i""",
+            con,
+            r=json.dumps(resultado, ensure_ascii=False),
+            i=t["id_mensagem"],
+            atrasado=atrasado,
+        )
     t["resultado"] = resultado
     log.info("RESULTADO assíncrono de %s para %s (%s)", agente, t["acao"], resultado["status"])
     from ..casos import processador

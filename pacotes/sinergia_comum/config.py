@@ -28,7 +28,9 @@ class Config:
     segredo_sessao: str = field(default_factory=lambda: _env("SEGREDO_SESSAO", "dev-segredo-troque"))
     data_referencia: str = field(default_factory=lambda: _env("SINERGIA_DATA_REFERENCIA", ""))
     seed: int = field(default_factory=lambda: int(_env("SEED", "42")))
-    groq_url_base: str = field(default_factory=lambda: _env("GROQ_URL_BASE", "https://api.groq.com/openai/v1"))
+    groq_url_base: str = field(
+        default_factory=lambda: _env("GROQ_URL_BASE", "https://api.groq.com/openai/v1")
+    )
     groq_api_key: str = field(default_factory=lambda: _env("GROQ_API_KEY", ""))
     groq_modelo_rapido: str = field(default_factory=lambda: _env("GROQ_MODELO_RAPIDO", "openai/gpt-oss-20b"))
     groq_modelo_principal: str = field(

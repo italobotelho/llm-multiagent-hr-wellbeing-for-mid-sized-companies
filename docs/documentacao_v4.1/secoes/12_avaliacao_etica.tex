@@ -1,0 +1,105 @@
+\section{Avaliação Ética, Privacidade e Mitigação de Vieses na Plataforma SinergIA}
+\label{sec:avaliacao-etica}
+
+Por atuar na interseção entre saúde ocupacional, documentação clínica e gestão de pessoas, a Plataforma SinergIA trata informações altamente sensíveis e sujeitas a riscos éticos, jurídicos e algorítmicos. Esta seção analisa a privacidade sob a ótica da LGPD~\cite{brasil2018lgpd}, mapeia os vetores de viés específicos da arquitetura, documenta as estratégias de mitigação efetivamente verificadas no código-fonte e explicita os riscos residuais e limites da automação.
+
+\subsection{Privacidade e proteção de dados (LGPD e saúde ocupacional)}
+
+Atestados médicos, relatos de adoecimento psíquico, registros de afastamento e solicitações de apoio envolvem \textbf{dados pessoais sensíveis referentes à saúde} (Art.~5.º, inciso II, da Lei n.º~13.709/2018 --- LGPD~\cite{brasil2018lgpd}), submetidos ao regime rigoroso do Art.~11 e às normas éticas dos conselhos profissionais (Resoluções CFM n.º~1.658/2002 e 2.381/2024~\cite{cfm2002res1658,cfm2024res2381}, que condicionam a menção do CID à autorização expressa do paciente, e diretrizes do CFP~\cite{cfp2025ia,cfp2025cartilha}). A Tabela~\ref{tab:lgpd-mapeamento} relaciona os princípios do Art.~6.º da LGPD aos mecanismos concretos verificados no código e às lacunas ainda pendentes.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Mapeamento entre princípios da LGPD e salvaguardas efetivas ou pendentes no SinergIA.}
+    \label{tab:lgpd-mapeamento}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} Y >{\raggedright\arraybackslash}p{4.3cm}}
+        \toprule
+        \textbf{Princípio (LGPD)} & \textbf{Mecanismo implementado no código} & \textbf{Lacuna / pendência verificada} \\
+        \midrule
+        \textbf{Minimização e finalidade} &
+        Ausência de coluna CID em \texttt{afastamento.atestado} no núcleo; \texttt{POLITICA\_CID=nao\_extrair} no A1 integrado; \texttt{mascarar\_pii\_texto()} pré-Groq e \textit{grounding} pós-LLM no A1; \texttt{protecao.py} ampliada (CPF, senha, e-mail, tel. e CID) + pós-filtro em \texttt{decidir\_excecao} no A0; contexto A0$\rightarrow$A2 omite demografia e CID &
+        Habilitação de \texttt{POLITICA\_CID=extrair\_restrito} apenas mediante consentimento explícito em produção \\
+        \addlinespace
+        \textbf{Segregação e acesso mínimo} &
+        7 papéis PostgreSQL com menor privilégio (\texttt{db/permissoes.sql}, incl.\ leitura colunar sem CID para \texttt{a2\_bem\_estar}); \texttt{REVOKE SELECT} de \texttt{a0\_orquestrador} em \texttt{afastamento.resultado\_a1}; auth Bearer obrigatória em \path{/executar} do A1 e remoção dos 13 cabeçalhos \texttt{X-Sinergia-Cid-*}; gestores veem apenas visões agregadas ($k \ge 5$, \enquote{menos de 5}) &
+        Sincronizar trava de espelho/2$\times$ retry da frente externa \texttt{sinergia-a1} no snapshot integrado \\
+        \addlinespace
+        \textbf{Sigilo e segurança técnica} &
+        Argon2id + lockout (5 falhas); sessões \texttt{HttpOnly}/CSRF; Fernet; CSP sem \texttt{unsafe-eval}; downloads por URL assinada (15~min, \texttt{SHA-256}); contenção de storage em \texttt{ocr.py} (bloqueio de \textit{path traversal}); mascaramento de CPF/e-mail/tel./CID e pseudonimização HMAC (180 dias) no A2 &
+        Substituir segredos de desenvolvimento (\texttt{.env.example}) e habilitar HTTPS/TLS em produção \\
+        \addlinespace
+        \textbf{Transparência e prestação de contas} &
+        Termo de privacidade obrigatório no 1.º acesso (\path{/privacidade}); citação explícita de fontes (\texttt{refs}) no A2; 5 tabelas sob trigger \texttt{somente\_insercao()} (incluindo \texttt{log\_acesso} ao abrir anexos/fichas e \texttt{chamada\_llm}) &
+        Formalização jurídica pela empresa contratante (base legal, DPO/encarregado, RIPD e termos trabalhistas) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Declaração explícita de conformidade parcial:} os mecanismos implementados constituem salvaguardas técnicas robustas de \textit{privacy by design} (com as correções P0 do A1, ampliação de \texttt{protecao.py} no A0 e \texttt{RAG\_EXIGIR\_APROVACAO=1} padrão no A2 aplicadas e testadas), mas \textbf{não permitem declarar conformidade integral automática com a LGPD} enquanto dependerem da troca de segredos de desenvolvimento em produção (TLS/Fernet/\texttt{.env}), da governança jurídica pela organização operadora (DPO, RIPD e bases homologadas) e da validação empírica em produção.
+
+\subsection{Identificação dos possíveis vieses na solução}
+
+Com base em evidências recentes sobre vieses multilíngues em modelos de linguagem --- Neplenbroek, Bisazza e Fernández~\cite{neplenbroek2025debiasing} demonstraram que LLMs exibem maior viés social e toxicidade fora do inglês e que técnicas de \textit{debiasing} aplicadas apenas em inglês perdem efetividade ou degradam fluência em outros idiomas --- e na taxonomia bidimensional de justiça em sistemas baseados em LLM de Ma et al.~\cite{ma2026fairness} (vieses de atributo social, linguístico, de propensão de dados e de otimização), identificam-se sete vetores críticos no contexto do SinergIA:
+\begin{enumerate}
+    \item \textbf{Viés linguístico em LLMs em português brasileiro:} desempenho assimétrico e maior risco de estereótipos em modelos treinados predominantemente em inglês ao gerar respostas sobre saúde mental, maternidade/paternidade ou direitos trabalhistas~\cite{neplenbroek2025debiasing}.
+    \item \textbf{Variação de expressões regionais e registro sociolinguístico:} colaboradores operacionais e administrativos de diferentes regiões e escolaridades formulam dúvidas sobre sintomas, EPIs ou benefícios com gírias, abreviações e ortografia informal, podendo sofrer menor taxa de recuperação ou classificação incorreta para o menu genérico.
+    \item \textbf{Viés documental e visual na extração por OCR (A1):} atestados manuscritos, emitidos em unidades públicas com carimbos sobrepostos ou fotografados em celulares de menor resolução sofrem penalização desproporcional. O Corpus Golden comprovou essa sensibilidade: a taxa de registro completo caiu de $60{,}00\%$ em foto \texttt{boa} para $40{,}91\%$ em \texttt{ruido} e $20{,}00\%$ em \texttt{baixa\_resolucao}.
+    \item \textbf{Vieses de recuperação e cobertura no pipeline RAG (A2):} descompasso entre termos normativos (\enquote{CA}, \enquote{PCMSO}, \enquote{CAT}) e linguagem cotidiana, bases ainda com status \texttt{PENDENTE} de homologação formal e ausência de carga padrão na camada \texttt{procedimentos} (F3) podem gerar lacunas seletivas por função ou setor.
+    \item \textbf{Discriminação em recomendações futuras:} caso a ação planejada \texttt{a2.recomendar\_beneficios} (\texttt{bem\_estar.recomendacao\_beneficio}) seja implementada sem auditoria de \textit{fairness}, correlações espúrias de cargo, turno ou histórico podem induzir recomendações desiguais de benefícios~\cite{ma2026fairness}.
+    \item \textbf{Interpretação clínica indevida:} risco de LLMs extrapolarem informações de afastamento ou dúvidas de saúde para diagnósticos, prescrições ou julgamentos morais sem respaldo médico~\cite{cfp2025ia,akkhawatthanakun2026icd}.
+    \item \textbf{Deriva para vigilância ou uso punitivo:} risco de uso de padrões de absenteísmo, frequência de dúvidas ou registro de ponto para punição disciplinar, em desacordo com evidências de que carga isolada tem baixa correlação linear com duração de faltas ($r = 0{,}0247$)~\cite{llamasblazquez2025absenteeism}.
+\end{enumerate}
+
+\subsection{Estratégias de mitigação presentes no MVP (verificadas em código)}
+
+A auditoria direta do código-fonte confirmou quatro estratégias concretas de mitigação já ativas no MVP, detalhadas abaixo juntamente com suas limitações conhecidas e sintetizadas na Tabela~\ref{tab:mitigacao-vieses}:
+
+\begin{enumerate}
+    \item \textbf{Minimização estrita de atributos demográficos no contexto enviado ao A2:} em \texttt{servicos/a0/grafo/conversa.py:237-242} (\texttt{preparar\_a2}) e \texttt{A2-sinergia/src/agente\_a2/acoes/responder.py:418-442} (\texttt{\_perfil}), o A0 e o A2 \textbf{não enviam ao LLM} gênero, idade, raça/etnia, salário, dependentes, endereço, data de admissão ou CID. O primeiro nome (\texttt{\_primeiro\_nome}) é usado apenas em código Python para compor saudações determinísticas, enquanto o prompt recebe exclusivamente cargo, EPIs do cargo, horário da jornada (quando conectado ao SQL) e perfil de acesso não-colaborador. \textit{Limitação:} cargo e turno podem atuar como proxies socioeconômicos indiretos; o benefício prático dessa segregação ainda precisa ser testado com Groq real.
+    \item \textbf{Busca híbrida semântica multilíngue + BM25 + RRF + testes \textit{hold-out} e contrafactuais em PT-BR:} em \texttt{rag/recuperador.py}, a combinação de embeddings densos multilíngues (\texttt{MiniLM-L12-v2}, $w_v = 0{,}6$) com BM25 ($0{,}4$, peso $2\times$ para título e variações coloquiais \enquote{Também perguntam}), fusão RRF e diversidade MMR reduz a penalização por variações regionais ou sinônimos sem perder precisão em siglas legais. Na v4.1, a bateria \textit{hold-out} de 28 perguntas (\path{holdout_rag_28.json}) e os testes contrafactuais em PT-BR foram validados tanto offline quanto com \texttt{MiniLM-L12-v2} + \texttt{ChatGroq} real (\textit{Recall@3} $= 83{,}3\%$, \textbf{4/4} pares contrafactuais consistentes em base). \textit{Limitação:} resta executar métricas RAGAs automáticas e avaliar variantes regionais mais amplas com usuários reais.
+    \item \textbf{Limiar de confiança 0,80, neutralidade de extração e revisão humana obrigatória no A1:} em \texttt{schemas.py:249-315} (\texttt{aplicar\_politica\_e\_limiar}), campos abaixo de $0{,}80$ são zerados (\texttt{null}); em \texttt{extrator\_llm.py:595-611}, imagens $< 0{,}30$ são rejeitadas sem gravar no banco; \texttt{prompts.py:193-195} omite propositalmente \texttt{registro\_inicial} do prompt para evitar viés de confirmação; e \texttt{validador.py:104-139} (\texttt{nomes\_compativeis}) normaliza acentos, conectivos e abreviações, encaminhando divergências ao colaborador e à fila humana do RH (\texttt{PRECISA\_HUMANO}) sem rejeição automática punitiva. \textit{Limitação:} a confiança autodeclarada do Groq real não foi calibrada (ECE pendente), o snapshot integrado ainda não inclui retentativa guiada 2$\times$, e \texttt{exigir\_profissional=False} permanece em aberto.
+    \item \textbf{Guardrails determinísticos de neutralidade, não vigilância e proteção a terceiros:} no A2, \texttt{guardrails/entrada.py} bloqueia pedidos sobre dados de colegas/terceiros (\texttt{\_REGRAS\_TERCEIROS}, \texttt{\_REGRA\_NOME\_PROPRIO}) e direciona crises/emergências sem acionar o LLM; \texttt{guardrails/saida.py} bloqueia tom punitivo (\texttt{\_PUNITIVO}), recomendações clínicas/fármacos (\texttt{\_MEDICO}) e proíbe normas/direitos/dígitos no campo \enquote{Dica:} (\texttt{validar\_complemento}); e \texttt{a2.acompanhar\_afastamento} (F7) foi restringida em código ao marco exclusivo \texttt{retorno}. No A0, \texttt{entrega/servico.py} (\texttt{motivo\_espera()}) retém entregas fora de turno (incluindo sexta$\rightarrow$sábado noturno) e durante férias/afastamentos. \textit{Limitação:} regras léxicas não capturam sutilezas pragmáticas.
+\end{enumerate}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Separação entre controles éticos/anti-viés implementados no MVP e medidas planejadas.}
+    \label{tab:mitigacao-vieses}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} Y Y}
+        \toprule
+        \textbf{Risco / Dimensão} & \textbf{Controles efetivamente implementados no MVP} & \textbf{Medidas recomendadas / planejadas} \\
+        \midrule
+        Viés de atributos e dados pessoais &
+        Zero envio de sexo/idade/CID ao A2; mascaramento CPF/senha/e-mail/tel./CID no A0, A1 (pré-Groq) e A2; remoção de headers CID e auth Bearer em \path{/executar} no A1; \textit{grounding} pós-LLM; agregação $k \ge 5$ &
+        Portar filtro anti-injection completo do A2 para A0/A1 e sincronizar trava de espelho da frente externa \texttt{sinergia-a1} \\
+        \addlinespace
+        Viés linguístico e recuperação RAG &
+        MiniLM multilíngue + BM25 + RRF + fundamentação lexical (71,2\% média Groq real); \textit{hold-out} 28 itens (83,3\% R@3 c/ MiniLM) e 4/4 pares contrafactuais PT-BR consistentes c/ Groq real; \texttt{RAG\_EXIGIR\_APROVACAO=1} padrão &
+        Executar métricas RAGAs~\cite{es2024ragas} automáticas e expandir avaliação com usuários reais; homologar bases pelo RH/TST \\
+        \addlinespace
+        Viés visual / OCR em atestados &
+        Limiar 0,80 por campo; curto-circuito OCR $< 0{,}30$; normalização de nomes; omissão de \texttt{registro\_inicial} no prompt; HITL/fila RH &
+        Pré-processamento de imagem (EXIF, \textit{deskew}, CLAHE); calibrar confiança com Groq real; sincronizar retentativa 2$\times$ \\
+        \addlinespace
+        Vigilância, clínica e recomendações &
+        Bloqueio de terceiros, \texttt{\_MEDICO}, \texttt{\_PUNITIVO}; silêncio em férias/afastamento em \texttt{motivo\_espera()}; F7 restrita a \texttt{retorno}; \texttt{a2.recomendar\_beneficios} desativada &
+        Auditoria de \textit{fairness} em dados reais (Ma et al.~\cite{ma2026fairness}) antes de habilitar recomendador de benefícios \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Supervisão humana e limites da automação}
+
+Conforme demonstrado por Shojaee et al.~\cite{shojaee2025illusion}, modelos de raciocínio enfrentam colapso de acurácia diante de complexidade composicional crescente, e estudos clínicos recentes mostram elevadas taxas de erro quando LLMs codificam diagnósticos ou notas clínicas sem verificação em camadas~\cite{mahbub2026clinical,akkhawatthanakun2026icd}. Assim, o SinergIA estabelece fronteiras rígidas de delegação:
+\begin{itemize}
+    \item \textbf{Decisões vedadas à automação:} emissão ou contestação de diagnóstico clínico e CID~\cite{cfm2002res1658,cfm2024res2381}, prescrição ou orientação medicamentosa, atendimento psicoterapêutico~\cite{cfp2025ia,cfp2025cartilha}, validação ou rejeição definitiva de atestados divergentes, aplicação de sanções trabalhistas e concessão/negativa previdenciária.
+    \item \textbf{Transparência e rastreabilidade:} toda resposta normativa exige citação da fonte e \texttt{refs}; toda transição de caso, decisão de exceção, abertura de anexo e alteração administrativa fica registrada em tabelas \texttt{somente\_insercao()}; ações no Chat de Dados do RH exigem confirmação explícita em duas etapas.
+    \item \textbf{Responsabilidades humanas:} cabe ao \textbf{Colaborador} conferir campos extraídos e consentir envio; ao \textbf{RH/DP} deliberar na fila de divergências e dar baixa física; ao \textbf{TST} tratar solicitações e riscos de EPI; ao \textbf{Médico do Trabalho} conduzir exames PCMSO e nexo clínico; e ao \textbf{Administrador/Auditor} homologar bases RAG e auditar acessos.
+\end{itemize}
+
+\subsection{Riscos residuais e proposta de avaliação futura de fairness}
+
+O SinergIA \textbf{não é livre de vieses}. Permanecem riscos residuais relevantes decorrentes do teto de cota em português com Groq real (onde o risco de viés multilíngue é mais acentuado~\cite{neplenbroek2025debiasing}), do status \texttt{PENDENTE} nas 4 bases RAG, da taxa automática inferior a $80\%$ no A1 ($68{,}8\%$ com Groq real), da limitação dos testes contrafactuais atuais à camada de recuperação e da eventual atuação de cargo/turno como proxies ocupacionais (estando já aplicadas no código as correções P0 do A1/A0 e a restrição exclusiva de F7 a \texttt{marco=\"retorno\"}).
+
+Para quantificar e mitigar esses riscos antes de implantação produtiva, define-se a ampliação do protocolo contínuo de auditoria de \textit{fairness} (evoluindo os 4 pares contrafactuais de recuperação já executados em PT-BR no A2): (i)~\textbf{testes contrafactuais ponta a ponta em português brasileiro} no A2, aplicando variações controladas de gênero, faixa etária implícita, regionalismos e registro linguístico (formal vs.\ coloquial) sobre um mesmo conjunto de perguntas normativas, aferindo invariância na recuperação (\textit{Recall@3}), taxa de encaminhamento e neutralidade de tom; (ii)~\textbf{estratificação de erro por qualidade e origem documental} no A1 (CER/WER e taxa de encaminhamento manual entre documentos digitais, impressos e manuscritos com Groq real); e (iii)~\textbf{calibração humana multilíngue} do futuro \textit{LLM-as-a-Judge} em amostra estratificada em português ($\kappa$ de Cohen ponderado), mitigando viés de juiz único fora do inglês~\cite{dogruoz2026multilingualjudge,ma2026fairness}.

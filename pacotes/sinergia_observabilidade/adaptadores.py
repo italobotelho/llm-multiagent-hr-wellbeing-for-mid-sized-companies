@@ -22,8 +22,15 @@ from . import operacao
 log = logging.getLogger("sinergia.obs.adaptadores")
 
 
-def envolver(fn: Callable, nome: str, *, tipo: str = "span", metrica: str | None = None,
-             entrada: Callable[..., dict] | None = None, saida: Callable[[Any], dict] | None = None) -> Callable:
+def envolver(
+    fn: Callable,
+    nome: str,
+    *,
+    tipo: str = "span",
+    metrica: str | None = None,
+    entrada: Callable[..., dict] | None = None,
+    saida: Callable[[Any], dict] | None = None,
+) -> Callable:
     """Versão instrumentada de `fn`. Os resumos de entrada/saída nunca podem derrubar a chamada original."""
     if getattr(fn, "_sinergia_obs", False):
         return fn
@@ -42,8 +49,12 @@ def envolver(fn: Callable, nome: str, *, tipo: str = "span", metrica: str | None
                 try:
                     resumo = saida(retorno) or {}
                     metadados = resumo.pop("_metadados", {})
-                    op.registrar(resumo, resultado=resumo.pop("_resultado", None),
-                                 erro=resumo.pop("_erro", None), **metadados)
+                    op.registrar(
+                        resumo,
+                        resultado=resumo.pop("_resultado", None),
+                        erro=resumo.pop("_erro", None),
+                        **metadados,
+                    )
                 except Exception:  # noqa: BLE001
                     pass
             return retorno
@@ -61,33 +72,61 @@ def _acao(tarefa: Any) -> str | None:
 def _resultado_envelope(d: Any) -> dict:
     d = d if isinstance(d, dict) else (d.model_dump(mode="json") if hasattr(d, "model_dump") else {})
     erro = d.get("erro") or {}
-    return {"status": d.get("status"), "estado_proposto": d.get("estado_proposto"), "codigo": erro.get("codigo"),
-            "_resultado": "erro" if d.get("status") == "ERRO" else "ok",
-            "_erro": f"{erro.get('codigo')}" if d.get("status") == "ERRO" else None}
+    return {
+        "status": d.get("status"),
+        "estado_proposto": d.get("estado_proposto"),
+        "codigo": erro.get("codigo"),
+        "_resultado": "erro" if d.get("status") == "ERRO" else "ok",
+        "_erro": f"{erro.get('codigo')}" if d.get("status") == "ERRO" else None,
+    }
 
 
 def _decisao(par: Any) -> dict:
     decisao = par[1] if isinstance(par, tuple) and len(par) > 1 else None
-    return {"usou_llm": getattr(decisao, "usou_llm", None), "confianca": getattr(decisao, "confianca", None),
-            "modelo": getattr(decisao, "modelo", None)}
+    return {
+        "usou_llm": getattr(decisao, "usou_llm", None),
+        "confianca": getattr(decisao, "confianca", None),
+        "modelo": getattr(decisao, "modelo", None),
+    }
 
 
 def adaptar_a1() -> None:
     from sinergia.agentes.a1_recepcao import servico as s
 
     s.processar_arquivo_atestado = envolver(
-        s.processar_arquivo_atestado, "A1 · OCR do documento", tipo="tool", metrica="a1.ocr",
-        saida=lambda r: {"mime": getattr(r, "mime", None), "legibilidade": str(getattr(r, "legibilidade", "")),
-                         "confianca_media": getattr(r, "confianca_media", None),
-                         "caracteres": len(getattr(r, "texto_extraido", "") or "")})
+        s.processar_arquivo_atestado,
+        "A1 · OCR do documento",
+        tipo="tool",
+        metrica="a1.ocr",
+        saida=lambda r: {
+            "mime": getattr(r, "mime", None),
+            "legibilidade": str(getattr(r, "legibilidade", "")),
+            "confianca_media": getattr(r, "confianca_media", None),
+            "caracteres": len(getattr(r, "texto_extraido", "") or ""),
+        },
+    )
     s.extrair_atestado_via_llm = envolver(
-        s.extrair_atestado_via_llm, "A1 · extração estruturada", tipo="chain", metrica="a1.extracao", saida=_decisao)
+        s.extrair_atestado_via_llm,
+        "A1 · extração estruturada",
+        tipo="chain",
+        metrica="a1.extracao",
+        saida=_decisao,
+    )
     s.analisar_conversa_atestado = envolver(
-        s.analisar_conversa_atestado, "A1 · análise da conversa", tipo="chain", metrica="a1.analise_conversa",
-        saida=_decisao)
+        s.analisar_conversa_atestado,
+        "A1 · análise da conversa",
+        tipo="chain",
+        metrica="a1.analise_conversa",
+        saida=_decisao,
+    )
     s.ServicoA1.executar = envolver(
-        s.ServicoA1.executar, "A1 · executar TAREFA", tipo="agent", metrica="a1.executar",
-        entrada=lambda _self, tarefa, *a, **k: {"acao": _acao(tarefa)}, saida=_resultado_envelope)
+        s.ServicoA1.executar,
+        "A1 · executar TAREFA",
+        tipo="agent",
+        metrica="a1.executar",
+        entrada=lambda _self, tarefa, *a, **k: {"acao": _acao(tarefa)},
+        saida=_resultado_envelope,
+    )
 
 
 def _modo_a2(modo: Any) -> Any:
@@ -102,13 +141,22 @@ def adaptar_a2() -> None:
 
     def _saida_execucao(exe: Any) -> dict:
         r = _resultado_envelope(exe.resultado)
-        r.update(modo=_modo_a2((exe.telemetria or {}).get("modo")), latencia_ms=getattr(exe, "latencia_ms", None))
+        r.update(
+            modo=_modo_a2((exe.telemetria or {}).get("modo")), latencia_ms=getattr(exe, "latencia_ms", None)
+        )
         return r
 
     AgenteA2.executar_detalhado = envolver(
-        AgenteA2.executar_detalhado, "A2 · executar TAREFA", tipo="agent", metrica="a2.executar",
-        entrada=lambda _self, tarefa, *a, **k: {"acao": _acao(tarefa) if not isinstance(tarefa, str) else None},
-        saida=_saida_execucao)
+        AgenteA2.executar_detalhado,
+        "A2 · executar TAREFA",
+        tipo="agent",
+        metrica="a2.executar",
+        entrada=lambda _self, tarefa, *a, **k: {
+            "acao": _acao(tarefa) if not isinstance(tarefa, str) else None
+        },
+        saida=_saida_execucao,
+    )
+
     def _resumo_busca(busca: Any) -> dict:
         trechos = busca.trechos
         documentos = {p.trecho.documento_sha256 for p in trechos if p.trecho.documento_sha256}
@@ -123,19 +171,32 @@ def adaptar_a2() -> None:
         }
 
     recuperador.Recuperador.buscar_multi = envolver(
-        recuperador.Recuperador.buscar_multi, "A2 · RAG busca híbrida", tipo="retriever", metrica="a2.rag_busca",
+        recuperador.Recuperador.buscar_multi,
+        "A2 · RAG busca híbrida",
+        tipo="retriever",
+        metrica="a2.rag_busca",
         entrada=lambda _self, consultas, hoje, intencao=None, tema=None, *a, **k: {
-            "consultas": len(consultas or []), "intencao": intencao},
-        saida=_resumo_busca)
+            "consultas": len(consultas or []),
+            "intencao": intencao,
+        },
+        saida=_resumo_busca,
+    )
     prompts.montar_trechos = envolver(
-        prompts.montar_trechos, "A2 · montar contexto RAG", tipo="tool",
-        entrada=lambda busca: {"trechos": len(busca.trechos)})
+        prompts.montar_trechos,
+        "A2 · montar contexto RAG",
+        tipo="tool",
+        entrada=lambda busca: {"trechos": len(busca.trechos)},
+    )
     if hasattr(embeddings, "SentenceTransformerEmbedder"):
         cls = embeddings.SentenceTransformerEmbedder
         cls.embed_consulta = envolver(
-            cls.embed_consulta, "A2 · embedding da consulta", tipo="embedding", metrica="a2.embedding",
+            cls.embed_consulta,
+            "A2 · embedding da consulta",
+            tipo="embedding",
+            metrica="a2.embedding",
             entrada=lambda self, texto, *a, **k: {"modelo": getattr(self, "nome", None)},
-            saida=lambda v: {"dimensao": len(v or [])})
+            saida=lambda v: {"dimensao": len(v or [])},
+        )
 
 
 ADAPTADORES = {"a1": adaptar_a1, "a2": adaptar_a2}

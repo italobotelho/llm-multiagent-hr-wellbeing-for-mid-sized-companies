@@ -30,7 +30,9 @@ class Rota:
 
     def resumo(self) -> dict:
         d = asdict(self)
-        d["assunto"] = {"id_assunto": self.assunto["id_assunto"], "nome": self.assunto["nome"]} if self.assunto else None
+        d["assunto"] = (
+            {"id_assunto": self.assunto["id_assunto"], "nome": self.assunto["nome"]} if self.assunto else None
+        )
         return d
 
 
@@ -45,18 +47,31 @@ def classificar(texto: str, *, anexo: bool = False, id_assunto_botao: int | None
     achou = assuntos.por_palavra(texto)
     if achou:
         a, palavra = achou
-        return Rota("palavra", a, palavra=palavra, confianca=1.0, motivo=f"Palavra-chave \"{palavra}\" do assunto {a['nome']}")
+        return Rota(
+            "palavra",
+            a,
+            palavra=palavra,
+            confianca=1.0,
+            motivo=f'Palavra-chave "{palavra}" do assunto {a["nome"]}',
+        )
     if not (texto or "").strip():
         return Rota("menu", motivo="Mensagem vazia")
     try:
         r = llm.classificar_assunto(texto, assuntos.ativos())
     except llm.LLMIndisponivel as exc:
-        return Rota("llm_indisponivel", motivo=f"O assistente está indisponível: {str(exc)[:120]}", usou_llm=True)
+        return Rota(
+            "llm_indisponivel", motivo=f"O assistente está indisponível: {str(exc)[:120]}", usou_llm=True
+        )
     if r is None:
         return Rota("menu", motivo="Nenhuma palavra-chave e o LLM está em modo falso: mostra o menu")
     c, modelo = r
     a = assuntos.por_id(c.id_assunto) if c.id_assunto else None
     if a and a["ativo"] and c.confianca >= CONFIANCA_MINIMA:
         return Rota("llm", a, confianca=c.confianca, motivo=f"LLM: {c.motivo}", usou_llm=True, modelo=modelo)
-    return Rota("menu", confianca=c.confianca, motivo=f"LLM sem confiança suficiente ({c.confianca:.2f}): {c.motivo}",
-                usou_llm=True, modelo=modelo)
+    return Rota(
+        "menu",
+        confianca=c.confianca,
+        motivo=f"LLM sem confiança suficiente ({c.confianca:.2f}): {c.motivo}",
+        usou_llm=True,
+        modelo=modelo,
+    )

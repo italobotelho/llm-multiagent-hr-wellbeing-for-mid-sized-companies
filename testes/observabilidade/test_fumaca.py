@@ -12,6 +12,7 @@ Precisa de `make up && make agentes`. Grava conversas e tarefas no banco fictíc
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -22,9 +23,11 @@ from ..e2e.conftest import bd, colaborador_livre, entrar
 from ..integracao.conftest import A0, Sessao, esperar
 
 RAIZ = Path(__file__).resolve().parents[2]
-ARQ_INSTRUMENTACAO = RAIZ / "observabilidade" / ".env.instrumentacao"
-PROMETHEUS = "http://localhost:9090"
-LANGFUSE = "http://localhost:3000"
+ARQ_INSTRUMENTACAO = Path(
+    os.getenv("SINERGIA_OBS_INSTR_FILE", str(RAIZ / "observabilidade" / ".env.instrumentacao"))
+)
+PROMETHEUS = os.getenv("SINERGIA_PROMETHEUS_URL", "http://localhost:9090").rstrip("/")
+LANGFUSE = os.getenv("SINERGIA_LANGFUSE_URL", "http://localhost:3000").rstrip("/")
 CPF_SINTETICO = "529.982.247-25"
 PERGUNTA_A2 = "Posso dividir minhas férias?"
 
@@ -32,8 +35,11 @@ PERGUNTA_A2 = "Posso dividir minhas férias?"
 def _env_instrumentacao() -> dict[str, str]:
     if not ARQ_INSTRUMENTACAO.exists():
         return {}
-    pares = (linha.split("=", 1) for linha in ARQ_INSTRUMENTACAO.read_text().splitlines()
-             if "=" in linha and not linha.lstrip().startswith("#"))
+    pares = (
+        linha.split("=", 1)
+        for linha in ARQ_INSTRUMENTACAO.read_text().splitlines()
+        if "=" in linha and not linha.lstrip().startswith("#")
+    )
     return {k.strip(): v.strip() for k, v in pares}
 
 
@@ -57,8 +63,11 @@ def percurso():
 
 
 def _tarefas(desde) -> list[dict]:
-    return bd().linhas("""SELECT destino, acao, status, duracao_ms FROM orquestracao.tarefa_agente
-                          WHERE enviada_em >= :d ORDER BY id_tarefa_agente""", d=desde)
+    return bd().linhas(
+        """SELECT destino, acao, status, duracao_ms FROM orquestracao.tarefa_agente
+                          WHERE enviada_em >= :d ORDER BY id_tarefa_agente""",
+        d=desde,
+    )
 
 
 def test_percurso_funcional_a1_a2_a3(percurso):
@@ -94,11 +103,18 @@ def test_prometheus_coleta_os_servicos_e_as_tarefas(percurso, obs_ligada):
     alvos = {r["metric"]["job"]: r["value"][1] for r in _promql('up{camada=~"nucleo|agente"}')}
     assert {"sinergia-a0", "sinergia-a1", "sinergia-a2", "sinergia-a3"} <= set(alvos), alvos
     assert all(v == "1" for v in alvos.values()), alvos
-    agentes = esperar(lambda: {r["metric"]["agente"] for r in _promql("sinergia_agente_tarefas_total")} >= {"A1", "A2", "A3"},
-                      segundos=40, passo=3)
+    agentes = esperar(
+        lambda: (
+            {r["metric"]["agente"] for r in _promql("sinergia_agente_tarefas_total")} >= {"A1", "A2", "A3"}
+        ),
+        segundos=40,
+        passo=3,
+    )
     assert agentes, _promql("sinergia_agente_tarefas_total")
     # labels de baixa cardinalidade: nenhuma série com id de pessoa, de conversa ou de trace
-    series = httpx.get(f"{PROMETHEUS}/api/v1/series", params={"match[]": '{__name__=~"sinergia_.*"}'}, timeout=10).json()["data"]
+    series = httpx.get(
+        f"{PROMETHEUS}/api/v1/series", params={"match[]": '{__name__=~"sinergia_.*"}'}, timeout=10
+    ).json()["data"]
     proibidos = {"id_colaborador", "id_usuario", "thread_id", "trace_id", "id_mensagem", "cpf"}
     assert not proibidos & {k for s in series for k in s}
 
@@ -110,8 +126,12 @@ def _observacoes(env: dict, desde: str) -> list[dict]:
         params = {"limit": 100, "fromStartTime": desde, "fields": "core,basic,io,metadata,model,usage"}
         if cursor:
             params["cursor"] = cursor
-        r = httpx.get(f"{LANGFUSE}/api/public/v2/observations", params=params, timeout=15,
-                      auth=(env["LANGFUSE_PUBLIC_KEY"], env["LANGFUSE_SECRET_KEY"]))
+        r = httpx.get(
+            f"{LANGFUSE}/api/public/v2/observations",
+            params=params,
+            timeout=15,
+            auth=(env["LANGFUSE_PUBLIC_KEY"], env["LANGFUSE_SECRET_KEY"]),
+        )
         r.raise_for_status()
         corpo = r.json()
         saida += corpo.get("data", [])
@@ -129,8 +149,21 @@ def test_langfuse_trace_distribuida_e_sem_dados_sensiveis(percurso, obs_ligada):
     except httpx.HTTPError:
         pytest.skip("Langfuse fora do ar: rode `make obs-up`")
     desde = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(percurso["t0"] - 5))
-    pares = {"A2": ("A0 → A2 · a2.responder", "A2 · POST /tarefas"), "A1": ("A0 → A1 · a1.conversar", "A1 · POST /tarefas"),
-             "A3": ("A0 → A3 · a3.consultar_dados", "A3 · POST /tarefas")}
+    pares = {
+        "A2": ("A0 → A2 · a2.responder", "A2 · POST /tarefas"),
+        "A1": ("A0 → A1 · a1.conversar", "A1 · POST /tarefas"),
+        "A3": ("A0 → A3 · a3.consultar_dados", "A3 · POST /tarefas"),
+    }
+
+    def _ancestral_com_nome(obs_o: dict, nome_esperado: str, por_id: dict[str, dict]) -> dict | None:
+        atual = por_id.get(obs_o.get("parentObservationId") or "")
+        vistos = set()
+        while atual and atual["id"] not in vistos:
+            vistos.add(atual["id"])
+            if atual["name"] == nome_esperado and atual["traceId"] == obs_o["traceId"]:
+                return atual
+            atual = por_id.get(atual.get("parentObservationId") or "")
+        return None
 
     def ligacoes():
         obs = _observacoes(obs_ligada, desde)
@@ -138,12 +171,16 @@ def test_langfuse_trace_distribuida_e_sem_dados_sensiveis(percurso, obs_ligada):
         achou = {}
         for agente, (chamada, recebida) in pares.items():
             for o in obs:
-                pai = por_id.get(o.get("parentObservationId") or "")
-                if o["name"] == recebida and pai and pai["name"] == chamada and pai["traceId"] == o["traceId"]:
+                if o["name"] != recebida:
+                    continue
+                pai = _ancestral_com_nome(o, chamada, por_id)
+                if pai:
                     achou[agente] = (pai, o)
         return (obs, achou) if len(achou) == len(pares) else None
 
-    resultado = esperar(ligacoes, segundos=240, passo=5)  # ingestão assíncrona do Langfuse (fila + ClickHouse)
+    resultado = esperar(
+        ligacoes, segundos=240, passo=5
+    )  # ingestão assíncrona do Langfuse (fila + ClickHouse)
     assert resultado, "o Langfuse não recebeu a tempo as traces distribuídas A0 → A1, A2 e A3"
     obs, achou = resultado
     # o span do agente (outro contêiner) é filho do span do A0 que fez a chamada, na mesma trace

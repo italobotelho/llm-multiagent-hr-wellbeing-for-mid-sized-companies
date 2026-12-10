@@ -6,9 +6,9 @@ import uuid
 import httpx
 import pytest
 from agente_sim import modelos
-from sinergia_contratos import ACOES, Resultado
+from sinergia_contratos import ACOES, Resultado, Tarefa
 
-from .conftest import TESTE, exemplo
+from .conftest import EXEMPLOS, TESTE, exemplo
 
 
 def test_saude_e_cartao(agente):
@@ -29,7 +29,10 @@ def test_token_certo_aceita_e_teste_sem_token_so_antes_da_aprovacao(agente):
     c, srv = agente("A1")
     srv.armazem.set("token", "abc")
     srv.armazem.set("situacao", "APROVADO")
-    assert c.post("/tarefas", json=exemplo("a1.conversar"), headers={"Authorization": "Bearer abc"}).status_code == 200
+    assert (
+        c.post("/tarefas", json=exemplo("a1.conversar"), headers={"Authorization": "Bearer abc"}).status_code
+        == 200
+    )
     t = exemplo("a1.conversar") | {"id_mensagem": str(uuid.uuid4())}
     assert c.post("/tarefas", json=t, headers=TESTE).status_code == 401  # aprovado: só com token
     srv.armazem.set("situacao", "AGUARDANDO_APROVACAO")
@@ -84,13 +87,13 @@ def test_decisao_do_rh_segue_a_tarefa(agente):
     assert res["estado_proposto"] == "ENCERRADO"
 
 
-def test_relato_de_epi_abre_solicitacao(agente):
-    c, _ = agente("A2")
-    t = exemplo("a2.responder")
-    t["payload"]["subtipo"] = "avaria"
-    res = c.post("/tarefas", json=t, headers=TESTE).json()
-    assert res["payload"]["id_solicitacao_epi"] >= 5000
-    assert res["eventos"][0]["tipo"] == "solicitacao_epi.aberta"
+def test_todas_as_tarefas_exemplo_validam_no_contrato():
+    """Todas as tarefas do catálogo possuem JSON de exemplo válido no schema sinergia/1 (excl. _README)."""
+    for acao in ACOES:
+        caminho = EXEMPLOS / f"{acao}.json"
+        assert caminho.exists(), f"fixture ausente para {acao}"
+        t = Tarefa.model_validate(exemplo(acao))
+        assert t.acao == acao
 
 
 def test_manual_responde_202_e_envia_ao_a0(agente):
@@ -98,7 +101,9 @@ def test_manual_responde_202_e_envia_ao_a0(agente):
     recebidos = []
 
     def a0_falso(request: httpx.Request):
-        recebidos.append((request.url.path, request.headers.get("authorization"), json.loads(request.content)))
+        recebidos.append(
+            (request.url.path, request.headers.get("authorization"), json.loads(request.content))
+        )
         return httpx.Response(200, json={"ok": True, "aplicado": True})
 
     srv.transporte = httpx.MockTransport(a0_falso)
@@ -106,7 +111,11 @@ def test_manual_responde_202_e_envia_ao_a0(agente):
     c.post("/api/config", json={"modo": "manual"})
     t = exemplo("a3.verificar_caso")
     r = c.post("/tarefas", json=t, headers={"Authorization": "Bearer tok-a3"})
-    assert r.status_code == 202 and r.json() == {"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}
+    assert r.status_code == 202 and r.json() == {
+        "aceita": True,
+        "id_mensagem": t["id_mensagem"],
+        "modo": "manual",
+    }
     assert c.get("/saude").json()["tarefas_pendentes"] == 1
     envio = c.post(f"/api/tarefas/{t['id_mensagem']}/enviar", json={"variante": "divergencia_ponto"}).json()
     assert envio["status"] == "respondida" and envio["resposta_a0"]["http"] == 200
@@ -148,8 +157,14 @@ def test_cadastro_e_sinal(agente):
         chamadas.append(request.url.path)
         if request.url.path == "/agentes/registrar":
             corpo = json.loads(request.content)
-            assert corpo["codigo_registro"] and corpo["endereco"]["host"] == "agente-a2" and corpo["cartao"]["agente"] == "A2"
-            return httpx.Response(200, json={"id_agente": "A2", "situacao": "AGUARDANDO_APROVACAO", "token": "novo"})
+            assert (
+                corpo["codigo_registro"]
+                and corpo["endereco"]["host"] == "agente-a2"
+                and corpo["cartao"]["agente"] == "A2"
+            )
+            return httpx.Response(
+                200, json={"id_agente": "A2", "situacao": "AGUARDANDO_APROVACAO", "token": "novo"}
+            )
         if request.headers.get("authorization") == "Bearer novo":
             return httpx.Response(200, json={"situacao": "APROVADO"})
         return httpx.Response(401, json={})
@@ -168,7 +183,7 @@ def test_cadastro_e_sinal(agente):
     assert chamadas == ["/agentes/registrar", "/agentes/A2/sinal", "/agentes/A2/sinal"]
 
 
-@pytest.mark.parametrize("agente_nome", ["A1", "A2", "A3"])
+@pytest.mark.parametrize("agente_nome", ["A1", "A3"])
 def test_todos_os_modelos_geram_resultado_valido(agente_nome):
     """Cada variante de cada ação, preenchida com a TAREFA de exemplo, valida no schema sinergia/1."""
     total = 0
@@ -183,11 +198,18 @@ def test_todos_os_modelos_geram_resultado_valido(agente_nome):
 
 def test_variantes_minimas_da_especificacao():
     esperado = {
-        ("A1", "a1.conversar"): 2, ("A1", "a1.processar_documento"): 4, ("A1", "a1.confirmar"): 4,
-        ("A1", "a1.registrar_formulario"): 4, ("A1", "a1.aplicar_decisao_rh"): 3, ("A1", "a1.registrar_baixa_fisica"): 1,
-        ("A2", "a2.responder"): 3, ("A2", "a2.gerar_lembretes"): 2, ("A2", "a2.recomendar_beneficios"): 2,
-        ("A3", "a3.abrir_acompanhamento"): 1, ("A3", "a3.avisar_evento"): 1, ("A3", "a3.verificar_caso"): 2,
-        ("A3", "a3.rotina_diaria"): 2, ("A3", "a3.consultar_dados"): 2, ("A3", "a3.consultar_alertas"): 2,
+        ("A1", "a1.conversar"): 2,
+        ("A1", "a1.processar_documento"): 4,
+        ("A1", "a1.confirmar"): 4,
+        ("A1", "a1.registrar_formulario"): 4,
+        ("A1", "a1.aplicar_decisao_rh"): 3,
+        ("A1", "a1.registrar_baixa_fisica"): 1,
+        ("A3", "a3.abrir_acompanhamento"): 1,
+        ("A3", "a3.avisar_evento"): 1,
+        ("A3", "a3.verificar_caso"): 2,
+        ("A3", "a3.rotina_diaria"): 2,
+        ("A3", "a3.consultar_dados"): 2,
+        ("A3", "a3.consultar_alertas"): 2,
     }
     for (ag, acao), n in esperado.items():
         proprias = [v for v in modelos.variantes(ag, acao) if not v.startswith("erro_")]

@@ -11,8 +11,6 @@ import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
-from streamlit.testing.v1 import AppTest
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AgenteA1,
@@ -43,15 +41,10 @@ from sinergia.agentes.a1_recepcao.painel.tema import (
     renderizar_badge_origem_cid,
     renderizar_card_origem_cid,
 )
+from streamlit.testing.v1 import AppTest
 
 APP_PAINEL_PATH = str(
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "sinergia"
-    / "agentes"
-    / "a1_recepcao"
-    / "painel"
-    / "app.py"
+    Path(__file__).resolve().parents[2] / "src" / "sinergia" / "agentes" / "a1_recepcao" / "painel" / "app.py"
 )
 
 
@@ -66,9 +59,7 @@ def test_diagnostico_env_mascara_segredos_e_valida_catalogo(
     monkeypatch.setenv("JWT_SECRET", segredo_jwt)
     monkeypatch.setenv("WHO_ICD_CLIENT_ID", "who_client_abc")
     monkeypatch.setenv("WHO_ICD_CLIENT_SECRET", segredo_who)
-    monkeypatch.setenv(
-        "DATABASE_URL", "postgresql://sinergia:senhaSuperSecreta@localhost:5432/sinergia"
-    )
+    monkeypatch.setenv("DATABASE_URL", "postgresql://sinergia:senhaSuperSecreta@localhost:5432/sinergia")
 
     cfg = A1Config.from_env()
     diag_env = verificar_variaveis_env(cfg)
@@ -181,13 +172,15 @@ def test_cliente_conexao_in_process_http_a1_e_inspetor_lgpd() -> None:
     # Transporte HTTP FastAPI A1 via TestClient
     repo_http = RepositorioA1Memoria()
     app_fastapi = criar_app_a1(
-        agente=AgenteA1(db=repo_http, llm=MockLLM(), config=cfg)
+        agente=AgenteA1(db=repo_http, llm=MockLLM(), config=cfg),
+        api_token="tok-a1-painel",
     )
     test_client = TestClient(app_fastapi)
     cliente_http = ClienteConexaoA0A1(
         modo_transporte="http_a1",
         config=cfg,
         url_a1_http="",
+        token_api_a1="tok-a1-painel",
         http_client=test_client,
     )
     tr_http = cliente_http.enviar_tarefa(t_conv)
@@ -422,7 +415,7 @@ def test_painel_api_who_cid_origem_banco_vs_api_externa_in_process_e_http() -> N
     assert diag_cache["origem"] == "BANCO_LOCAL"
     assert len(chamadas_api) == 2
 
-    # 4. Fluxo HTTP FastAPI A1 propaga cabeçalhos X-Sinergia-Cid-* sem alterar schema sinergia/1
+    # 4. Fluxo HTTP FastAPI A1 exige Bearer e NÃO expõe cabeçalhos X-Sinergia-Cid-*
     repo_http = RepositorioA1Memoria()
     app_fastapi = criar_app_a1(
         agente=AgenteA1(
@@ -430,12 +423,20 @@ def test_painel_api_who_cid_origem_banco_vs_api_externa_in_process_e_http() -> N
             llm=MockLLM(),
             config=cfg,
             cliente_cid=cliente_who,
-        )
+        ),
+        api_token="token-http-a1-seguro",
+    )
+    cliente_sem_auth = ClienteConexaoA0A1(
+        modo_transporte="http_a1",
+        config=cfg,
+        url_a1_http="",
+        http_client=TestClient(app_fastapi),
     )
     cliente_http = ClienteConexaoA0A1(
         modo_transporte="http_a1",
         config=cfg,
         url_a1_http="",
+        token_api_a1="token-http-a1-seguro",
         http_client=TestClient(app_fastapi),
     )
     caso = criar_caso_padrao(109)
@@ -452,21 +453,14 @@ def test_painel_api_who_cid_origem_banco_vs_api_externa_in_process_e_http() -> N
         },
         [],
     )
+    tr_sem_auth = cliente_sem_auth.enviar_tarefa(t_conf)
+    assert tr_sem_auth.resultado["status"] == "ERRO"
+    assert tr_sem_auth.resultado["erro"]["codigo"] == "ERRO_HTTP_A1"
+
     tr_http = cliente_http.enviar_tarefa(t_conf)
     assert tr_http.schema_resultado_valido is True
     assert tr_http.resultado["status"] == "OK"
-    assert tr_http.diagnostico_cid is not None
-    assert tr_http.diagnostico_cid["origem"] == "API_WHO_EXTERNA_CACHE_ASIDE"
-    assert tr_http.diagnostico_cid["nome_doenca"] == "Dor lombar baixa"
-    assert tr_http.diagnostico_cid["descricao"] == "Condição definida como dor na região lombar."
-    caso_atualizado = aplicar_resultado_ao_caso(caso, tr_http)
-    assert caso_atualizado.ultimo_diagnostico_cid is not None
-    assert caso_atualizado.ultimo_diagnostico_cid["origem"] == "API_WHO_EXTERNA_CACHE_ASIDE"
-    assert caso_atualizado.ultimo_diagnostico_cid["status_validacao_cid"] == "CID Validada / Correta"
-    assert caso_atualizado.ultimo_diagnostico_cid["origem_preenchimento"] == "A1_RECEPCAO"
-    assert caso_atualizado.ultimo_diagnostico_cid["validado_em"]
-    assert "CID-11" in caso_atualizado.ultimo_diagnostico_cid["versao_tabela_cid"]
-    assert caso_atualizado.ultimo_diagnostico_cid["bloqueia_aprovacao_automatica"] is False
+    assert tr_http.diagnostico_cid is None
     assert "CID Validada / Correta" in card_api
     assert "Auditoria:" in card_api
 
@@ -477,9 +471,7 @@ def test_apptest_inicia_com_postgres_por_padrao_quando_database_url_configurada(
     """Garante que o seletor de repositório inicia em postgres quando DATABASE_URL está ativa."""
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.delenv("A1_MODO_REPO", raising=False)
-    monkeypatch.setenv(
-        "DATABASE_URL", "postgresql://sinergia:sinergia@localhost:5432/sinergia"
-    )
+    monkeypatch.setenv("DATABASE_URL", "postgresql://sinergia:sinergia@localhost:5432/sinergia")
 
     at = AppTest.from_file(APP_PAINEL_PATH, default_timeout=30)
     at.run()

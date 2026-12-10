@@ -89,9 +89,10 @@ SELECT date_trunc('month', enviada_em AT TIME ZONE 'America/Sao_Paulo') AT TIME 
 FROM orquestracao.tarefa_agente t JOIN orquestracao.caso c USING (id_caso)
 WHERE t.acao IN (
     'a1.conversar', 'a1.processar_documento', 'a1.confirmar', 'a1.registrar_formulario',
-    'a1.aplicar_decisao_rh', 'a1.registrar_baixa_fisica', 'a2.responder', 'a2.gerar_lembretes',
-    'a2.recomendar_beneficios', 'a3.abrir_acompanhamento', 'a3.avisar_evento',
-    'a3.verificar_caso', 'a3.rotina_diaria', 'a3.consultar_dados', 'a3.consultar_alertas'
+    'a1.aplicar_decisao_rh', 'a1.registrar_baixa_fisica', 'a2.responder', 'a2.orientar_epi',
+    'a2.acompanhar_afastamento', 'a2.gerar_lembretes', 'a2.recomendar_beneficios',
+    'a3.abrir_acompanhamento', 'a3.avisar_evento', 'a3.verificar_caso', 'a3.rotina_diaria',
+    'a3.consultar_dados', 'a3.consultar_alertas'
 )
 GROUP BY 1, 2, 3, 4 HAVING count(DISTINCT c.id_colaborador) >= 5;
 

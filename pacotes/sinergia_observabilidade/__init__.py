@@ -26,10 +26,23 @@ from typing import Any
 from . import privacidade, rastreamento
 from .privacidade import limpar_mensagem, permitir_valores, pseudonimo
 
-__all__ = ["configurar", "instrumentar_app", "operacao", "rastreado", "cabecalhos_rastreamento", "com_contexto",
-           "tarefa_em_andamento",
-           "registrar_tarefa_agente", "registrar_verificacao", "encerrar", "pseudonimo", "permitir_valores",
-           "limpar_mensagem", "langfuse_ativo", "metricas_ativas"]
+__all__ = [
+    "configurar",
+    "instrumentar_app",
+    "operacao",
+    "rastreado",
+    "cabecalhos_rastreamento",
+    "com_contexto",
+    "tarefa_em_andamento",
+    "registrar_tarefa_agente",
+    "registrar_verificacao",
+    "encerrar",
+    "pseudonimo",
+    "permitir_valores",
+    "limpar_mensagem",
+    "langfuse_ativo",
+    "metricas_ativas",
+]
 
 log = logging.getLogger("sinergia.obs")
 _servico = os.environ.get("OBS_SERVICO", "sinergia")
@@ -91,7 +104,9 @@ class Operacao:
         self.resultado: str | None = None
         self.erro: str | None = None
 
-    def registrar(self, saida: Any = None, *, resultado: str | None = None, erro: str | None = None, **metadados) -> None:
+    def registrar(
+        self, saida: Any = None, *, resultado: str | None = None, erro: str | None = None, **metadados
+    ) -> None:
         if saida is not None:
             self.saida = saida
         if resultado:
@@ -102,8 +117,16 @@ class Operacao:
 
 
 @contextmanager
-def operacao(nome: str, *, tipo: str = "span", entrada: Any = None, metadados: dict | None = None,
-             metrica: Any = _SEM_VALOR, sessao: str | None = None, nome_trace: str | None = None):
+def operacao(
+    nome: str,
+    *,
+    tipo: str = "span",
+    entrada: Any = None,
+    metadados: dict | None = None,
+    metrica: Any = _SEM_VALOR,
+    sessao: str | None = None,
+    nome_trace: str | None = None,
+):
     """Span no Langfuse (se ativo) + histograma sinergia_operacao_duracao_segundos (se `metrica` não for None).
 
     A exceção do bloco é registrada (mensagem limpa) e relançada sem alteração. O nome da métrica precisa ser fixo
@@ -115,15 +138,20 @@ def operacao(nome: str, *, tipo: str = "span", entrada: Any = None, metadados: d
     if rastreamento.cliente is not None:
         try:
             cm = rastreamento.cliente.start_as_current_observation(
-                name=nome, as_type=tipo, input=entrada, metadata={"servico": _servico, **(metadados or {})})
+                name=nome, as_type=tipo, input=entrada, metadata={"servico": _servico, **(metadados or {})}
+            )
             span = cm.__enter__()
             pilha.append(cm)
             from langfuse import propagate_attributes
 
             prop = propagate_attributes(
-                session_id=sessao, trace_name=nome_trace,
-                metadata={"sistema": "Sinergia", "agente": _servico.upper(),
-                          "implantacao": "simulado" if _simulado else "integracao"},
+                session_id=sessao,
+                trace_name=nome_trace,
+                metadata={
+                    "sistema": "Sinergia",
+                    "agente": _servico.upper(),
+                    "implantacao": "simulado" if _simulado else "integracao",
+                },
             )
             prop.__enter__()
             pilha.append(prop)
@@ -142,7 +170,9 @@ def operacao(nome: str, *, tipo: str = "span", entrada: Any = None, metadados: d
         try:
             from .metricas import OPERACAO_DURACAO
 
-            OPERACAO_DURACAO.labels(_servico, nome if metrica is _SEM_VALOR else metrica, resultado).observe(duracao)
+            OPERACAO_DURACAO.labels(_servico, nome if metrica is _SEM_VALOR else metrica, resultado).observe(
+                duracao
+            )
         except Exception:  # noqa: BLE001
             pass
     if span is not None:
@@ -164,8 +194,14 @@ def operacao(nome: str, *, tipo: str = "span", entrada: Any = None, metadados: d
         raise falha
 
 
-def rastreado(nome: str, *, tipo: str = "span", metrica: Any = _SEM_VALOR, nome_trace: str | None = None,
-              somente_em_trace: bool = False):
+def rastreado(
+    nome: str,
+    *,
+    tipo: str = "span",
+    metrica: Any = _SEM_VALOR,
+    nome_trace: str | None = None,
+    somente_em_trace: bool = False,
+):
     """Decorador: executa a função dentro de `operacao(nome)` (sem registrar argumentos nem retorno)."""
 
     def decorador(fn):
@@ -227,8 +263,9 @@ def com_contexto(fn: Callable) -> Callable:
     return envolvida
 
 
-def registrar_tarefa_agente(agente: str, acao: str, resultado: str, duracao_s: float | None,
-                            motivo_falha: str | None = None) -> None:
+def registrar_tarefa_agente(
+    agente: str, acao: str, resultado: str, duracao_s: float | None, motivo_falha: str | None = None
+) -> None:
     """Métricas de uma TAREFA despachada pelo A0 (resultado: ok, erro_agente, aguardando, falha)."""
     if not _metricas:
         return
@@ -290,7 +327,11 @@ class MiddlewareRastreamento:
         self.rastrear = set(rastrear)
 
     async def __call__(self, scope, receive, send):
-        if scope.get("type") != "http" or scope.get("path") not in self.rastrear or rastreamento.cliente is None:
+        if (
+            scope.get("type") != "http"
+            or scope.get("path") not in self.rastrear
+            or rastreamento.cliente is None
+        ):
             await self.app(scope, receive, send)
             return
         estado = {"status": 500}
@@ -304,17 +345,24 @@ class MiddlewareRastreamento:
         try:
             from opentelemetry import context as otel_contexto
 
-            recebidos = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
+            recebidos = {
+                k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []
+            }
             token = otel_contexto.attach(rastreamento.contexto_de(recebidos))
         except Exception:  # noqa: BLE001
             token = None
         metodo, caminho = scope.get("method", "POST"), scope.get("path", "")
         try:
-            with operacao(f"{_servico.upper()} · {metodo} {caminho}", entrada={"metodo": metodo, "rota_http": caminho},
-                          metrica=None) as op:
+            with operacao(
+                f"{_servico.upper()} · {metodo} {caminho}",
+                entrada={"metodo": metodo, "rota_http": caminho},
+                metrica=None,
+            ) as op:
                 await self.app(scope, receive, enviar)
-                op.registrar({"status_http": estado["status"]},
-                             erro=f"HTTP {estado['status']}" if estado["status"] >= 500 else None)
+                op.registrar(
+                    {"status_http": estado["status"]},
+                    erro=f"HTTP {estado['status']}" if estado["status"] >= 500 else None,
+                )
         finally:
             if token is not None:
                 from opentelemetry import context as otel_contexto

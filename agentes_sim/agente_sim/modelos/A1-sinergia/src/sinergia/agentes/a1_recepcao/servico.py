@@ -239,22 +239,16 @@ def _valores_campos_atestado(
         ("nome_no_documento", atestado.nome_no_documento),
         (
             "periodo.inicio",
-            atestado.periodo.inicio.isoformat()
-            if atestado.periodo.inicio is not None
-            else None,
+            atestado.periodo.inicio.isoformat() if atestado.periodo.inicio is not None else None,
         ),
         (
             "periodo.fim",
-            atestado.periodo.fim.isoformat()
-            if atestado.periodo.fim is not None
-            else None,
+            atestado.periodo.fim.isoformat() if atestado.periodo.fim is not None else None,
         ),
         ("periodo.dias", str(dias) if dias is not None else None),
         (
             "data_emissao",
-            atestado.data_emissao.isoformat()
-            if atestado.data_emissao is not None
-            else None,
+            atestado.data_emissao.isoformat() if atestado.data_emissao is not None else None,
         ),
         ("profissional.conselho", atestado.profissional.conselho),
         ("profissional.numero", atestado.profissional.numero),
@@ -272,9 +266,7 @@ def _montar_campos_extracao(
 ) -> list[dict[str, Any]]:
     conf_map = extraido.confianca_campos or {}
     registros: list[dict[str, Any]] = []
-    for nome_campo, valor in _valores_campos_atestado(
-        extraido, politica_extrair_cid=politica_extrair_cid
-    ):
+    for nome_campo, valor in _valores_campos_atestado(extraido, politica_extrair_cid=politica_extrair_cid):
         meta = extraido.campos.get(nome_campo)
         conf = meta.confianca if meta is not None else conf_map.get(nome_campo)
         if conf is not None:
@@ -307,18 +299,12 @@ def _montar_campos_confirmacao(
         "numero": "profissional.numero",
         "uf": "profissional.uf",
     }
-    corrigidos = {
-        alias_para_canonico.get(c.strip(), c.strip())
-        for c in campos_corrigidos
-        if c and c.strip()
-    }
+    corrigidos = {alias_para_canonico.get(c.strip(), c.strip()) for c in campos_corrigidos if c and c.strip()}
     if "periodo.inicio" in corrigidos or "periodo.fim" in corrigidos:
         corrigidos.add("periodo.dias")
 
     registros: list[dict[str, Any]] = []
-    for nome_campo, valor in _valores_campos_atestado(
-        confirmado, politica_extrair_cid=politica_extrair_cid
-    ):
+    for nome_campo, valor in _valores_campos_atestado(confirmado, politica_extrair_cid=politica_extrair_cid):
         registros.append(
             {
                 "nome_campo": nome_campo,
@@ -345,30 +331,15 @@ def _formatar_atestado_payload(extraido: AtestadoExtraido) -> dict[str, Any]:
         "legibilidade": extraido.legibilidade,
         "nome_no_documento": extraido.nome_no_documento,
         "periodo": {
-            "inicio": (
-                extraido.periodo.inicio.isoformat()
-                if extraido.periodo.inicio is not None
-                else None
-            ),
-            "fim": (
-                extraido.periodo.fim.isoformat()
-                if extraido.periodo.fim is not None
-                else None
-            ),
+            "inicio": (extraido.periodo.inicio.isoformat() if extraido.periodo.inicio is not None else None),
+            "fim": (extraido.periodo.fim.isoformat() if extraido.periodo.fim is not None else None),
             "dias": extraido.periodo.dias_calculados,
         },
-        "data_emissao": (
-            extraido.data_emissao.isoformat()
-            if extraido.data_emissao is not None
-            else None
-        ),
+        "data_emissao": (extraido.data_emissao.isoformat() if extraido.data_emissao is not None else None),
         "profissional": prof_dict,
         "cid": extraido.cid,
         "municipio": extraido.municipio,
-        "campos": {
-            chave: meta.model_dump(mode="json")
-            for chave, meta in extraido.campos.items()
-        },
+        "campos": {chave: meta.model_dump(mode="json") for chave, meta in extraido.campos.items()},
     }
 
 
@@ -389,9 +360,7 @@ def _serializar_saida(saida: SaidaMensagem, *, completa: bool) -> dict[str, Any]
         dado["fontes"] = [f.model_dump(mode="json") for f in saida.fontes]
     if saida.agendar_para is not None:
         dado["agendar_para"] = (
-            saida.agendar_para.isoformat()
-            if isinstance(saida.agendar_para, datetime)
-            else saida.agendar_para
+            saida.agendar_para.isoformat() if isinstance(saida.agendar_para, datetime) else saida.agendar_para
         )
     if saida.sensivel:
         dado["sensivel"] = True
@@ -428,9 +397,7 @@ def _serializar_resultado(
         "status": resultado.status,
         "estado_proposto": resultado.estado_proposto,
         "payload": resultado.payload,
-        "saidas": [
-            _serializar_saida(s, completa=saida_completa) for s in resultado.saidas
-        ],
+        "saidas": [_serializar_saida(s, completa=saida_completa) for s in resultado.saidas],
         "eventos": [e.model_dump(mode="json") for e in resultado.eventos],
     }
     if resultado.decisao is not None:
@@ -475,8 +442,7 @@ class ServicoA1:
         cliente_cid: ClienteCidProtocol | None = None,
         cache_idempotencia: Any | None = None,
         persistir_extracao: bool = True,
-        extracoes_pendentes: dict[tuple[str | int, int, int | None], AtestadoExtraido]
-        | None = None,
+        extracoes_pendentes: dict[tuple[str | int, int, int | None], AtestadoExtraido] | None = None,
     ) -> None:
         self.config = config or obter_config_a1()
         self.persistir_extracao = persistir_extracao
@@ -499,9 +465,9 @@ class ServicoA1:
             if cache_idempotencia is not None
             else _CacheIdempotenciaLimitado(max_entries=2048)
         )
-        self._extracoes_pendentes: dict[
-            tuple[str | int, int, int | None], AtestadoExtraido
-        ] = extracoes_pendentes if extracoes_pendentes is not None else {}
+        self._extracoes_pendentes: dict[tuple[str | int, int, int | None], AtestadoExtraido] = (
+            extracoes_pendentes if extracoes_pendentes is not None else {}
+        )
 
     def _versao_tabela_cid_diagnostico(self, diag: dict[str, Any] | None) -> str:
         versao_cid = str((diag or {}).get("versao_cid") or "").strip().upper()
@@ -509,10 +475,7 @@ class ServicoA1:
             return f"CID-11 ({self.config.who_icd_release_11})"
         if versao_cid == "CID-10":
             return f"CID-10 ({self.config.who_icd_release_10})"
-        return (
-            f"afastamento.cid (local / "
-            f"{self.config.who_icd_release_11}+{self.config.who_icd_release_10})"
-        )
+        return f"afastamento.cid (local / {self.config.who_icd_release_11}+{self.config.who_icd_release_10})"
 
     def _enriquecer_diagnostico_cid(
         self,
@@ -528,8 +491,7 @@ class ServicoA1:
             else ("CID Não Encontrada / Inválida" if valido_diag is False else None)
         )
         descricao_oficial = (
-            self.ultimo_diagnostico_cid.get("descricao")
-            or self.ultimo_diagnostico_cid.get("nome_doenca")
+            self.ultimo_diagnostico_cid.get("descricao") or self.ultimo_diagnostico_cid.get("nome_doenca")
             if valido_diag is True
             else None
         )
@@ -541,9 +503,7 @@ class ServicoA1:
                 "requer_revisao_humana": valido_diag is False,
                 "origem_preenchimento": origem_preenchimento,
                 "validado_em": datetime.now(UTC).isoformat(),
-                "versao_tabela_cid": self._versao_tabela_cid_diagnostico(
-                    self.ultimo_diagnostico_cid
-                ),
+                "versao_tabela_cid": self._versao_tabela_cid_diagnostico(self.ultimo_diagnostico_cid),
             }
         )
 
@@ -560,13 +520,9 @@ class ServicoA1:
         if not codigo:
             return None
         origem_raw = str(diag.get("origem_preenchimento") or "A1_RECEPCAO")
-        origem_preench: OrigemPreenchimentoFormulario = (
-            "MANUAL" if origem_raw == "MANUAL" else "A1_RECEPCAO"
-        )
+        origem_preench: OrigemPreenchimentoFormulario = "MANUAL" if origem_raw == "MANUAL" else "A1_RECEPCAO"
         validado_em = str(diag.get("validado_em") or datetime.now(UTC).isoformat())
-        versao_tabela = str(
-            diag.get("versao_tabela_cid") or self._versao_tabela_cid_diagnostico(diag)
-        )
+        versao_tabela = str(diag.get("versao_tabela_cid") or self._versao_tabela_cid_diagnostico(diag))
         if valido_diag is True:
             desc_oficial = diag.get("descricao_oficial") or diag.get("descricao") or diag.get("nome_doenca")
             return RetornoValidacaoCidFormulario(
@@ -629,19 +585,13 @@ class ServicoA1:
             return None, False
 
         # 1. Consulta local no banco de dados (afastamento.cid)
-        cid_local = self.repositorio.validar_cid(
-            codigo_norm, politica_extrair_cid=True
-        )
+        cid_local = self.repositorio.validar_cid(codigo_norm, politica_extrair_cid=True)
         if cid_local is not None:
             info_local = (
-                self.repositorio.obter_cid(cid_local)
-                if hasattr(self.repositorio, "obter_cid")
-                else None
+                self.repositorio.obter_cid(cid_local) if hasattr(self.repositorio, "obter_cid") else None
             )
             nome_doenca_local = (
-                (info_local.get("nome_doenca") or info_local.get("descricao"))
-                if info_local
-                else None
+                (info_local.get("nome_doenca") or info_local.get("descricao")) if info_local else None
             )
             self.ultimo_diagnostico_cid = {
                 "codigo_cid": cid_local,
@@ -737,12 +687,8 @@ class ServicoA1:
             tarefa.correlacao.id_caso,
         )
 
-    def _guardar_extracao_pendente(
-        self, tarefa: TarefaA1, extraido: AtestadoExtraido
-    ) -> None:
-        self._extracoes_pendentes[self._chave_pendente(tarefa)] = extraido.model_copy(
-            deep=True
-        )
+    def _guardar_extracao_pendente(self, tarefa: TarefaA1, extraido: AtestadoExtraido) -> None:
+        self._extracoes_pendentes[self._chave_pendente(tarefa)] = extraido.model_copy(deep=True)
 
     def _obter_extracao_pendente(self, tarefa: TarefaA1) -> AtestadoExtraido | None:
         chave = self._chave_pendente(tarefa)
@@ -769,9 +715,7 @@ class ServicoA1:
                 )
             return None
 
-        if uf_fallback and self.repositorio.validar_conselho_profissional(
-            "CRM", uf_fallback
-        ):
+        if uf_fallback and self.repositorio.validar_conselho_profissional("CRM", uf_fallback):
             return self.repositorio.obter_ou_criar_profissional_saude(
                 "CRM", "000000-PENDENTE", uf_fallback, None
             )
@@ -810,12 +754,8 @@ class ServicoA1:
         )
         return resultado, True
 
-    def _resposta_duplicada(
-        self, tarefa: TarefaA1, duplicado: RegistroAtestadoDB
-    ) -> ResultadoA1:
-        atestado_dup = _reconstruir_base_de_pendente(
-            duplicado, repositorio=self.repositorio
-        )
+    def _resposta_duplicada(self, tarefa: TarefaA1, duplicado: RegistroAtestadoDB) -> ResultadoA1:
+        atestado_dup = _reconstruir_base_de_pendente(duplicado, repositorio=self.repositorio)
         quadro_dup = construir_quadro_revisao_atestado(
             atestado_dup,
             [],
@@ -854,9 +794,8 @@ class ServicoA1:
         self, tarefa: TarefaA1, payload: PayloadProcessarDocumentoTarefa
     ) -> tuple[ResultadoA1, bool]:
         id_colaborador = tarefa.contexto.id_colaborador
-        id_caso = (
-            tarefa.correlacao.id_caso
-            or (tarefa.registro_inicial.id_caso if tarefa.registro_inicial else None)
+        id_caso = tarefa.correlacao.id_caso or (
+            tarefa.registro_inicial.id_caso if tarefa.registro_inicial else None
         )
 
         duplicado = self.repositorio.verificar_duplicidade_arquivo(
@@ -879,9 +818,7 @@ class ServicoA1:
             if duplicado_sha is not None:
                 return self._resposta_duplicada(tarefa, duplicado_sha), False
 
-        extraido, decisao = extrair_atestado_via_llm(
-            res_ocr, llm=self.llm, config=self.config
-        )
+        extraido, decisao = extrair_atestado_via_llm(res_ocr, llm=self.llm, config=self.config)
 
         if extraido.legibilidade == "ilegivel":
             quadro_ilegivel = construir_quadro_revisao_atestado(
@@ -921,8 +858,7 @@ class ServicoA1:
         )
         retorno_validacao_cid = self._construir_retorno_validacao_cid()
         nome_doenca_cid = (
-            self.ultimo_diagnostico_cid.get("nome_doenca")
-            or self.ultimo_diagnostico_cid.get("descricao")
+            self.ultimo_diagnostico_cid.get("nome_doenca") or self.ultimo_diagnostico_cid.get("descricao")
             if cid_valido and isinstance(self.ultimo_diagnostico_cid, dict)
             else None
         )
@@ -942,9 +878,7 @@ class ServicoA1:
         if self.persistir_extracao and inicio is not None and fim is not None and fim >= inicio:
             sobrepostos = [
                 at
-                for at in self.repositorio.listar_atestados_sobrepostos(
-                    id_colaborador, inicio, fim
-                )
+                for at in self.repositorio.listar_atestados_sobrepostos(id_colaborador, inicio, fim)
                 if at.status == "CONFIRMADO"
             ]
             for sobreposto in sobrepostos:
@@ -962,9 +896,7 @@ class ServicoA1:
 
             id_prof = self._resolver_id_profissional(
                 extraido,
-                uf_fallback=(
-                    tarefa.registro_inicial.uf if tarefa.registro_inicial else "SP"
-                ),
+                uf_fallback=(tarefa.registro_inicial.uf if tarefa.registro_inicial else "SP"),
             )
             uf_busca = extraido.profissional.uf or (
                 tarefa.registro_inicial.uf if tarefa.registro_inicial else None
@@ -1005,9 +937,7 @@ class ServicoA1:
         motivo_decisao = "documento legivel extraido pelo LLM"
         if divergencias:
             campos = ", ".join(d.campo for d in divergencias)
-            motivo_decisao = (
-                f"documento legivel extraido pelo LLM com divergencia de {campos}"
-            )
+            motivo_decisao = f"documento legivel extraido pelo LLM com divergencia de {campos}"
         decisao_final = decisao.model_copy(update={"motivo": motivo_decisao})
 
         quadro_revisao = construir_quadro_revisao_atestado(
@@ -1052,29 +982,20 @@ class ServicoA1:
         self, tarefa: TarefaA1, payload: PayloadConfirmarTarefa
     ) -> tuple[ResultadoA1, bool]:
         id_colaborador = tarefa.contexto.id_colaborador
-        id_caso = (
-            tarefa.correlacao.id_caso
-            or (tarefa.registro_inicial.id_caso if tarefa.registro_inicial else None)
+        id_caso = tarefa.correlacao.id_caso or (
+            tarefa.registro_inicial.id_caso if tarefa.registro_inicial else None
         )
 
         base_extraida = self._obter_extracao_pendente(tarefa)
-        pendente_db = self.repositorio.obter_ultimo_atestado_pendente(
-            id_colaborador, id_caso=id_caso
-        )
+        pendente_db = self.repositorio.obter_ultimo_atestado_pendente(id_colaborador, id_caso=id_caso)
         if base_extraida is None and pendente_db is not None:
-            base_extraida = _reconstruir_base_de_pendente(
-                pendente_db, repositorio=self.repositorio
-            )
+            base_extraida = _reconstruir_base_de_pendente(pendente_db, repositorio=self.repositorio)
 
-        mesclado = mesclar_atestado_confirmado(
-            payload.atestado_confirmado, base_extraida
-        )
+        mesclado = mesclar_atestado_confirmado(payload.atestado_confirmado, base_extraida)
 
         inicio = mesclado.periodo.inicio
         fim = mesclado.periodo.fim
-        colab = self.repositorio.conferir_colaborador_ativo(
-            id_colaborador, inicio, fim
-        )
+        colab = self.repositorio.conferir_colaborador_ativo(id_colaborador, inicio, fim)
         colaborador_ativo = bool(colab and colab.ativo)
         dias_acumulados = (
             self.repositorio.calcular_dias_afastamento_ultimos_60_dias(
@@ -1091,17 +1012,14 @@ class ServicoA1:
         ) or ("CRM", "CRO", "CRP")
 
         origem_preenchimento: OrigemPreenchimentoFormulario = (
-            "MANUAL"
-            if any(c.strip() for c in payload.campos_corrigidos)
-            else "A1_RECEPCAO"
+            "MANUAL" if any(c.strip() for c in payload.campos_corrigidos) else "A1_RECEPCAO"
         )
         cid_valido, cid_existe = self._resolver_cid_com_fallback(
             mesclado.cid, origem_preenchimento=origem_preenchimento
         )
         retorno_validacao_cid = self._construir_retorno_validacao_cid()
         nome_doenca_cid = (
-            self.ultimo_diagnostico_cid.get("nome_doenca")
-            or self.ultimo_diagnostico_cid.get("descricao")
+            self.ultimo_diagnostico_cid.get("nome_doenca") or self.ultimo_diagnostico_cid.get("descricao")
             if cid_valido and isinstance(self.ultimo_diagnostico_cid, dict)
             else None
         )
@@ -1120,8 +1038,7 @@ class ServicoA1:
         if not validacao.valido:
             motivo_decisao = (
                 "regra de datas falhou"
-                if validacao.codigo_evento
-                in {"fim < inicio", "periodo_incompleto", "emissao_futura"}
+                if validacao.codigo_evento in {"fim < inicio", "periodo_incompleto", "emissao_futura"}
                 else (validacao.motivo or "validacao de confirmacao falhou")
             )
             dados_evento_inv: dict[str, Any] = {
@@ -1130,11 +1047,7 @@ class ServicoA1:
             if id_caso is not None:
                 dados_evento_inv["id_caso"] = id_caso
 
-            saidas_inv = [
-                SaidaMensagem(
-                    tipo="mensagem", texto=validacao.mensagem_usuario
-                )
-            ]
+            saidas_inv = [SaidaMensagem(tipo="mensagem", texto=validacao.mensagem_usuario)]
             if validacao.codigo_evento == "colaborador_inativo":
                 saidas_inv.append(
                     SaidaMensagem(
@@ -1157,15 +1070,11 @@ class ServicoA1:
                 payload=PayloadConfirmarInvalidoResultado(
                     motivo=validacao.motivo or "dados inválidos",
                     validacao_cid=(
-                        retorno_validacao_cid
-                        if validacao.codigo_evento == "cid_invalido"
-                        else None
+                        retorno_validacao_cid if validacao.codigo_evento == "cid_invalido" else None
                     ),
                 ),
                 saidas=saidas_inv,
-                eventos=[
-                    EventoEmitido(tipo="atestado.invalido", dados=dados_evento_inv)
-                ],
+                eventos=[EventoEmitido(tipo="atestado.invalido", dados=dados_evento_inv)],
                 decisao=DecisaoAgente(motivo=motivo_decisao, usou_llm=False),
             )
             return resultado, False
@@ -1204,9 +1113,7 @@ class ServicoA1:
         )
 
         prazos_legais = (
-            validacao.marcos_legais.codigos_prazos_legais()
-            if validacao.marcos_legais is not None
-            else []
+            validacao.marcos_legais.codigos_prazos_legais() if validacao.marcos_legais is not None else []
         )
 
         if pendente_db is None:
@@ -1285,12 +1192,8 @@ class ServicoA1:
                 prazos_legais=prazos_legais,
                 validacao_cid=retorno_validacao_cid,
             ),
-            saidas=[
-                SaidaMensagem(tipo="mensagem", texto=validacao.mensagem_usuario)
-            ],
-            eventos=[
-                EventoEmitido(tipo="atestado.registrado", dados=dados_evento_ok)
-            ],
+            saidas=[SaidaMensagem(tipo="mensagem", texto=validacao.mensagem_usuario)],
+            eventos=[EventoEmitido(tipo="atestado.registrado", dados=dados_evento_ok)],
             decisao=DecisaoAgente(motivo=motivo_ok, usou_llm=False),
         )
         return resultado, False
@@ -1348,11 +1251,7 @@ class ServicoA1:
 
     def executar(self, tarefa: dict[str, Any] | TarefaA1) -> dict[str, Any]:
         """Executa uma `TAREFA` do protocolo `sinergia/1` garantindo idempotência."""
-        tarefa_obj = (
-            tarefa
-            if isinstance(tarefa, TarefaA1)
-            else TarefaA1.model_validate(tarefa)
-        )
+        tarefa_obj = tarefa if isinstance(tarefa, TarefaA1) else TarefaA1.model_validate(tarefa)
 
         lock_msg = _obter_lock_mensagem(tarefa_obj.id_mensagem)
         with lock_msg:
@@ -1374,17 +1273,13 @@ class ServicoA1:
 
             try:
                 if isinstance(payload_validado, PayloadConversarTarefa):
-                    resultado, saida_completa = self._executar_conversar(
-                        tarefa_obj, payload_validado
-                    )
+                    resultado, saida_completa = self._executar_conversar(tarefa_obj, payload_validado)
                 elif isinstance(payload_validado, PayloadProcessarDocumentoTarefa):
                     resultado, saida_completa = self._executar_processar_documento(
                         tarefa_obj, payload_validado
                     )
                 elif isinstance(payload_validado, PayloadConfirmarTarefa):
-                    resultado, saida_completa = self._executar_confirmar(
-                        tarefa_obj, payload_validado
-                    )
+                    resultado, saida_completa = self._executar_confirmar(tarefa_obj, payload_validado)
                 elif isinstance(payload_validado, PayloadBaixaFisicaTarefa):
                     resultado, saida_completa = self._executar_registrar_baixa_fisica(
                         tarefa_obj, payload_validado
@@ -1446,8 +1341,7 @@ class AgenteA1(ServicoA1):
         config: A1Config | None = None,
         cliente_cid: ClienteCidProtocol | None = None,
         cache_idempotencia: Any | None = None,
-        extracoes_pendentes: dict[tuple[str | int, int, int | None], AtestadoExtraido]
-        | None = None,
+        extracoes_pendentes: dict[tuple[str | int, int, int | None], AtestadoExtraido] | None = None,
         retornar_modelo: bool = False,
     ) -> None:
         cfg = config or obter_config_a1()
@@ -1471,9 +1365,7 @@ class AgenteA1(ServicoA1):
             extracoes_pendentes=extracoes_pendentes,
         )
 
-    def executar(
-        self, tarefa: dict[str, Any] | TarefaA1
-    ) -> dict[str, Any] | ResultadoA1:
+    def executar(self, tarefa: dict[str, Any] | TarefaA1) -> dict[str, Any] | ResultadoA1:
         resultado = super().executar(tarefa)
         if self._retornar_modelo:
             return ResultadoA1.model_validate(resultado)

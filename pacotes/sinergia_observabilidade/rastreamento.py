@@ -47,8 +47,10 @@ def iniciar(servico: str) -> bool:
         # (o FastAPI >= 0.16x liga a telemetria nativa quando encontra um provider global configurado).
         # ParentBased: o agente segue a decisão de amostragem que veio do A0 no traceparent.
         taxa = float(os.environ.get("LANGFUSE_SAMPLE_RATE", "1.0"))
-        provider = TracerProvider(resource=Resource.create({"service.name": f"sinergia2-{servico}"}),
-                                  sampler=ParentBased(TraceIdRatioBased(taxa)))
+        provider = TracerProvider(
+            resource=Resource.create({"service.name": f"sinergia2-{servico}"}),
+            sampler=ParentBased(TraceIdRatioBased(taxa)),
+        )
         cliente = Langfuse(
             tracer_provider=provider,
             mask=privacidade.mascarar,

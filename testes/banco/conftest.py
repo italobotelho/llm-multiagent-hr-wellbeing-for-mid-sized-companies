@@ -11,7 +11,9 @@ _engines: dict = {}
 
 def engine(papel: str | None = None):
     if papel not in _engines:
-        _engines[papel] = criar_engine(papel, poolclass=__import__("sqlalchemy.pool", fromlist=["NullPool"]).NullPool)
+        _engines[papel] = criar_engine(
+            papel, poolclass=__import__("sqlalchemy.pool", fromlist=["NullPool"]).NullPool
+        )
     return _engines[papel]
 
 

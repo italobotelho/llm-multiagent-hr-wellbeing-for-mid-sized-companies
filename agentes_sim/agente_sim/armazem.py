@@ -46,29 +46,46 @@ class Armazem:
 
     def set(self, chave: str, valor) -> None:
         with self.trava:
-            self.con.execute("INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
-                             (chave, json.dumps(valor)))
+            self.con.execute(
+                "INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
+                (chave, json.dumps(valor)),
+            )
             self.con.commit()
 
     # ---------------------------------------------------------------- tarefas
     def nova(self, tarefa: dict, modo: str) -> None:
         ctx = tarefa.get("contexto") or {}
         with self.trava:
-            self.con.execute("""INSERT OR IGNORE INTO tarefas (id_mensagem, recebida_em, acao, id_caso, id_colaborador, status, modo, tarefa)
+            self.con.execute(
+                """INSERT OR IGNORE INTO tarefas (id_mensagem, recebida_em, acao, id_caso, id_colaborador, status, modo, tarefa)
                                 VALUES (?, ?, ?, ?, ?, 'pendente', ?, ?)""",
-                             (tarefa["id_mensagem"], agora(), tarefa["acao"], (tarefa.get("correlacao") or {}).get("id_caso"),
-                              ctx.get("id_colaborador"), modo, json.dumps(tarefa, ensure_ascii=False)))
-            self.con.execute("DELETE FROM tarefas WHERE id_mensagem NOT IN (SELECT id_mensagem FROM tarefas ORDER BY recebida_em DESC LIMIT ?)",
-                             (LIMITE,))
+                (
+                    tarefa["id_mensagem"],
+                    agora(),
+                    tarefa["acao"],
+                    (tarefa.get("correlacao") or {}).get("id_caso"),
+                    ctx.get("id_colaborador"),
+                    modo,
+                    json.dumps(tarefa, ensure_ascii=False),
+                ),
+            )
+            self.con.execute(
+                "DELETE FROM tarefas WHERE id_mensagem NOT IN (SELECT id_mensagem FROM tarefas ORDER BY recebida_em DESC LIMIT ?)",
+                (LIMITE,),
+            )
             self.con.commit()
 
     def atualizar(self, id_mensagem: str, **campos) -> None:
         if not campos:
             return
-        valores = [json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v for v in campos.values()]
+        valores = [
+            json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v for v in campos.values()
+        ]
         with self.trava:
-            self.con.execute(f"UPDATE tarefas SET {', '.join(f'{k} = ?' for k in campos)} WHERE id_mensagem = ?",
-                             (*valores, id_mensagem))
+            self.con.execute(
+                f"UPDATE tarefas SET {', '.join(f'{k} = ?' for k in campos)} WHERE id_mensagem = ?",
+                (*valores, id_mensagem),
+            )
             self.con.commit()
 
     def obter(self, id_mensagem: str) -> dict | None:
@@ -78,9 +95,11 @@ class Armazem:
 
     def listar(self, limite: int = 100) -> list[dict]:
         with self.trava:
-            linhas = self.con.execute("""SELECT id_mensagem, recebida_em, acao, id_caso, id_colaborador, status, modo, variante,
+            linhas = self.con.execute(
+                """SELECT id_mensagem, recebida_em, acao, id_caso, id_colaborador, status, modo, variante,
                                          enviado_em, arquivo_status FROM tarefas ORDER BY recebida_em DESC, rowid DESC LIMIT ?""",
-                                      (limite,)).fetchall()
+                (limite,),
+            ).fetchall()
         return [dict(r) for r in linhas]
 
     def pendentes(self) -> int:

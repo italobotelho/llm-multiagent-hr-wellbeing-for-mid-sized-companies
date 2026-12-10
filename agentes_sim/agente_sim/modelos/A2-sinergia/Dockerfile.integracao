@@ -13,6 +13,13 @@ COPY agentes_sim/agente_sim/modelos/A2-sinergia/bases_pdf/ bases_pdf/
 COPY agentes_sim/agente_sim/modelos/A2-sinergia/fixtures/ fixtures/
 COPY agentes_sim/agente_sim/modelos/A2-sinergia/web/dist/ web/dist/
 
+# Pré-carregamento opcional do modelo de embeddings na imagem para eliminar download no 1º start.
+ARG A2_PRECARREGAR_EMBEDDINGS=1
+ENV HF_HOME=/app/cache_embeddings
+RUN if [ "$A2_PRECARREGAR_EMBEDDINGS" = "1" ]; then \
+      python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')"; \
+    fi
+
 # Observabilidade: versões fixas; o "pip freeze" como restrição impede que qualquer pacote já instalado mude.
 RUN pip freeze --exclude-editable > /tmp/instalados.txt \
  && pip install --no-cache-dir -c /tmp/instalados.txt 'langfuse==5.3.0' 'prometheus-client==0.26.0' \

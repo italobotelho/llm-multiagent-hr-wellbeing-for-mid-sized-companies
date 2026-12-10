@@ -160,6 +160,7 @@ class ClienteConexaoA0A1:
         url_a1_http: str = "http://localhost:8001",
         url_a0_http: str = "http://localhost:8000",
         token_jwt_a0: str = "",
+        token_api_a1: str = "",
         repositorio_memoria: RepositorioA1Memoria | None = None,
         cache_idempotencia: dict[str, Any] | Any | None = None,
         extracoes_pendentes: dict[Any, Any] | None = None,
@@ -174,13 +175,10 @@ class ClienteConexaoA0A1:
         self.url_a1_http = url_a1_http
         self.url_a0_http = url_a0_http
         self.token_jwt_a0 = token_jwt_a0
+        self.token_api_a1 = token_api_a1
         self.repositorio_memoria = repositorio_memoria or RepositorioA1Memoria()
-        self._cache_idempotencia = (
-            cache_idempotencia if cache_idempotencia is not None else {}
-        )
-        self._extracoes_pendentes = (
-            extracoes_pendentes if extracoes_pendentes is not None else {}
-        )
+        self._cache_idempotencia = cache_idempotencia if cache_idempotencia is not None else {}
+        self._extracoes_pendentes = extracoes_pendentes if extracoes_pendentes is not None else {}
         self._http_client = http_client
         self._cliente_cid = cliente_cid
 
@@ -215,9 +213,7 @@ class ClienteConexaoA0A1:
             else None
         )
         descricao = (
-            unquote(headers["X-Sinergia-Cid-Descricao"])
-            if headers.get("X-Sinergia-Cid-Descricao")
-            else None
+            unquote(headers["X-Sinergia-Cid-Descricao"]) if headers.get("X-Sinergia-Cid-Descricao") else None
         )
         nome_doenca = (
             unquote(headers["X-Sinergia-Cid-Nome-Doenca"])
@@ -240,9 +236,7 @@ class ClienteConexaoA0A1:
         if headers.get("X-Sinergia-Cid-Status"):
             diag["status_validacao_cid"] = unquote(headers["X-Sinergia-Cid-Status"])
         if headers.get("X-Sinergia-Cid-Origem-Preenchimento"):
-            diag["origem_preenchimento"] = str(
-                headers["X-Sinergia-Cid-Origem-Preenchimento"]
-            )
+            diag["origem_preenchimento"] = str(headers["X-Sinergia-Cid-Origem-Preenchimento"])
         if headers.get("X-Sinergia-Cid-Validado-Em"):
             diag["validado_em"] = str(headers["X-Sinergia-Cid-Validado-Em"])
         if headers.get("X-Sinergia-Cid-Versao-Tabela"):
@@ -256,17 +250,19 @@ class ClienteConexaoA0A1:
             diag["descricao_oficial"] = descricao or nome_doenca
         return diag
 
-    def _enviar_http_a1(
-        self, tarefa: dict[str, Any]
-    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    def _enviar_http_a1(self, tarefa: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
         base = self.url_a1_http.strip().rstrip("/")
         destino = f"{base}/executar" if base else "/executar"
         timeout = max(float(self.config.llm_timeout_segundos) + 10.0, 30.0)
+        headers = (
+            {"Authorization": f"Bearer {self.token_api_a1.strip()}"} if self.token_api_a1.strip() else None
+        )
         try:
             resp = _executar_post_http(
                 self._http_client,
                 destino,
                 json_body=tarefa,
+                headers=headers,
                 timeout=timeout,
             )
             if resp.status_code != 200:
@@ -285,10 +281,7 @@ class ClienteConexaoA0A1:
                 _construir_resultado_erro_transporte(
                     tarefa,
                     codigo="ERRO_CONEXAO_HTTP_A1",
-                    mensagem=(
-                        f"Falha ao conectar em {destino}: "
-                        f"{sanitizar_url_conexao(str(exc))}"
-                    ),
+                    mensagem=(f"Falha ao conectar em {destino}: {sanitizar_url_conexao(str(exc))}"),
                 ),
                 None,
             )
@@ -328,9 +321,7 @@ class ClienteConexaoA0A1:
                 )
 
         latencia_ms = round((time.perf_counter() - inicio) * 1000, 2)
-        ok_resultado, erros_resultado = validar_envelope_sinergia(
-            resultado_dict, "ResultadoA1"
-        )
+        ok_resultado, erros_resultado = validar_envelope_sinergia(resultado_dict, "ResultadoA1")
 
         correlacao = tarefa_copia.get("correlacao") or {}
         return RegistroTrocaProtocolo(
@@ -388,9 +379,7 @@ class ClienteConexaoA0A1:
             diag["nome_doenca"] = diag.get("descricao")
         return diag
 
-    def listar_catalogo_cids(
-        self, filtro: str | None = None, *, limite: int = 100
-    ) -> list[dict[str, str]]:
+    def listar_catalogo_cids(self, filtro: str | None = None, *, limite: int = 100) -> list[dict[str, str]]:
         """Lista os códigos presentes na tabela local `afastamento.cid` (memória ou Postgres)."""
         erros_esperados: tuple[type[BaseException], ...] = (
             (OSError, ValueError, RuntimeError, psycopg.Error)
@@ -487,21 +476,11 @@ class ClienteConexaoA0A1:
 
     def _inspecionar_memoria(self) -> dict[str, list[dict[str, Any]]]:
         repo = self.repositorio_memoria
-        atestados = sorted(
-            repo.atestados.values(), key=lambda x: x.id_atestado, reverse=True
-        )
-        arquivos = sorted(
-            repo.arquivos_atestado.values(), key=lambda x: x.id_arquivo, reverse=True
-        )
-        campos = sorted(
-            repo.campos_atestado.values(), key=lambda x: x.id_campo, reverse=True
-        )
-        baixas = sorted(
-            repo.baixas_fisicas.values(), key=lambda x: x.id_baixa, reverse=True
-        )
-        cids = sorted(
-            repo.cids_restritos.values(), key=lambda x: x.id_atestado, reverse=True
-        )
+        atestados = sorted(repo.atestados.values(), key=lambda x: x.id_atestado, reverse=True)
+        arquivos = sorted(repo.arquivos_atestado.values(), key=lambda x: x.id_arquivo, reverse=True)
+        campos = sorted(repo.campos_atestado.values(), key=lambda x: x.id_campo, reverse=True)
+        baixas = sorted(repo.baixas_fisicas.values(), key=lambda x: x.id_baixa, reverse=True)
+        cids = sorted(repo.cids_restritos.values(), key=lambda x: x.id_atestado, reverse=True)
         return {
             "atestado": [_serializar_modelo_ou_dict(a) for a in atestados],
             "atestado_arquivo": [_serializar_modelo_ou_dict(a) for a in arquivos],
@@ -526,15 +505,9 @@ class ClienteConexaoA0A1:
             "atestado_arquivo": (
                 "SELECT * FROM afastamento.atestado_arquivo ORDER BY id_arquivo DESC LIMIT 50"
             ),
-            "atestado_campo": (
-                "SELECT * FROM afastamento.atestado_campo ORDER BY id_campo DESC LIMIT 100"
-            ),
-            "baixa_fisica": (
-                "SELECT * FROM afastamento.baixa_fisica ORDER BY id_baixa DESC LIMIT 50"
-            ),
-            "cid_restrito": (
-                "SELECT * FROM afastamento.cid_restrito ORDER BY id_atestado DESC LIMIT 50"
-            ),
+            "atestado_campo": ("SELECT * FROM afastamento.atestado_campo ORDER BY id_campo DESC LIMIT 100"),
+            "baixa_fisica": ("SELECT * FROM afastamento.baixa_fisica ORDER BY id_baixa DESC LIMIT 50"),
+            "cid_restrito": ("SELECT * FROM afastamento.cid_restrito ORDER BY id_atestado DESC LIMIT 50"),
         }
         resultado = dict(vazio)
         try:

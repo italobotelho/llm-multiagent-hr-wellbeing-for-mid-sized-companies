@@ -121,10 +121,7 @@ class AnaliseConversaA1(BaseModel):
 
     faltando: list[str] = Field(
         default_factory=list,
-        description=(
-            "Lista de itens pendentes para processar o atestado "
-            "(ex.: ['arquivo'])."
-        ),
+        description=("Lista de itens pendentes para processar o atestado (ex.: ['arquivo'])."),
     )
     texto_resposta: str = Field(
         ...,
@@ -147,6 +144,34 @@ class AnaliseConversaA1(BaseModel):
             "encaminhamento ao RH (Anexo E.2)."
         ),
     )
+
+
+_RE_CPF_PII = re.compile(r"(?<!\d)(\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2})(?!\d)")
+_RE_EMAIL_PII = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_RE_TEL_PII = re.compile(r"(?<!\d)(?:\+?55\s*)?(?:\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}|9?\d{4}[-\s]\d{4})(?!\d)")
+_RE_CID_ROTULO_PII = re.compile(
+    r"\b(CID(?:-1[01])?)\s*[:\-]?\s*([1-9A-Z][A-Z0-9]{2,3}(?:\.[A-Z0-9]{1,2})?)\b",
+    re.IGNORECASE,
+)
+_RE_CID10_ISOLADO_PII = re.compile(
+    r"(?<![A-Za-z0-9\-])(?!B31\b|B91\b)(?:[A-TV-Z]\d{2}\.\d{1,2}|[A-TV-Z]\d{3})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+_RE_CID10_TRES_PII = re.compile(r"(?<![A-Za-z0-9\-])[FGJKMNSZ]\d{2}(?![A-Za-z0-9.])")
+
+
+def mascarar_pii_texto(texto: str, *, mascarar_cid: bool = False) -> str:
+    """Mascara CPF, e-mail, telefone e opcionalmente CID antes do envio ao LLM."""
+    if not texto:
+        return texto
+    resultado = _RE_CPF_PII.sub("[CPF removido]", texto)
+    resultado = _RE_EMAIL_PII.sub("[e-mail removido]", resultado)
+    resultado = _RE_TEL_PII.sub("[telefone removido]", resultado)
+    if mascarar_cid:
+        resultado = _RE_CID_ROTULO_PII.sub("[CID removido]", resultado)
+        resultado = _RE_CID10_ISOLADO_PII.sub("[CID removido]", resultado)
+        resultado = _RE_CID10_TRES_PII.sub("[CID removido]", resultado)
+    return resultado
 
 
 def _sanitizar_delimitador(texto: str, tag: str) -> str:
@@ -185,6 +210,7 @@ SYSTEM_PROMPT_EXTRACAO_ATESTADO: str = construir_prompt_sistema_extracao(
 def construir_prompt_usuario_extracao(
     texto_ocr: str,
     *,
+    extrair_cid: bool = True,
     confianca_media_ocr: float | None = None,
     mime: str | None = None,
 ) -> str:
@@ -200,7 +226,7 @@ def construir_prompt_usuario_extracao(
         metadados.append(f"- Confiança média do OCR: {confianca_media_ocr:.2f}")
 
     bloco_meta = "\n".join(metadados) if metadados else "- Sem metadados adicionais de leitura."
-    texto_limpo = texto_ocr.strip()
+    texto_limpo = mascarar_pii_texto(texto_ocr.strip(), mascarar_cid=not extrair_cid)
     if not texto_limpo:
         texto_seguro = "[TEXTO OCR VAZIO — DOCUMENTO SEM CONTEÚDO LEGÍVEL]"
     else:
@@ -228,6 +254,7 @@ def construir_mensagens_extracao(
     )
     user_prompt = construir_prompt_usuario_extracao(
         texto_ocr,
+        extrair_cid=extrair_cid,
         confianca_media_ocr=confianca_media_ocr,
         mime=mime,
     )
@@ -259,12 +286,9 @@ def construir_prompt_usuario_conversar(
         primeiro_nome = _extrair_primeiro_nome(registro_inicial.nome)
         if primeiro_nome:
             linhas_contexto.append(f"- Primeiro nome do colaborador: {primeiro_nome}")
+        linhas_contexto.append(f"- Tipo de solicitação: {registro_inicial.tipo_solicitacao}")
         linhas_contexto.append(
-            f"- Tipo de solicitação: {registro_inicial.tipo_solicitacao}"
-        )
-        linhas_contexto.append(
-            f"- Documento já anexado (`tem_documento`): "
-            f"{'sim' if registro_inicial.tem_documento else 'não'}"
+            f"- Documento já anexado (`tem_documento`): {'sim' if registro_inicial.tem_documento else 'não'}"
         )
         if registro_inicial.inicio_informado is not None:
             linhas_contexto.append(
@@ -277,10 +301,15 @@ def construir_prompt_usuario_conversar(
     else:
         linhas_contexto.append("- Registro inicial não informado.")
 
-    resumo = historico_resumo.strip() if historico_resumo and historico_resumo.strip() else "Nenhum histórico anterior."
+    resumo = (
+        historico_resumo.strip()
+        if historico_resumo and historico_resumo.strip()
+        else "Nenhum histórico anterior."
+    )
+    resumo = mascarar_pii_texto(resumo, mascarar_cid=True)
     linhas_contexto.append(f"- Resumo da conversa: {resumo}")
 
-    mensagem_limpa = texto.strip()
+    mensagem_limpa = mascarar_pii_texto(texto.strip(), mascarar_cid=True)
     mensagem_segura = (
         _sanitizar_delimitador(mensagem_limpa, "mensagem_colaborador")
         if mensagem_limpa

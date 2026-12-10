@@ -124,8 +124,7 @@ chave, o roteiro 5 deve mostrar `llm` no rastro; a lógica está coberta por tes
 **D-8.2 Repetição em 429/5xx pelo SDK.** `ChatGroq(max_retries=2)` usa o cliente oficial da Groq, que já respeita
 `retry-after`. Erro que sobra vira `LLMIndisponivel` e o sistema segue pelas regras.
 
-**D-8.3 Registro das chamadas em memória** (últimas 50, nas telas Integrações e Saúde) e no log do contêiner. As
-decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.
+**D-8.3 Registro e persistência das chamadas LLM.** Além das últimas 50 chamadas em memória (`CHAMADAS`), a migração `0010_metricas_llm_e_a2.sql` persiste tokens, latência e custo estimado (US$/R$) na tabela imutável `orquestracao.chamada_llm`, exibidos nas telas Integrações e Saúde (com fallback em memória quando sem banco). As decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.
 
 ## Fase 9
 
@@ -150,14 +149,29 @@ pacote existente mudar de versão.
 **D-O.5 Privacidade por lista de permissões.** Só valores técnicos saem para o Langfuse; textos, nomes, ids e prompts
 viram `[omitido]`; sessão = pseudônimo do `thread_id`; do baggage W3C só atravessa `langfuse_trace_id`.
 
-**D-O.6 PostgreSQL do SinergIA não é fonte do Grafana nesta etapa.** Exigiria visão agregada nova e papel só-leitura;
-as contagens por agente já vêm do Prometheus.
+**D-O.6 PostgreSQL do SinergIA na observabilidade.** O Prometheus coleta contagens em runtime na porta `:9464`; adicionalmente, [`observabilidade/postgresql/indicadores.sql`](../observabilidade/postgresql/indicadores.sql) expõe visões analíticas agregadas com grupo mínimo $k \ge 5$ (incluindo `a2.orientar_epi` e `a2.acompanhar_afastamento` em `grafana_indicadores.tarefas`).
 
-## Pontos de extensão (fora desta construção)
+## Integração v4.2 e Decisões de Negócio/Operação
 
-- **Agentes reais**: implementar o mesmo contrato `sinergia/1` (`POST /tarefas`, `/saude`, `/cartao`), cadastrar com
-  código e aprovar; o A0 não muda. Os papéis `a1_recepcao`, `a2_bem_estar`, `a3_apoio` já existem e estão testados.
-- **Leitura de documentos (OCR/visão), RAG, redes neurais**: dentro dos agentes reais.
-- **Judge**: tabela `orquestracao.avaliacao_judge` pronta.
-- **Canais reais (WhatsApp, Teams)**: novo canal em `entrega/servico.py` (hoje PAINEL e EMAIL).
-- **A2A, multiempresa, autenticação externa, HTTPS obrigatório**: não implementados.
+**D-10.1 Exposição de `a2.acompanhar_afastamento` (F7) na API REST do A2 (Decisão 1).**
+`A2/api_a0.py` (`ACOES_A0` e `/cartao`) passa a expor `a2.acompanhar_afastamento` (restrita a `marco="retorno"`), alinhada ao núcleo `AgenteA2` e ao catálogo `sinergia/1`. *Limitação conhecida:* o agendador/casos do `servicos/a0` ainda não dispara F6 nem F7 automaticamente; ficam disponíveis via chamada direta ou extensão do A0.
+
+**D-10.2 Padrão seguro `RAG_EXIGIR_APROVACAO=1` com fluxo de homologação formal (Decisão 2).**
+Mantido `RAG_EXIGIR_APROVACAO=1` no Compose padrão, evitando respostas sem base homologada. Como os PDFs originais trazem `"Aprovação": "PENDENTE"`, disponibilizou-se o script idempotente [`scripts/homologar_bases_a2.py`](../scripts/homologar_bases_a2.py) (`--confirmar`) para registro auditável da homologação das 4 bases em `indice.json` ou `pgvector` sem desligar a trava de segurança. **Em produção, essa aprovação exige obrigatoriamente revisão prévia de conteúdo por um revisor humano identificado** (RH/TST/jurídico, informado em `--responsavel`), não devendo ser executada de forma cega ou automática.
+
+**D-10.3 Documentação canônica v4.1+v4.2 e arquivamento da v3.5 (Decisão 3).**
+Os fontes LaTeX v4.1 (atualizados com Langfuse, Prometheus, Grafana, migração `0011`, warm-up do A2 e lacunas dos entregáveis) foram promovidos para `docs/documentacao_v4.1/`; os documentos v3.5 foram movidos para `docs/historico/documentacao_v3.5/` e os arquivos `.zip` preservados intactos.
+
+**D-10.4 Regras trabalhistas e profissionais (Decisão 4).**
+- **Profissional de saúde no atestado — decisão tomada (`exigir_profissional=False` mantido em `validador.py:888`):** mantido por padrão para evitar conflito entre o `id_profissional BIGINT NOT NULL` da especificação teórica v0.7 (`Sinergia_Arquitetura_e_Especificacao.pdf`) e o fluxo de revisão humana para campos com confiança `< 0,8` (`id_profissional` já anulável em `db/migracoes/0003_agentes.sql:14`). Confirmado em código (`A1/registro_a0.py:157-164, 203-204`) e por teste automatizado (`test_atestado_sem_profissional_vai_para_revisao_humana`) que atestados sem profissional recebem `PROFISSIONAL_FORA_DA_LISTA`, `situacao_validacao = "EM_VALIDACAO_RH"`, `estado_proposto = "EM_VALIDACAO_RH"` e `status = "PRECISA_HUMANO"`, nunca sendo aprovados automaticamente.
+- **Jornada, turno noturno, feriados e escalas 6x1/12x36 — limitação conhecida e próximo passo (`servicos/a0/entrega/servico.py:87-94`):** mantido o controle atual baseado em `jornada_inicio..jornada_fim` em dias úteis (com cobertura da transição noturna sexta→sábado `weekday 1..5`). Ficam como próximo passo regras de feriados nacionais/municipais (aproveitando `cadastro.feriado` já existente no banco) e tratamento específico de escalas `6x1` e `12x36` conforme **CLT arts. 59-A, 67, 70 e 73**.
+
+**D-10.5 Pré-carregamento do A2 no startup e serialização por `id_mensagem`.**
+Para evitar *ReadTimeout* no primeiro `POST /tarefas` durante carga de `paraphrase-multilingual-MiniLM-L12-v2` (~470 MB), `A2/api_a0.py` inicializa o agente de forma síncrona no `lifespan` (`ciclo`) sob `self.trava_init` antes de o servidor HTTP abrir para requisições (ou seja, durante o warm-up inicial as conexões são recusadas até `carregar_agente()` concluir, momento em que `/saude` passa a responder `200`; `/saude` só retorna `503` se `pronto` ficar `False` já com o serviço no ar), e `Dockerfile`/`Dockerfile.integracao` incluem `ARG A2_PRECARREGAR_EMBEDDINGS=1` (~3,07 GB vs. ~2,14 GB sem pré-carregamento; configurável com `A2_PRECARREGAR_EMBEDDINGS=0` + volume `a2_embeddings`). Complementarmente, `Estado.responder` protege cada `id_mensagem` com trava dedicada (limpa após uso) e serializa `agente.executar()` em `self.trava_exec`, devolvendo a resposta já gravada em reenvios concorrentes.
+
+## Escopo futuro e lacunas dos entregáveis (fora do MVP)
+
+- **F1 (lembretes de pausa) e F2 (recomendação de benefícios / Rede Neural 1) — fora do escopo do MVP, próxima fase:** `a2.gerar_lembretes` e `a2.recomendar_beneficios` permanecem em `PENDENTES` no `A2-sinergia` (`agente.py:45-47`), sem exposição como capacidade ativa em `GET /cartao`, e com o catálogo `sinergia_contratos/catalogo.py` sinalizando que estão fora do escopo do MVP. O atendimento conversacional sobre NR-17/pausas e direitos/benefícios segue ativo via RAG (`a2.responder`).
+- **Agente A3 real e Rede Neural 2 — próxima fase:** `agente-a3` segue determinístico/simulado; papéis `a3_apoio` já existem no banco.
+- **Judge em runtime e testes com usuários — lacunas identificadas:** `orquestracao.avaliacao_judge` reservada (avaliação offline do RAG ativa; worker runtime é próximo passo/protótipo); testes moderados com usuários pós-MVP permanecem obrigatórios pré-entrega (ver `docs/MATRIZ_REQUISITOS_ENTREGAVEIS.md`).
+- **Evolução do pipeline RAG (avaliação `workshop_RAG`):** migração unificada para `StorePGVector` (HNSW + vigência temporal), *reranking* pós-fusão RRF e automação de avaliação semântica RAGAS em execuções offline periódicas.

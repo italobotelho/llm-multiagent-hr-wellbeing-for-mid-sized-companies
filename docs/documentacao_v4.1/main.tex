@@ -1,0 +1,162 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+
+% Codificação, idioma e tipografia
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{xurl}
+\usepackage[htt]{hyphenat}
+\usepackage{csquotes}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+
+% Figuras, diagramas C4 (TikZ) e tabelas
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,arrows.meta,fit,backgrounds,calc}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{float}
+
+% Referências bibliográficas (numérico na ordem de citação)
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\AtBeginBibliography{\raggedright}
+\addbibresource{referencias.bib}
+
+% Links e metadados do PDF (sempre por último)
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black]{hyperref}
+
+% ============================================================================
+% Paleta e estilos TikZ limpos para os diagramas C4
+% ============================================================================
+\definecolor{c4person}{HTML}{08427B}
+\definecolor{c4system}{HTML}{1168BD}
+\definecolor{c4container}{HTML}{438DD5}
+\definecolor{c4component}{HTML}{85BBF0}
+\definecolor{c4external}{HTML}{6B7280}
+\definecolor{c4db}{HTML}{1D4ED8}
+\definecolor{c4future}{HTML}{9CA3AF}
+\definecolor{c4border}{HTML}{334155}
+
+\tikzset{
+    c4box/.style={
+        rectangle, rounded corners=3pt, draw=#1!80!black, fill=#1,
+        text=white, align=center, font=\sffamily\scriptsize,
+        inner sep=5pt, minimum width=2.8cm, minimum height=1.1cm
+    },
+    c4person/.style={c4box=c4person, minimum width=2.35cm},
+    c4sys/.style={c4box=c4system, minimum width=4.2cm, minimum height=1.4cm},
+    c4ext/.style={c4box=c4external, minimum width=2.6cm},
+    c4cont/.style={c4box=c4container, minimum width=3.1cm},
+    c4db/.style={
+        cylinder, shape border rotate=90, aspect=0.22,
+        draw=c4db!80!black, fill=c4db, text=white, align=center,
+        font=\sffamily\scriptsize, inner sep=4pt, minimum width=2.9cm, minimum height=1.2cm
+    },
+    c4comp/.style={
+        rectangle, rounded corners=2pt, draw=c4system, fill=c4component!35,
+        text=black, align=center, font=\sffamily\scriptsize,
+        inner sep=4pt, minimum width=2.7cm, minimum height=0.95cm
+    },
+    c4fut/.style={
+        rectangle, rounded corners=3pt, dashed, thick,
+        draw=c4external, fill=c4future!25, text=black, align=center,
+        font=\sffamily\scriptsize, inner sep=5pt, minimum width=2.9cm, minimum height=1.1cm
+    },
+    c4arrow/.style={-{Stealth[length=2.2mm,width=1.6mm]}, thick, draw=c4border},
+    c4darrow/.style={-{Stealth[length=2.2mm,width=1.6mm]}, thick, dashed, draw=c4external},
+    c4label/.style={font=\sffamily\tiny, fill=white, inner sep=1.5pt, align=center, text=c4border},
+    c4boundary/.style={
+        rectangle, rounded corners=4pt, dashed, thick,
+        draw=c4border!70, inner sep=10pt
+    }
+}
+
+% Parágrafos, tabelas e prevenção de Overfull \hbox em identificadores técnicos
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55\baselineskip}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\_}{\textunderscore\allowbreak}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ============================================================================
+% Folha de Rosto Institucional (compatível com XeLaTeX / OpenAI Prism)
+% ============================================================================
+\begin{titlepage}
+    \centering
+    \noindent
+    \begin{minipage}[c]{0.48\textwidth}
+        \raggedright
+        \includegraphics[height=1.65cm,keepaspectratio]{figuras/logos/logo_puc.png}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[c]{0.48\textwidth}
+        \raggedleft
+        \includegraphics[height=1.65cm,keepaspectratio]{figuras/logos/logo_eldorado.png}
+    \end{minipage}
+
+    \vspace{0.8cm}
+    \rule{\textwidth}{0.6pt}
+
+    \vspace{2.6cm}
+    {\large\textsc{Residência Tecnológica --- Challenge 2 (Big Idea: Bem-Estar)}\par}
+    \vspace{0.6cm}
+    {\Huge\bfseries Documentação da Solução Multiagente\par}
+    \vspace{0.4cm}
+    {\LARGE\bfseries Plataforma SinergIA\par}
+    \vspace{0.6cm}
+    {\large Arquitetura Proativa de Bem-Estar, Segurança Ocupacional e Gestão de Afastamentos\par}
+
+    \vspace{2.2cm}
+    {\large\textbf{Grupo}\par}
+    \vspace{0.3cm}
+    {Ítalo, João Pedro, Leonid, Luana, Natália e Tiago\par}
+
+    \vfill
+    \rule{\textwidth}{0.4pt}
+    \vspace{0.4cm}
+    {\normalsize Versão 4.2\par}
+    \vspace{0.15cm}
+    {\normalsize 10 de dezembro de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{secoes/01_informacoes}
+\input{secoes/02_contexto}
+\input{secoes/03_modelagem}
+\FloatBarrier
+\input{secoes/04_visao_geral}
+\input{secoes/05_agentes}
+\FloatBarrier
+\input{secoes/06_base_conhecimento}
+\FloatBarrier
+\input{secoes/07_fluxograma}
+\FloatBarrier
+\input{secoes/08_arquitetura}
+\FloatBarrier
+\input{secoes/09_materiais_metodos}
+\input{secoes/10_metricas}
+\FloatBarrier
+\input{secoes/11_validacao}
+\FloatBarrier
+\input{secoes/12_avaliacao_etica}
+\FloatBarrier
+\input{secoes/13_riscos_limitacoes}
+\FloatBarrier
+\input{secoes/14_proximos_passos}
+\input{secoes/15_repositorio}
+
+\printbibliography[title={Referências}]
+
+\clearpage
+\appendix
+\input{secoes/16_anexo_usabilidade}
+
+\end{document}

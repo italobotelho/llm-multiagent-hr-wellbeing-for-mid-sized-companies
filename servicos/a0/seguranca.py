@@ -16,7 +16,11 @@ from sinergia_comum.config import carregar
 
 def _assinar(mensagem: str) -> str:
     chave = carregar().segredo_sessao.encode()
-    return base64.urlsafe_b64encode(hmac.new(chave, mensagem.encode(), hashlib.sha256).digest()[:20]).decode().rstrip("=")
+    return (
+        base64.urlsafe_b64encode(hmac.new(chave, mensagem.encode(), hashlib.sha256).digest()[:20])
+        .decode()
+        .rstrip("=")
+    )
 
 
 def gerar(finalidade: str, ident: str | int, validade_s: int | None = None) -> str:

@@ -74,20 +74,14 @@ CONSELHOS_ACEITOS_PADRAO: frozenset[str] = frozenset({"CRM", "CRO", "CRP"})
 
 _CONECTIVOS_NOME: frozenset[str] = frozenset({"de", "da", "do", "dos", "das", "e"})
 _PADRAO_CID10 = re.compile(r"^[A-Z]\d{2}(?:\.\d{1,2})?$")
-_PADRAO_CID11 = re.compile(
-    r"^[1-9A-HJ-NP-Z][A-HJ-NP-Z0-9]\d[A-HJ-NP-Z0-9](?:\.[A-HJ-NP-Z0-9]{1,2})?$"
-)
+_PADRAO_CID11 = re.compile(r"^[1-9A-HJ-NP-Z][A-HJ-NP-Z0-9]\d[A-HJ-NP-Z0-9](?:\.[A-HJ-NP-Z0-9]{1,2})?$")
 
 
 def _normalizar_tokens_nome(nome: str | None) -> list[str]:
     """Remove acentos, pontuação e conectivos para comparação de nomes."""
     if not nome:
         return []
-    sem_acentos = "".join(
-        ch
-        for ch in unicodedata.normalize("NFKD", nome)
-        if not unicodedata.combining(ch)
-    )
+    sem_acentos = "".join(ch for ch in unicodedata.normalize("NFKD", nome) if not unicodedata.combining(ch))
     limpo = re.sub(r"[.,;:'\"-]+", " ", sem_acentos).lower()
     return [tok for tok in limpo.split() if tok and tok not in _CONECTIVOS_NOME]
 
@@ -114,9 +108,7 @@ def nomes_compativeis(nome_documento: str | None, nome_cadastro: str | None) -> 
         return False
 
     curto, longo = (
-        (tokens_doc, tokens_cad)
-        if len(tokens_doc) <= len(tokens_cad)
-        else (tokens_cad, tokens_doc)
+        (tokens_doc, tokens_cad) if len(tokens_doc) <= len(tokens_cad) else (tokens_cad, tokens_doc)
     )
 
     if len(curto) == 1 and len(longo) > 1:
@@ -230,11 +222,7 @@ def mesclar_atestado_confirmado(
             if confirmado.periodo.inicio is not None
             else base_extraida.periodo.inicio
         ),
-        fim=(
-            confirmado.periodo.fim
-            if confirmado.periodo.fim is not None
-            else base_extraida.periodo.fim
-        ),
+        fim=(confirmado.periodo.fim if confirmado.periodo.fim is not None else base_extraida.periodo.fim),
     )
 
     prof_conf = confirmado.profissional
@@ -251,9 +239,7 @@ def mesclar_atestado_confirmado(
         if "tipo_documento" in confirmado.model_fields_set
         else base_extraida.tipo_documento
     )
-    campos_mesclados = (
-        dict(confirmado.campos) if confirmado.campos else dict(base_extraida.campos)
-    )
+    campos_mesclados = dict(confirmado.campos) if confirmado.campos else dict(base_extraida.campos)
 
     return AtestadoExtraido(
         tipo_documento=tipo_doc,
@@ -265,17 +251,11 @@ def mesclar_atestado_confirmado(
         ),
         periodo=periodo_mesclado,
         data_emissao=(
-            confirmado.data_emissao
-            if confirmado.data_emissao is not None
-            else base_extraida.data_emissao
+            confirmado.data_emissao if confirmado.data_emissao is not None else base_extraida.data_emissao
         ),
         profissional=profissional_mesclado,
         cid=confirmado.cid if confirmado.cid is not None else base_extraida.cid,
-        municipio=(
-            confirmado.municipio
-            if confirmado.municipio is not None
-            else base_extraida.municipio
-        ),
+        municipio=(confirmado.municipio if confirmado.municipio is not None else base_extraida.municipio),
         campos=campos_mesclados,
         confianca_campos=(
             confirmado.confianca_campos
@@ -383,8 +363,10 @@ def construir_quadro_revisao_atestado(
     validacao_cid: RetornoValidacaoCidFormulario | None = None,
 ) -> QuadroRevisaoAtestado:
     """Constrói o espelho determinístico dos campos lidos pelo LLM para revisão humana."""
-    incluir_cid = bool(politica_extrair_cid) or (extraido.cid is not None) or (
-        "cid" in extraido.campos and extraido.campos["cid"].vazio_por_baixa_confianca
+    incluir_cid = (
+        bool(politica_extrair_cid)
+        or (extraido.cid is not None)
+        or ("cid" in extraido.campos and extraido.campos["cid"].vazio_por_baixa_confianca)
     )
 
     if extraido.legibilidade == "ilegivel":
@@ -399,18 +381,14 @@ def construir_quadro_revisao_atestado(
         ):
             meta = extraido.campos.get(chave)
             eh_baixa = bool(meta and meta.vazio_por_baixa_confianca)
-            status_item: StatusRevisaoCampo = (
-                "baixa_confianca" if eh_baixa else "nao_identificado"
-            )
+            status_item: StatusRevisaoCampo = "baixa_confianca" if eh_baixa else "nao_identificado"
             itens_ileg.append(
                 ItemRevisaoCampo(
                     campo=chave,
                     rotulo=rotulo,
                     valor_lido=None,
                     valor_exibicao=(
-                        "Baixa confiança — conferir/preencher"
-                        if eh_baixa
-                        else "Não identificado"
+                        "Baixa confiança — conferir/preencher" if eh_baixa else "Não identificado"
                     ),
                     confianca=_obter_confianca_campo(extraido, chave),
                     status=status_item,
@@ -444,9 +422,7 @@ def construir_quadro_revisao_atestado(
     inicio = extraido.periodo.inicio
     fim = extraido.periodo.fim
     dias = extraido.periodo.dias_calculados
-    tipo_exib = _ROTULOS_TIPO_DOCUMENTO.get(
-        extraido.tipo_documento, extraido.tipo_documento
-    )
+    tipo_exib = _ROTULOS_TIPO_DOCUMENTO.get(extraido.tipo_documento, extraido.tipo_documento)
 
     definicoes: list[tuple[str, str, Any, str, bool, bool]] = [
         ("tipo_documento", "Tipo de documento", extraido.tipo_documento, tipo_exib, True, True),
@@ -485,9 +461,7 @@ def construir_quadro_revisao_atestado(
         (
             "data_emissao",
             "Data de emissão",
-            extraido.data_emissao.isoformat()
-            if extraido.data_emissao is not None
-            else None,
+            extraido.data_emissao.isoformat() if extraido.data_emissao is not None else None,
             _formatar_data_br(extraido.data_emissao),
             True,
             False,
@@ -556,9 +530,7 @@ def construir_quadro_revisao_atestado(
         )
 
     itens: list[ItemRevisaoCampo] = []
-    cid_invalida_4b = (
-        validacao_cid is not None and not validacao_cid.cid_valida
-    ) or ("cid" in div_por_campo)
+    cid_invalida_4b = (validacao_cid is not None and not validacao_cid.cid_valida) or ("cid" in div_por_campo)
     for chave, rotulo, valor_lido, valor_fmt, editavel, obrigatorio in definicoes:
         meta = extraido.campos.get(chave)
         div = div_por_campo.get(chave)
@@ -606,13 +578,11 @@ def construir_quadro_revisao_atestado(
     elif fim is not None:
         periodo_resumo = f"Término em {fim:%d/%m/%Y} (início não identificado)"
     else:
-        baixa_ini = (m_i := extraido.campos.get("periodo.inicio")) is not None and m_i.vazio_por_baixa_confianca
+        baixa_ini = (
+            m_i := extraido.campos.get("periodo.inicio")
+        ) is not None and m_i.vazio_por_baixa_confianca
         baixa_fim = (m_f := extraido.campos.get("periodo.fim")) is not None and m_f.vazio_por_baixa_confianca
-        periodo_resumo = (
-            "Baixa confiança (informar)"
-            if (baixa_ini or baixa_fim)
-            else "Não identificado"
-        )
+        periodo_resumo = "Baixa confiança (informar)" if (baixa_ini or baixa_fim) else "Não identificado"
 
     linhas_md = [
         "**Dados lidos no documento:**",
@@ -654,9 +624,7 @@ def construir_quadro_revisao_atestado(
             if validacao_cid.cid_valida and desc_cid:
                 linhas_md.append(f"- **Descrição oficial CID:** {desc_cid}")
 
-    permite_confirmar = bool(
-        inicio is not None and fim is not None and fim >= inicio and not cid_invalida_4b
-    )
+    permite_confirmar = bool(inicio is not None and fim is not None and fim >= inicio and not cid_invalida_4b)
     if cid_invalida_4b:
         titulo = (
             "Inconsistência no CID — revisão humana necessária"
@@ -700,8 +668,7 @@ def gerar_mensagem_confirmacao_extracao(
     """Gera a pergunta de confirmação com todos os dados lidos após `a1.processar_documento`."""
     if extraido.legibilidade == "ilegivel":
         return (
-            "Não consegui ler o atestado com clareza. "
-            "Pode enviar uma foto ou PDF mais nítido e sem cortes?"
+            "Não consegui ler o atestado com clareza. Pode enviar uma foto ou PDF mais nítido e sem cortes?"
         )
 
     campos_ileg = [
@@ -710,9 +677,7 @@ def gerar_mensagem_confirmacao_extracao(
         if meta.vazio_por_baixa_confianca
     ]
     sufixo_baixa_conf = (
-        f" Também não consegui ler com segurança: {', '.join(campos_ileg)}."
-        if campos_ileg
-        else ""
+        f" Também não consegui ler com segurança: {', '.join(campos_ileg)}." if campos_ileg else ""
     )
 
     inicio = extraido.periodo.inicio
@@ -752,8 +717,7 @@ def gerar_mensagem_confirmacao_extracao(
             )
     elif divergencias:
         itens = "; ".join(
-            f"{d.campo}: no documento '{d.no_documento}' vs informado '{d.informado}'"
-            for d in divergencias
+            f"{d.campo}: no documento '{d.no_documento}' vs informado '{d.informado}'" for d in divergencias
         )
         bloqueio_cid_txt = (
             " Aprovação automática bloqueada por CID Não Encontrada / Inválida — corrija o CID ou reenvie o documento."
@@ -981,9 +945,7 @@ def validar_dados_confirmados(
         )
 
     prof = atestado.profissional
-    informou_profissional = any(
-        valor is not None for valor in (prof.conselho, prof.numero, prof.uf)
-    )
+    informou_profissional = any(valor is not None for valor in (prof.conselho, prof.numero, prof.uf))
     if exigir_profissional or informou_profissional:
         erros_prof: list[str] = []
         conselhos_norm = {c.strip().upper() for c in conselhos_aceitos}
@@ -1030,15 +992,9 @@ def validar_dados_confirmados(
                 erros_detalhe=[f"CID inexistente na base/API WHO: {atestado.cid!r}"],
             )
 
-    origem: OrigemDadosAtestado = (
-        "MANUAL" if any(campo.strip() for campo in campos_corrigidos) else "IA"
-    )
-    marcos = calcular_marcos_legais(
-        inicio, fim, dias_acumulados_60d=dias_acumulados_60d
-    )
-    prazo_fisico = calcular_prazo_entrega_fisica(
-        fim, dias_uteis=dias_uteis_entrega_fisica, feriados=feriados
-    )
+    origem: OrigemDadosAtestado = "MANUAL" if any(campo.strip() for campo in campos_corrigidos) else "IA"
+    marcos = calcular_marcos_legais(inicio, fim, dias_acumulados_60d=dias_acumulados_60d)
+    prazo_fisico = calcular_prazo_entrega_fisica(fim, dias_uteis=dias_uteis_entrega_fisica, feriados=feriados)
 
     return ResultadoValidacaoConfirmacao(
         valido=True,

@@ -18,6 +18,8 @@ cd <pasta-do-repositorio>
 cp -n .env.example .env
 cp -n agentes_sim/.env.example agentes_sim/.env
 # opcional: colar GROQ_API_KEY=gsk_... no .env (sem chave, o LLM fica em modo falso: regras e menu)
+# opcional: ajustar SINERGIA_USD_BRL=5.80 no .env para estimativa de custo LLM
+# RAG_EXIGIR_APROVACAO=1 é o padrão seguro em agentes_sim/.env; para homologar as 4 bases PDF antes da demo sem desligar a flag, veja o passo 4.1 abaixo.
 ```
 
 ## 3. Subir o núcleo (banco, carga dos dados, A0, Mailpit, Adminer)
@@ -34,14 +36,29 @@ A primeira vez demora alguns minutos (baixa as imagens e compila o CSS).
 
 ```bash
 make a2-indice     # prepare o índice na primeira instalação
+# opcional (demo local): registrar homologação formal das 4 bases PDF mantendo RAG_EXIGIR_APROVACAO=1
+# Em produção, exige revisão prévia de conteúdo por revisor humano identificado (RH/TST/jurídico):
+uv run python scripts/homologar_bases_a2.py --confirmar --responsavel "RH Demo"
 make agentes       # A1-Sinergia, A2-Sinergia e A3 simulado
 ```
 
+A imagem padrão do A2 (`Dockerfile.integracao` / `Dockerfile` com `A2_PRECARREGAR_EMBEDDINGS=1` para demonstração imediata sem *timeout* de *cold start*) pesa **~3,07 GB** por já embutir o modelo `paraphrase-multilingual-MiniLM-L12-v2`. O modelo é carregado no `lifespan` de inicialização antes de a porta HTTP aceitar tráfego — portanto, durante esse aquecimento o healthcheck do Docker aguarda até o servidor abrir e `/saude` responder HTTP `200`. Caso prefira reduzir a imagem para **~2,14 GB** e baixar os pesos apenas na primeira inicialização (persistidos no volume `a2_embeddings`), faça o build com:
+
+```bash
+docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml build --build-arg A2_PRECARREGAR_EMBEDDINGS=0 a2-sinergia
+```
+
+Quanto à ordem de subida entre os projetos Compose: `docker-compose.yml` garante `a0` após `db` (`service_healthy`), `db-init` (`service_completed_successfully`) e `mailpit` (`service_healthy`); em seguida suba `make a2-indice` e `make agentes` (em que `a2-sinergia` usa `start_period: 120s`, `retries: 20` para o warm-up dos embeddings no `lifespan`); e, opcionalmente, `make obs-up` (com `grafana` após `prometheus` `service_healthy`). Para homologar as 4 bases diretamente no volume `a2_indice` dentro do Compose mantendo `RAG_EXIGIR_APROVACAO=1` (lembrando que em produção requer revisor humano identificado), execute:
+
+```bash
+docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml run --rm --no-deps -v "$PWD/scripts:/scripts:ro" a2-console python /scripts/homologar_bases_a2.py --indice /app/indice_local/indice.json --responsavel "RH Demo" --confirmar
+```
+
 Os agentes se cadastram no A0 com o código de `agentes_sim/.env`. A primeira
-ingestão pode baixar o modelo de embeddings. Para uma instalação que já usa
+ingestão pode baixar o modelo de embeddings (caso `A2_PRECARREGAR_EMBEDDINGS=0`). Para uma instalação que já usa
 o A2 simulado, siga a [sequência de troca](estudo/GUIA_AGENTES_REAIS.md#troca-do-a2).
 
-O A1-Sinergia usa as migrações `0008_a1_integracao.sql` e `0009_a1_vinculos_historicos.sql` do banco do núcleo. Em
+O A1-Sinergia usa as migrações `0008_a1_integracao.sql` e `0009_a1_vinculos_historicos.sql` (e `0011_comentario_resultado_a1.sql`) do banco do núcleo. Em
 uma atualização, confirme que as migrações estão aplicadas antes de iniciar o
 novo A1. O comando `make agentes` constrói a imagem e para o A1 simulado
 antes de subir os agentes. Faça a troca depois de verificar se os casos pendentes do
@@ -102,7 +119,7 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | `make restaurar-demo` | `docker compose run --rm db-init python -m db_init.restaurar` | Backup + dados fictícios novos |
 | `make contratos` | `uv run python -m sinergia_contratos.exportar` | JSON Schema em `docs/contratos/` |
 | `make css` | `tailwindcss -i … -o …` | Compila o CSS fora do contêiner |
-| `make lint` | `uv run ruff check .` | Estilo do código |
+| `make lint` | `uv run ruff check .` | Lint e verificação de estilo (`ruff format --check .` no CI) |
 | `make teste` | lint + todos abaixo | Tudo (núcleo e agentes no ar) |
 | `make teste-unit` | `uv run pytest testes/unitarios` | Regras, roteamento, contrato, LLM simulado |
 | `make teste-banco` | `uv run pytest testes/banco` | Papéis, triggers, grupo mínimo |

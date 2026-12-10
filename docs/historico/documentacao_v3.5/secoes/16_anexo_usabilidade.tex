@@ -1,0 +1,44 @@
+\section{Guia Visual de Uso e Usabilidade da Aplicação (Esboço)}
+\label{sec:anexo-usabilidade}
+
+Este anexo esboça o roteiro visual das cinco jornadas principais no \textbf{Portal Web Único (A0 --- \texttt{http://localhost:8000})}. Os quadros tracejados demarcam capturas reais do sistema em execução (\textbf{ainda pendentes de geração em ambiente Docker ativo}; nenhuma captura fictícia foi inserida), dimensionadas dentro das margens do documento (passo a passo em \href{https://github.com/khipucode/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/COMO_RODAR.md}{COMO\_RODAR.md} e \href{https://github.com/khipucode/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/ROTEIRO_DE_TESTE.md}{ROTEIRO\_DE\_TESTE.md}).
+
+\newcommand{\espacoprint}[2]{%
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}
+            \node[draw=c4border, dashed, thick, rounded corners=3pt,
+                  text width=0.86\textwidth, minimum width=0.92\textwidth,
+                  minimum height=2.8cm, inner sep=8pt,
+                  align=center, font=\sffamily\small, text=c4border, fill=gray!6]
+                  {\textbf{[INSERIR PRINT DE TELA --- #1]}\\[6pt]
+                   \scriptsize\textit{#2}};
+        \end{tikzpicture}
+        \caption{#1.}
+    \end{figure}
+}
+
+\subsection{Jornada 1 --- Autenticação, Termo de Privacidade e Navegação por Perfil}
+Os seis perfis acessam a mesma porta (\path{/entrar}). No primeiro acesso, o usuário visualiza e aceita o aviso de privacidade (LGPD) e o menu adapta-se ao perfil autenticado.
+
+\espacoprint{Tela de login e termo de privacidade no Portal A0}{Capturar /entrar e o aceite de privacidade no primeiro acesso, destacando acessibilidade e modo claro/escuro.}
+
+\subsection{Jornada 2 --- Chat do Colaborador e Orientações de Bem-Estar (A0 $\leftrightarrow$ A2)}
+Em \textbf{Chat} (\path{/chat}), o colaborador envia dúvidas ou escolhe chips temáticos. As respostas do A2 exibem síntese com fonte citada (\texttt{refs}); relatos de EPI avariado escalam ao TST (via \texttt{PRECISA\_HUMANO} no Compose atual) e relatos sensíveis acionam acolhimento (CVV~188) com caixa prioritária do RH.
+
+\espacoprint{Chat do colaborador com resposta fundamentada do Agente A2}{Capturar pergunta de direitos ou EPI no /chat exibindo resposta curta, fonte citada e abertura assistida ao RH.}
+
+\subsection{Jornada 3 --- Envio e Acompanhamento de Atestados (A0 $\leftrightarrow$ A1)}
+O envio ocorre por anexo no chat ou pelo \textbf{Formulário de Ausência em 3 passos} (\path{/ausencia}), seguido de conferência dos campos extraídos e linha do tempo em \textbf{Meus Atestados} (\path{/atestados}).
+
+\espacoprint{Formulário de ausência e linha do tempo de atestados (A0 e A1)}{Capturar /ausencia (ou conferência no chat) e a tela /atestados com status e prazo da via física.}
+
+\subsection{Jornada 4 --- Operação do RH: Fila de Validação e Chat de Dados}
+O RH inspeciona divergências com acesso auditado ao anexo em \textbf{Fila de Validação} (\path{/rh/fila}), decide e registra baixa física. No \textbf{Chat de Dados do RH} (\path{/rh/chat}), consulta indicadores agregados, alertas e normas (via A2) com dupla confirmação antes de executar ações.
+
+\espacoprint{Fila de validação do RH e Chat de Dados do RH}{Capturar /rh/fila (decisão e histórico) e /rh/chat respondendo a uma consulta de indicadores ou norma.}
+
+\subsection{Jornada 5 --- Dashboards Setoriais e Administração do Sistema}
+Gestores e TSTs acompanham indicadores agregados ($k \ge 5$, \enquote{menos de 5}) em \path{/dashboard}. Administradores e Auditores utilizam \path{/admin/*} para aprovar agentes, inspecionar o monitor de tráfego \texttt{sinergia/1}, configurar assuntos e acompanhar os 7 jobs.
+
+\espacoprint{Dashboards agregados e Monitor de Tráfego sinergia/1}{Capturar /dashboard (Gestor ou TST) e /admin/trafego exibindo os envelopes TAREFA/RESULTADO entre A0, A1 e A2.}

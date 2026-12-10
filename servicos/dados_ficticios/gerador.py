@@ -26,14 +26,14 @@ N_DESLIGADOS = 20
 
 # Colaboradores reservados (ids) — não recebem eventos aleatórios nos últimos 60 dias.
 PADROES = {
-    "funcionario_roteiro": 2,                 # matrícula 10002, Montagem e Pintura, sem casos
+    "funcionario_roteiro": 2,  # matrícula 10002, Montagem e Pintura, sem casos
     "A3.1_ponto_no_afastamento": [21, 22, 23],
-    "A3.2_atestados_mesmo_setor": [31, 32, 33, 34],   # Soldagem, últimos 7 dias
+    "A3.2_atestados_mesmo_setor": [31, 32, 33, 34],  # Soldagem, últimos 7 dias
     "A3.3_concessivo_vencendo": [41, 42, 43, 44, 45, 46],
     "A3.3_setor_ferias": "Expedição",
     "A3.4_epi_nunca_entregue": [51, 52, 53, 54, 55],
     "A3.4_epi_troca_vencida": [56, 57, 58, 59, 60],
-    "A3.4_ca_vencendo": [3, 7, 12],           # ids de EPI
+    "A3.4_ca_vencendo": [3, 7, 12],  # ids de EPI
     "A3.4_solicitacao_parada": [61, 62, 63],
     "A3.5_original_sem_baixa": [71, 72, 73, 74, 75],
     "A3.6_passa_16_dias": 81,
@@ -63,13 +63,33 @@ CASOS_A0 = [
     (128, "ENCERRADO", "CHAT", "rejeitado"),
 ]
 
-TIPOS_ATESTADO = ["ATESTADO_MEDICO", "ATESTADO_ODONTOLOGICO", "DECLARACAO_COMPARECIMENTO", "ACOMPANHAMENTO_FAMILIAR"]
+TIPOS_ATESTADO = [
+    "ATESTADO_MEDICO",
+    "ATESTADO_ODONTOLOGICO",
+    "DECLARACAO_COMPARECIMENTO",
+    "ACOMPANHAMENTO_FAMILIAR",
+]
 PESO_TIPO = [0.62, 0.12, 0.16, 0.10]
-SAZONAL = {1: 0.85, 2: 0.85, 3: 1.0, 4: 1.0, 5: 1.45, 6: 1.55, 7: 1.45, 8: 1.0, 9: 1.0, 10: 1.0, 11: 1.0, 12: 0.85}
+SAZONAL = {
+    1: 0.85,
+    2: 0.85,
+    3: 1.0,
+    4: 1.0,
+    5: 1.45,
+    6: 1.55,
+    7: 1.45,
+    8: 1.0,
+    9: 1.0,
+    10: 1.0,
+    11: 1.0,
+    12: 0.85,
+}
 
 NOMES_TIPO = {
-    "ATESTADO_MEDICO": "Atestado médico", "ATESTADO_ODONTOLOGICO": "Atestado odontológico",
-    "DECLARACAO_COMPARECIMENTO": "Declaração de comparecimento", "ACOMPANHAMENTO_FAMILIAR": "Acompanhamento familiar",
+    "ATESTADO_MEDICO": "Atestado médico",
+    "ATESTADO_ODONTOLOGICO": "Atestado odontológico",
+    "DECLARACAO_COMPARECIMENTO": "Declaração de comparecimento",
+    "ACOMPANHAMENTO_FAMILIAR": "Acompanhamento familiar",
 }
 
 
@@ -135,37 +155,69 @@ class Gerador:
             self.epi_id[nome] = i
             self.epi_vida[i] = vida
             validade = self.R + timedelta(days=ca_vencendo.get(i, self.rng.randint(200, 1100)))
-            self.add("cadastro.epi", id_epi=i, nome=nome, ca=str(10000 + i * 731 % 90000), validade_ca=validade,
-                     vida_util_dias=vida, nr=nr)
+            self.add(
+                "cadastro.epi",
+                id_epi=i,
+                nome=nome,
+                ca=str(10000 + i * 731 % 90000),
+                validade_ca=validade,
+                vida_util_dias=vida,
+                nr=nr,
+            )
         self.epis_cargo = defaultdict(list)
         for cargo, epis in cat.EPI_CARGO.items():
             for e in dict.fromkeys(epis):
                 self.epis_cargo[self.cargo_id[cargo]].append(self.epi_id[e])
-                self.add("cadastro.cargo_epi", id_cargo=self.cargo_id[cargo], id_epi=self.epi_id[e], quantidade=1)
+                self.add(
+                    "cadastro.cargo_epi", id_cargo=self.cargo_id[cargo], id_epi=self.epi_id[e], quantidade=1
+                )
         for cargo in cat.CARGOS:  # cargos sem lista própria usam o básico
             if cargo not in cat.EPI_CARGO:
                 for e in cat.EPI_BASICO[:1]:
                     self.epis_cargo[self.cargo_id[cargo]].append(self.epi_id[e])
-                    self.add("cadastro.cargo_epi", id_cargo=self.cargo_id[cargo], id_epi=self.epi_id[e], quantidade=1)
+                    self.add(
+                        "cadastro.cargo_epi",
+                        id_cargo=self.cargo_id[cargo],
+                        id_epi=self.epi_id[e],
+                        quantidade=1,
+                    )
 
         self.trein_id = {}
         self.trein_validade = {}
         for i, (nome, (nr, ch, val)) in enumerate(cat.TREINAMENTOS.items(), 1):
             self.trein_id[nome] = i
             self.trein_validade[i] = val
-            self.add("cadastro.treinamento", id_treinamento=i, nome=nome, nr=nr, carga_horaria_h=ch, validade_meses=val)
+            self.add(
+                "cadastro.treinamento",
+                id_treinamento=i,
+                nome=nome,
+                nr=nr,
+                carga_horaria_h=ch,
+                validade_meses=val,
+            )
         self.trein_cargo = defaultdict(list)
         for cargo in cat.CARGOS:
             lista = cat.TREIN_CARGO.get(cargo, cat.TREIN_PRODUCAO)
             for t in lista:
                 self.trein_cargo[self.cargo_id[cargo]].append(self.trein_id[t])
-                self.add("cadastro.cargo_treinamento", id_cargo=self.cargo_id[cargo], id_treinamento=self.trein_id[t])
+                self.add(
+                    "cadastro.cargo_treinamento",
+                    id_cargo=self.cargo_id[cargo],
+                    id_treinamento=self.trein_id[t],
+                )
 
         self.benef_id = {}
         for i, (nome, (catg, desc, custo, eleg, _)) in enumerate(cat.BENEFICIOS.items(), 1):
             self.benef_id[nome] = i
-            self.add("cadastro.beneficio", id_beneficio=i, nome=nome, categoria=catg, descricao=desc,
-                     custo_mensal=custo, elegibilidade=eleg)
+            self.add(
+                "cadastro.beneficio",
+                id_beneficio=i,
+                nome=nome,
+                categoria=catg,
+                descricao=desc,
+                custo_mensal=custo,
+                elegibilidade=eleg,
+            )
         for d, nome, tipo in self.cal.lista:
             if self.R.year - 3 <= d.year <= self.R.year + 1:
                 self.add("cadastro.feriado", data=d, nome=nome, tipo=tipo)
@@ -178,12 +230,18 @@ class Gerador:
         # ajusta para exatamente N_COLABORADORES (proporcional)
         escala = {s: n * N_COLABORADORES / total for s, n in tamanhos.items()}
         tamanhos = {s: int(v) for s, v in escala.items()}
-        for s in sorted(escala, key=lambda s: escala[s] - int(escala[s]), reverse=True)[: N_COLABORADORES - sum(tamanhos.values())]:
+        for s in sorted(escala, key=lambda s: escala[s] - int(escala[s]), reverse=True)[
+            : N_COLABORADORES - sum(tamanhos.values())
+        ]:
             tamanhos[s] += 1
         vagas = [s for s, n in tamanhos.items() for _ in range(n)]
         rng.shuffle(vagas)
         # Atribuições forçadas (padrões e roteiro): troca de vaga com alguém do setor certo.
-        forcar = {PADROES["funcionario_roteiro"]: "Montagem e Pintura", 113: "Montagem e Pintura", 121: "Montagem e Pintura"}
+        forcar = {
+            PADROES["funcionario_roteiro"]: "Montagem e Pintura",
+            113: "Montagem e Pintura",
+            121: "Montagem e Pintura",
+        }
         forcar.update({i: "Soldagem" for i in PADROES["A3.2_atestados_mesmo_setor"]})
         for idc, setor in forcar.items():
             pos = idc - 1
@@ -228,7 +286,9 @@ class Gerador:
                 # desligado entre 200 dias depois da admissão e 10 dias atrás (no máximo 540 dias atrás)
                 cedo = max(adm + timedelta(days=200), self.R - timedelta(days=540))
                 tarde = self.R - timedelta(days=10)
-                deslig = tarde if cedo >= tarde else cedo + timedelta(days=rng.randint(0, (tarde - cedo).days))
+                deslig = (
+                    tarde if cedo >= tarde else cedo + timedelta(days=rng.randint(0, (tarde - cedo).days))
+                )
             if setor in cat.SETORES_ADMINISTRATIVOS or idc == PADROES["funcionario_roteiro"]:
                 jornada = ("08:00", "17:00")
             else:
@@ -247,13 +307,23 @@ class Gerador:
                 cargo = "Montador"
             c = self.add(
                 "cadastro.colaborador",
-                id_colaborador=idc, matricula=10000 + idc, nome=nome, cpf=cpf, data_nascimento=nasc, sexo=sexo,
-                id_setor=id_setor, id_cargo=self.cargo_id[cargo], data_admissao=adm,
-                situacao="DESLIGADO" if deslig else "ATIVO", data_desligamento=deslig,
-                jornada_inicio=time.fromisoformat(jornada[0]), jornada_fim=time.fromisoformat(jornada[1]),
+                id_colaborador=idc,
+                matricula=10000 + idc,
+                nome=nome,
+                cpf=cpf,
+                data_nascimento=nasc,
+                sexo=sexo,
+                id_setor=id_setor,
+                id_cargo=self.cargo_id[cargo],
+                data_admissao=adm,
+                situacao="DESLIGADO" if deslig else "ATIVO",
+                data_desligamento=deslig,
+                jornada_inicio=time.fromisoformat(jornada[0]),
+                jornada_fim=time.fromisoformat(jornada[1]),
                 dependentes=rng.choices([0, 1, 2, 3], [0.35, 0.3, 0.25, 0.1])[0],
                 id_municipio=rng.choices(range(1, len(cat.MUNICIPIOS) + 1), cat.PESO_MUNICIPIO)[0],
-                email=f"{email}@funcionarios.horizonte.example", email_confirmado_em=dt(adm, 10),
+                email=f"{email}@funcionarios.horizonte.example",
+                email_confirmado_em=dt(adm, 10),
                 telefone=f"(19) 9{rng.randint(1000, 9999)}-{rng.randint(1000, 9999)}",
                 preferencia_aviso="PAINEL_EMAIL" if (idc == 2 or rng.random() < 0.55) else "PAINEL",
             )
@@ -263,7 +333,11 @@ class Gerador:
         # Gestor de cada setor: o supervisor (se houver) ou o mais antigo, fora dos reservados.
         self.gestor_setor = {}
         for s in self.t["cadastro.setor"]:
-            membros = [c for c in self.ativos if c["id_setor"] == s["id_setor"] and c["id_colaborador"] > RESERVADOS_ATE]
+            membros = [
+                c
+                for c in self.ativos
+                if c["id_setor"] == s["id_setor"] and c["id_colaborador"] > RESERVADOS_ATE
+            ]
             sup = [c for c in membros if c["id_cargo"] == self.cargo_id["Supervisor de Produção"]]
             g = (sup or sorted(membros, key=lambda c: c["data_admissao"]))[0]
             s["id_gestor"] = g["id_colaborador"]
@@ -273,31 +347,70 @@ class Gerador:
     def usuarios(self, senha_hash: str) -> None:
         for c in self.colab.values():
             idc = c["id_colaborador"]
-            aceitou = None if idc == PADROES["funcionario_roteiro"] or self.rng.random() < 0.3 else dt(
-                c["data_admissao"] + timedelta(days=1), 8)
-            self.add("cadastro.usuario", id_usuario=idc, login=str(c["matricula"]), nome_exibicao=c["nome"].split()[0] + " " + c["nome"].split()[-1],
-                     perfil="COLABORADOR", id_colaborador=idc, senha_hash=senha_hash, ativo=c["situacao"] == "ATIVO",
-                     trocar_senha=False, aceitou_privacidade_em=aceitou)
+            aceitou = (
+                None
+                if idc == PADROES["funcionario_roteiro"] or self.rng.random() < 0.3
+                else dt(c["data_admissao"] + timedelta(days=1), 8)
+            )
+            self.add(
+                "cadastro.usuario",
+                id_usuario=idc,
+                login=str(c["matricula"]),
+                nome_exibicao=c["nome"].split()[0] + " " + c["nome"].split()[-1],
+                perfil="COLABORADOR",
+                id_colaborador=idc,
+                senha_hash=senha_hash,
+                ativo=c["situacao"] == "ATIVO",
+                trocar_senha=False,
+                aceitou_privacidade_em=aceitou,
+            )
         prox = N_COLABORADORES
         self.usuario_especial = {}
-        especiais = [("admin", "Administração do SinergIA", "ADMIN"), ("rh", "Equipe de RH", "RH"),
-                     ("gestor", "Gestor de Montagem e Pintura", "GESTOR"), ("tst", "Técnico de Segurança", "TST"),
-                     ("auditor", "Auditoria Interna", "AUDITOR")]
+        especiais = [
+            ("admin", "Administração do SinergIA", "ADMIN"),
+            ("rh", "Equipe de RH", "RH"),
+            ("gestor", "Gestor de Montagem e Pintura", "GESTOR"),
+            ("tst", "Técnico de Segurança", "TST"),
+            ("auditor", "Auditoria Interna", "AUDITOR"),
+        ]
         for login, nome, perfil in especiais:
             prox += 1
             self.usuario_especial[login] = prox
-            self.add("cadastro.usuario", id_usuario=prox, login=login, nome_exibicao=nome, perfil=perfil, id_colaborador=None,
-                     senha_hash=senha_hash, ativo=True, trocar_senha=False, aceitou_privacidade_em=dt(self.R - timedelta(days=90)))
-        self.add("cadastro.usuario_setor", id_usuario=self.usuario_especial["gestor"], id_setor=self.setor_id["Montagem e Pintura"])
+            self.add(
+                "cadastro.usuario",
+                id_usuario=prox,
+                login=login,
+                nome_exibicao=nome,
+                perfil=perfil,
+                id_colaborador=None,
+                senha_hash=senha_hash,
+                ativo=True,
+                trocar_senha=False,
+                aceitou_privacidade_em=dt(self.R - timedelta(days=90)),
+            )
+        self.add(
+            "cadastro.usuario_setor",
+            id_usuario=self.usuario_especial["gestor"],
+            id_setor=self.setor_id["Montagem e Pintura"],
+        )
         for s in self.t["cadastro.setor"]:
             if s["nome"] == "Montagem e Pintura":
                 continue
             prox += 1
             login = f"gestor-{slug(s['nome'])}"
             self.usuario_especial[login] = prox
-            self.add("cadastro.usuario", id_usuario=prox, login=login, nome_exibicao=f"Gestor de {s['nome']}", perfil="GESTOR",
-                     id_colaborador=None, senha_hash=senha_hash, ativo=True, trocar_senha=False,
-                     aceitou_privacidade_em=dt(self.R - timedelta(days=90)))
+            self.add(
+                "cadastro.usuario",
+                id_usuario=prox,
+                login=login,
+                nome_exibicao=f"Gestor de {s['nome']}",
+                perfil="GESTOR",
+                id_colaborador=None,
+                senha_hash=senha_hash,
+                ativo=True,
+                trocar_senha=False,
+                aceitou_privacidade_em=dt(self.R - timedelta(days=90)),
+            )
             self.add("cadastro.usuario_setor", id_usuario=prox, id_setor=s["id_setor"])
 
     # ------------------------------------------------------------------ férias
@@ -320,8 +433,16 @@ class Gerador:
                 if fim < R - timedelta(days=365 * 3):
                     continue
                 idp = self.novo_id("periodo")
-                per = self.add("cadastro.periodo_aquisitivo", id_periodo=idp, id_colaborador=idc, inicio=ini, fim=fim,
-                               limite_concessivo=limite, dias_direito=30, dias_gozados=0)
+                per = self.add(
+                    "cadastro.periodo_aquisitivo",
+                    id_periodo=idp,
+                    id_colaborador=idc,
+                    inicio=ini,
+                    fim=fim,
+                    limite_concessivo=limite,
+                    dias_direito=30,
+                    dias_gozados=0,
+                )
                 if fim >= R or fim >= fim_vinculo:  # período em curso ou interrompido pelo desligamento
                     continue
                 if idc in a33 and limite > R:
@@ -341,7 +462,10 @@ class Gerador:
                 elif escolha == "programada":
                     lo, hi = R + timedelta(days=5), min(limite - timedelta(days=30), R + timedelta(days=90))
                 else:  # obrigatória: já marcada (passada, em gozo ou futura) antes do limite
-                    lo, hi = max(fim + timedelta(days=1), R - timedelta(days=200)), limite - timedelta(days=30)
+                    lo, hi = (
+                        max(fim + timedelta(days=1), R - timedelta(days=200)),
+                        limite - timedelta(days=30),
+                    )
                 hi = min(hi, fim_vinculo - timedelta(days=31))
                 if hi < lo:
                     self.periodo_aberto[idc] = idp
@@ -367,8 +491,16 @@ class Gerador:
                 gozados = 0
                 for ini_f, fim_f, dias in planos:
                     sit = "CONCLUIDA" if fim_f < R else ("EM_GOZO" if ini_f <= R else "PROGRAMADA")
-                    self.add("cadastro.ferias", id_ferias=self.novo_id("ferias"), id_colaborador=idc, id_periodo=idp,
-                             inicio=ini_f, fim=fim_f, dias=dias, situacao=sit)
+                    self.add(
+                        "cadastro.ferias",
+                        id_ferias=self.novo_id("ferias"),
+                        id_colaborador=idc,
+                        id_periodo=idp,
+                        inicio=ini_f,
+                        fim=fim_f,
+                        dias=dias,
+                        situacao=sit,
+                    )
                     self.ocupado[idc].append((ini_f, fim_f, "ferias"))
                     if sit == "CONCLUIDA":
                         gozados += dias
@@ -391,12 +523,23 @@ class Gerador:
             fim = ini + timedelta(days=19)
             if not self.livre(idc, ini - timedelta(days=5), fim):
                 continue
-            self.add("cadastro.ferias", id_ferias=self.novo_id("ferias"), id_colaborador=idc,
-                     id_periodo=self.periodo_aberto.pop(idc, None), inicio=ini, fim=fim, dias=20, situacao="PROGRAMADA")
+            self.add(
+                "cadastro.ferias",
+                id_ferias=self.novo_id("ferias"),
+                id_colaborador=idc,
+                id_periodo=self.periodo_aberto.pop(idc, None),
+                inicio=ini,
+                fim=fim,
+                dias=20,
+                situacao="PROGRAMADA",
+            )
             self.ocupado[idc].append((ini, fim, "ferias"))
             em_ferias.append(c)
-        self.resumo["A3.3_setor_ferias"] = {"setor": PADROES["A3.3_setor_ferias"], "membros": len(membros),
-                                            "em_ferias_mes_seguinte": len(em_ferias)}
+        self.resumo["A3.3_setor_ferias"] = {
+            "setor": PADROES["A3.3_setor_ferias"],
+            "membros": len(membros),
+            "em_ferias_mes_seguinte": len(em_ferias),
+        }
 
     # ------------------------------------------------------------------ profissionais e atestados
     def profissionais(self) -> None:
@@ -405,21 +548,51 @@ class Gerador:
         for i in range(1, 41):
             conselho = "CRO" if i > 30 else "CRM"
             sexo = self.rng.random() < 0.5
-            nome = (self.fake.first_name_female() if sexo else self.fake.first_name_male()) + " " + self.fake.last_name()
+            nome = (
+                (self.fake.first_name_female() if sexo else self.fake.first_name_male())
+                + " "
+                + self.fake.last_name()
+            )
             titulo = ("Dra. " if sexo else "Dr. ") + nome
-            p = self.add("cadastro.profissional_saude", id_profissional=i, nome=titulo, conselho=conselho,
-                         numero=str(self.rng.randint(20000, 199999)), uf=self.rng.choice(ufs), ativo=i != 40,
-                         incluido_por="carga", incluido_em=dt(self.R - timedelta(days=400)))
+            p = self.add(
+                "cadastro.profissional_saude",
+                id_profissional=i,
+                nome=titulo,
+                conselho=conselho,
+                numero=str(self.rng.randint(20000, 199999)),
+                uf=self.rng.choice(ufs),
+                ativo=i != 40,
+                incluido_por="carga",
+                incluido_em=dt(self.R - timedelta(days=400)),
+            )
             self.prof.append(p)
         for i, nome in enumerate(cat.CLINICAS, 1):
-            self.add("cadastro.clinica", id_clinica=i, nome=nome, cnpj=f"{40000000 + i * 1371:08d}0001{i % 90 + 10:02d}",
-                     id_municipio=1 if i % 4 else 2, ativo=True, incluido_por="carga", incluido_em=dt(self.R - timedelta(days=400)))
+            self.add(
+                "cadastro.clinica",
+                id_clinica=i,
+                nome=nome,
+                cnpj=f"{40000000 + i * 1371:08d}0001{i % 90 + 10:02d}",
+                id_municipio=1 if i % 4 else 2,
+                ativo=True,
+                incluido_por="carga",
+                incluido_em=dt(self.R - timedelta(days=400)),
+            )
 
     def _profissional(self, tipo: str, fora: bool) -> tuple[int | None, str, dict]:
         conselho = "CRO" if tipo == "ATESTADO_ODONTOLOGICO" else "CRM"
         if fora:
-            nome = ("Dr. " if self.rng.random() < 0.5 else "Dra. ") + self.fake.first_name() + " " + self.fake.last_name()
-            info = {"nome": nome, "conselho": conselho, "numero": str(self.rng.randint(200000, 299999)), "uf": "SP"}
+            nome = (
+                ("Dr. " if self.rng.random() < 0.5 else "Dra. ")
+                + self.fake.first_name()
+                + " "
+                + self.fake.last_name()
+            )
+            info = {
+                "nome": nome,
+                "conselho": conselho,
+                "numero": str(self.rng.randint(200000, 299999)),
+                "uf": "SP",
+            }
             return None, f"{nome} {conselho}-SP {info['numero']}", info
         p = self.rng.choice([p for p in self.prof if p["conselho"] == conselho and p["ativo"]])
         info = {k: p[k] for k in ("nome", "conselho", "numero", "uf")}
@@ -429,7 +602,9 @@ class Gerador:
         if fora:
             return self.rng.choice(cat.CLINICAS_FORA_DA_LISTA)
         odonto = [c for c in cat.CLINICAS if "Odonto" in c]
-        return self.rng.choice(odonto if tipo == "ATESTADO_ODONTOLOGICO" else [c for c in cat.CLINICAS if c not in odonto])
+        return self.rng.choice(
+            odonto if tipo == "ATESTADO_ODONTOLOGICO" else [c for c in cat.CLINICAS if c not in odonto]
+        )
 
     def _dias(self, tipo: str) -> int:
         r = self.rng
@@ -441,31 +616,71 @@ class Gerador:
             return r.choice([1, 1, 2, 3])
         return 1
 
-    def novo_atestado(self, idc: int, tipo: str, inicio: date, dias: int, *, situacao: str = "VALIDADO_AUTOMATICO",
-                      origem: str = "CARGA", fora: bool = False, clinica_fora: bool = False, emissao: date | None = None,
-                      baixa: bool | None = None) -> dict:
+    def novo_atestado(
+        self,
+        idc: int,
+        tipo: str,
+        inicio: date,
+        dias: int,
+        *,
+        situacao: str = "VALIDADO_AUTOMATICO",
+        origem: str = "CARGA",
+        fora: bool = False,
+        clinica_fora: bool = False,
+        emissao: date | None = None,
+        baixa: bool | None = None,
+    ) -> dict:
         ida = self.novo_id("atestado")
         fim = inicio + timedelta(days=dias - 1)
         emissao = emissao or inicio
         id_prof, texto, info = self._profissional(tipo, fora)
         prazo = self.cal.somar_uteis(emissao, 2)
-        a = self.add("afastamento.atestado", id_atestado=ida, id_colaborador=idc, tipo=tipo, data_emissao=emissao, inicio=inicio,
-                     fim=fim, dias=dias, id_profissional=id_prof, profissional_texto=texto,
-                     clinica_texto=self._clinica(tipo, clinica_fora), origem_registro=origem, situacao_validacao=situacao,
-                     prazo_entrega_original=prazo, criado_em=dt(emissao, 10, self.rng.randint(0, 59)), id_caso_a0=None)
+        a = self.add(
+            "afastamento.atestado",
+            id_atestado=ida,
+            id_colaborador=idc,
+            tipo=tipo,
+            data_emissao=emissao,
+            inicio=inicio,
+            fim=fim,
+            dias=dias,
+            id_profissional=id_prof,
+            profissional_texto=texto,
+            clinica_texto=self._clinica(tipo, clinica_fora),
+            origem_registro=origem,
+            situacao_validacao=situacao,
+            prazo_entrega_original=prazo,
+            criado_em=dt(emissao, 10, self.rng.randint(0, 59)),
+            id_caso_a0=None,
+        )
         a["_prof"] = info
         self.ocupado[idc].append((inicio, fim, "atestado"))
         if baixa is None:
-            baixa = situacao not in ("REJEITADO", "EM_VALIDACAO_RH") and (prazo < self.R or self.rng.random() < 0.4)
+            baixa = situacao not in ("REJEITADO", "EM_VALIDACAO_RH") and (
+                prazo < self.R or self.rng.random() < 0.4
+            )
         if baixa:
             recebido = min(max(emissao, prazo - timedelta(days=self.rng.randint(0, 2))), self.R)
-            self.add("afastamento.baixa_fisica", id_atestado=ida, recebido_em=dt(recebido, 14, self.rng.randint(0, 59)),
-                     recebido_por="rh")
+            self.add(
+                "afastamento.baixa_fisica",
+                id_atestado=ida,
+                recebido_em=dt(recebido, 14, self.rng.randint(0, 59)),
+                recebido_por="rh",
+            )
         if fora:
-            self.add("afastamento.atestado_divergencia", id_divergencia=self.novo_id("div"), id_atestado=ida,
-                     tipo="PROFISSIONAL_FORA_DA_LISTA", campo="profissional", valor_documento=texto, valor_informado=None,
-                     resolvida_por="rh" if situacao in ("VALIDADO_RH", "REJEITADO") else None,
-                     resolvida_em=dt(emissao + timedelta(days=1), 11) if situacao in ("VALIDADO_RH", "REJEITADO") else None)
+            self.add(
+                "afastamento.atestado_divergencia",
+                id_divergencia=self.novo_id("div"),
+                id_atestado=ida,
+                tipo="PROFISSIONAL_FORA_DA_LISTA",
+                campo="profissional",
+                valor_documento=texto,
+                valor_informado=None,
+                resolvida_por="rh" if situacao in ("VALIDADO_RH", "REJEITADO") else None,
+                resolvida_em=dt(emissao + timedelta(days=1), 11)
+                if situacao in ("VALIDADO_RH", "REJEITADO")
+                else None,
+            )
         return a
 
     def atestados_naturais(self) -> None:
@@ -493,16 +708,28 @@ class Gerador:
             tipo = r.choices(TIPOS_ATESTADO, PESO_TIPO)[0]
             dias = self._dias(tipo)
             fim = d + timedelta(days=dias - 1)
-            if not self.ativo_em(c, d) or not self.ativo_em(c, fim) or not self.livre(idc, d - timedelta(days=1), fim + timedelta(days=1)):
+            if (
+                not self.ativo_em(c, d)
+                or not self.ativo_em(c, fim)
+                or not self.livre(idc, d - timedelta(days=1), fim + timedelta(days=1))
+            ):
                 continue
             fora = r.random() < 0.10
             if fora:
                 situacao = r.choices(["VALIDADO_RH", "REJEITADO"], [0.9, 0.1])[0]
             else:
-                situacao = r.choices(["VALIDADO_AUTOMATICO", "VALIDADO_RH", "REJEITADO"], [0.96, 0.03, 0.01])[0]
-            origem = "CARGA" if d < self.R - timedelta(days=120) else r.choice(["CHAT", "FORMULARIO", "FORMULARIO"])
+                situacao = r.choices(["VALIDADO_AUTOMATICO", "VALIDADO_RH", "REJEITADO"], [0.96, 0.03, 0.01])[
+                    0
+                ]
+            origem = (
+                "CARGA"
+                if d < self.R - timedelta(days=120)
+                else r.choice(["CHAT", "FORMULARIO", "FORMULARIO"])
+            )
             emissao = d if r.random() < 0.9 else d - timedelta(days=1)
-            self.novo_atestado(idc, tipo, d, dias, situacao=situacao, origem=origem, fora=fora, emissao=emissao)
+            self.novo_atestado(
+                idc, tipo, d, dias, situacao=situacao, origem=origem, fora=fora, emissao=emissao
+            )
             return
 
     def atestados_plantados(self) -> None:
@@ -512,7 +739,9 @@ class Gerador:
         # A3.1: ponto marcado durante o afastamento (3 casos).
         for idc, recuo in zip(PADROES["A3.1_ponto_no_afastamento"], [12, 9, 15], strict=True):
             ini = cal.anterior_util(R - timedelta(days=recuo))
-            a = self.novo_atestado(idc, "ATESTADO_MEDICO", ini, 3, origem="FORMULARIO" if idc != 22 else "CHAT")
+            a = self.novo_atestado(
+                idc, "ATESTADO_MEDICO", ini, 3, origem="FORMULARIO" if idc != 22 else "CHAT"
+            )
             self.plantado["A3.1"].append(a["id_atestado"])
             for k in range(3):
                 self.ponto_forcado.add((idc, ini + timedelta(days=k)))
@@ -524,12 +753,22 @@ class Gerador:
         # A3.5: original vencido sem baixa.
         for idc in PADROES["A3.5_original_sem_baixa"]:
             ini = cal.anterior_util(R - timedelta(days=self.rng.randint(10, 20)))
-            a = self.novo_atestado(idc, "ATESTADO_MEDICO", ini, self.rng.choice([1, 2, 3]), origem="CHAT", baixa=False)
+            a = self.novo_atestado(
+                idc, "ATESTADO_MEDICO", ini, self.rng.choice([1, 2, 3]), origem="CHAT", baixa=False
+            )
             self.plantado["A3.5"].append(a["id_atestado"])
         # A3.6: afastamento passando do 16º dia; e um de 30 dias sem exame de retorno.
-        a = self.novo_atestado(PADROES["A3.6_passa_16_dias"], "ATESTADO_MEDICO", R - timedelta(days=17), 25, origem="FORMULARIO")
+        a = self.novo_atestado(
+            PADROES["A3.6_passa_16_dias"], "ATESTADO_MEDICO", R - timedelta(days=17), 25, origem="FORMULARIO"
+        )
         self.plantado["A3.6_16_dias"].append(a["id_atestado"])
-        a = self.novo_atestado(PADROES["A3.6_retorno_sem_exame"], "ATESTADO_MEDICO", R - timedelta(days=33), 30, origem="FORMULARIO")
+        a = self.novo_atestado(
+            PADROES["A3.6_retorno_sem_exame"],
+            "ATESTADO_MEDICO",
+            R - timedelta(days=33),
+            30,
+            origem="FORMULARIO",
+        )
         self.plantado["A3.6_retorno"].append(a["id_atestado"])
 
     # ------------------------------------------------------------------ ponto
@@ -538,7 +777,9 @@ class Gerador:
         R, r = self.R, self.rng
         linhas = []
         ini = somar_meses(R, -6)
-        dias = [ini + timedelta(days=i) for i in range((R - ini).days) if self.cal.util(ini + timedelta(days=i))]
+        dias = [
+            ini + timedelta(days=i) for i in range((R - ini).days) if self.cal.util(ini + timedelta(days=i))
+        ]
         idp = 0
         for c in self.colab.values():
             idc = c["id_colaborador"]
@@ -559,8 +800,17 @@ class Gerador:
                 va = sa + timedelta(minutes=60 + r.randint(-3, 8))
                 s = j_fim + timedelta(minutes=r.randint(-5, 25) if r.random() < 0.9 else r.randint(30, 120))
                 idp += 1
-                linhas.append((idp, idc, d, e.time().replace(second=0), sa.time().replace(second=0),
-                               va.time().replace(second=0), s.time().replace(second=0)))
+                linhas.append(
+                    (
+                        idp,
+                        idc,
+                        d,
+                        e.time().replace(second=0),
+                        sa.time().replace(second=0),
+                        va.time().replace(second=0),
+                        s.time().replace(second=0),
+                    )
+                )
         self.resumo["ponto_linhas"] = len(linhas)
         return linhas
 
@@ -585,25 +835,52 @@ class Gerador:
             if atrasar and len(exames) > 1 and c["situacao"] == "ATIVO":
                 exames.pop()
             for tipo, real in exames[-3:] if len(exames) > 3 else exames:
-                self.add("cadastro.exame_colaborador", id_exame=self.novo_id("exame"), id_colaborador=idc, tipo=tipo,
-                         data_realizacao=real, data_vencimento=somar_meses(real, meses),
-                         resultado="APTO" if r.random() < 0.97 else "APTO_COM_RESTRICAO")
+                self.add(
+                    "cadastro.exame_colaborador",
+                    id_exame=self.novo_id("exame"),
+                    id_colaborador=idc,
+                    tipo=tipo,
+                    data_realizacao=real,
+                    data_vencimento=somar_meses(real, meses),
+                    resultado="APTO" if r.random() < 0.97 else "APTO_COM_RESTRICAO",
+                )
             if c["data_desligamento"]:
-                self.add("cadastro.exame_colaborador", id_exame=self.novo_id("exame"), id_colaborador=idc, tipo="DEMISSIONAL",
-                         data_realizacao=c["data_desligamento"] - timedelta(days=3), data_vencimento=None, resultado="APTO")
+                self.add(
+                    "cadastro.exame_colaborador",
+                    id_exame=self.novo_id("exame"),
+                    id_colaborador=idc,
+                    tipo="DEMISSIONAL",
+                    data_realizacao=c["data_desligamento"] - timedelta(days=3),
+                    data_vencimento=None,
+                    resultado="APTO",
+                )
             # Vacinas
             for ano in (R.year - 1, R.year):
                 camp = date(ano, 4, 20) + timedelta(days=r.randint(0, 30))
                 if camp < R and r.random() < 0.7 and self.ativo_em(c, camp):
-                    self.add("cadastro.vacinacao_colaborador", id_vacinacao=self.novo_id("vacina"), id_colaborador=idc,
-                             vacina="Influenza", dose="Dose anual", data_aplicacao=camp, data_proxima=somar_meses(camp, 12))
+                    self.add(
+                        "cadastro.vacinacao_colaborador",
+                        id_vacinacao=self.novo_id("vacina"),
+                        id_colaborador=idc,
+                        vacina="Influenza",
+                        dose="Dose anual",
+                        data_aplicacao=camp,
+                        data_proxima=somar_meses(camp, 12),
+                    )
             if r.random() < 0.4:
                 base = c["data_admissao"] + timedelta(days=r.randint(5, 60))
                 for k, dose in enumerate(["1ª dose", "2ª dose", "3ª dose"]):
                     dd = base + timedelta(days=[0, 30, 180][k])
                     if dd < R:
-                        self.add("cadastro.vacinacao_colaborador", id_vacinacao=self.novo_id("vacina"), id_colaborador=idc,
-                                 vacina="Hepatite B", dose=dose, data_aplicacao=dd, data_proxima=None)
+                        self.add(
+                            "cadastro.vacinacao_colaborador",
+                            id_vacinacao=self.novo_id("vacina"),
+                            id_colaborador=idc,
+                            vacina="Hepatite B",
+                            dose=dose,
+                            data_aplicacao=dd,
+                            data_proxima=None,
+                        )
             # Treinamentos obrigatórios do cargo
             for idt in self.trein_cargo[c["id_cargo"]]:
                 val = self.trein_validade[idt]
@@ -612,12 +889,23 @@ class Gerador:
                 while val and somar_meses(d, val) <= fim_v:
                     d = somar_meses(d, val) - timedelta(days=r.randint(0, 20))
                     realizacoes.append(d)
-                if val and idc > RESERVADOS_ATE and r.random() < 0.06 and len(realizacoes) > 1 and c["situacao"] == "ATIVO":
+                if (
+                    val
+                    and idc > RESERVADOS_ATE
+                    and r.random() < 0.06
+                    and len(realizacoes) > 1
+                    and c["situacao"] == "ATIVO"
+                ):
                     realizacoes.pop()  # renovação atrasada → vencido
                 for d in realizacoes[-2:]:
-                    self.add("cadastro.colaborador_treinamento", id_colaborador_treinamento=self.novo_id("trein"),
-                             id_colaborador=idc, id_treinamento=idt, data_realizacao=d,
-                             data_vencimento=somar_meses(d, val) if val else None)
+                    self.add(
+                        "cadastro.colaborador_treinamento",
+                        id_colaborador_treinamento=self.novo_id("trein"),
+                        id_colaborador=idc,
+                        id_treinamento=idt,
+                        data_realizacao=d,
+                        data_vencimento=somar_meses(d, val) if val else None,
+                    )
         _ = sem_retorno  # o colaborador 82 não recebe exame de retorno (padrão A3.6)
 
     def epis(self) -> None:
@@ -640,23 +928,45 @@ class Gerador:
                     entregas.append(d)
                     d -= timedelta(days=vida)
                 for d in entregas:
-                    self.add("apoio.entrega_epi", id_entrega_epi=self.novo_id("entrega_epi"), id_colaborador=idc, id_epi=ide,
-                             data_entrega=d, data_troca_prevista=d + timedelta(days=vida), quantidade=1)
+                    self.add(
+                        "apoio.entrega_epi",
+                        id_entrega_epi=self.novo_id("entrega_epi"),
+                        id_colaborador=idc,
+                        id_epi=ide,
+                        data_entrega=d,
+                        data_troca_prevista=d + timedelta(days=vida),
+                        quantidade=1,
+                    )
         # Solicitações de EPI
         for _ in range(25):
             c = r.choice([c for c in self.ativos if c["id_colaborador"] > RESERVADOS_ATE])
             aberta = self.agora - timedelta(days=r.randint(10, 180), hours=r.randint(0, 8))
-            self.add("apoio.solicitacao_epi", id_solicitacao=self.novo_id("solic"), id_colaborador=c["id_colaborador"],
-                     id_epi=r.choice(self.epis_cargo[c["id_cargo"]]), motivo=r.choice(["AVARIA", "AVARIA", "PERDA", "TAMANHO"]),
-                     descricao="Relato pelo chat do SinergIA", status=r.choice(["ATENDIDA"] * 9 + ["CANCELADA"]),
-                     aberta_em=aberta, atendida_em=aberta + timedelta(hours=r.randint(4, 60)))
+            self.add(
+                "apoio.solicitacao_epi",
+                id_solicitacao=self.novo_id("solic"),
+                id_colaborador=c["id_colaborador"],
+                id_epi=r.choice(self.epis_cargo[c["id_cargo"]]),
+                motivo=r.choice(["AVARIA", "AVARIA", "PERDA", "TAMANHO"]),
+                descricao="Relato pelo chat do SinergIA",
+                status=r.choice(["ATENDIDA"] * 9 + ["CANCELADA"]),
+                aberta_em=aberta,
+                atendida_em=aberta + timedelta(hours=r.randint(4, 60)),
+            )
         self.plantado["A3.4_solicitacoes"] = []
         for idc, horas in zip(PADROES["A3.4_solicitacao_parada"], [26, 50, 75], strict=True):
             c = self.colab[idc]
             ids = self.novo_id("solic")
-            self.add("apoio.solicitacao_epi", id_solicitacao=ids, id_colaborador=idc, id_epi=self.epis_cargo[c["id_cargo"]][0],
-                     motivo="AVARIA", descricao="Luva rasgou durante o turno", status="ABERTA",
-                     aberta_em=self.agora - timedelta(hours=horas), atendida_em=None)
+            self.add(
+                "apoio.solicitacao_epi",
+                id_solicitacao=ids,
+                id_colaborador=idc,
+                id_epi=self.epis_cargo[c["id_cargo"]][0],
+                motivo="AVARIA",
+                descricao="Luva rasgou durante o turno",
+                status="ABERTA",
+                aberta_em=self.agora - timedelta(hours=horas),
+                atendida_em=None,
+            )
             self.plantado["A3.4_solicitacoes"].append(ids)
 
     # ------------------------------------------------------------------ benefícios e bem-estar
@@ -670,18 +980,38 @@ class Gerador:
                     ini = c["data_admissao"] + timedelta(days=r.randint(0, 120))
                     if ini >= R:
                         continue
-                    cancel = c["data_desligamento"] or (R - timedelta(days=r.randint(5, 200)) if r.random() < 0.04 else None)
+                    cancel = c["data_desligamento"] or (
+                        R - timedelta(days=r.randint(5, 200)) if r.random() < 0.04 else None
+                    )
                     if cancel and cancel <= ini:
                         cancel = None
-                    self.add("cadastro.colaborador_beneficio", id_colaborador=c["id_colaborador"], id_beneficio=self.benef_id[nome],
-                             aderido_em=ini, cancelado_em=cancel)
+                    self.add(
+                        "cadastro.colaborador_beneficio",
+                        id_colaborador=c["id_colaborador"],
+                        id_beneficio=self.benef_id[nome],
+                        aderido_em=ini,
+                        cancelado_em=cancel,
+                    )
         for i, (nome, desc, dur, inter) in enumerate(cat.TIPOS_PAUSA, 1):
-            self.add("bem_estar.tipo_pausa", id_tipo_pausa=i, nome=nome, descricao=desc, duracao_min=dur, intervalo_min=inter)
+            self.add(
+                "bem_estar.tipo_pausa",
+                id_tipo_pausa=i,
+                nome=nome,
+                descricao=desc,
+                duracao_min=dur,
+                intervalo_min=inter,
+            )
         for c in self.ativos:
             if r.random() < 0.4:
                 tipos = sorted(r.sample(range(1, len(cat.TIPOS_PAUSA) + 1), r.randint(1, 3)))
-                self.add("bem_estar.preferencia_pausa", id_colaborador=c["id_colaborador"], ativo=r.random() < 0.9,
-                         intervalo_min=r.choice([60, 90, 120, 180]), tipos=tipos, atualizado_em=dt(R - timedelta(days=r.randint(1, 90))))
+                self.add(
+                    "bem_estar.preferencia_pausa",
+                    id_colaborador=c["id_colaborador"],
+                    ativo=r.random() < 0.9,
+                    intervalo_min=r.choice([60, 90, 120, 180]),
+                    tipos=tipos,
+                    atualizado_em=dt(R - timedelta(days=r.randint(1, 90))),
+                )
         prefs = self.t["bem_estar.preferencia_pausa"]
         for k in range(1, 4):
             d = R - timedelta(days=k)
@@ -693,9 +1023,16 @@ class Gerador:
                 c = self.colab[p["id_colaborador"]]
                 hora = (datetime.combine(d, c["jornada_inicio"]) + timedelta(hours=2)).replace(tzinfo=FUSO)
                 tp = p["tipos"][0]
-                self.add("bem_estar.lembrete", id_lembrete=self.novo_id("lembrete"), id_colaborador=c["id_colaborador"],
-                         id_tipo_pausa=tp, agendado_para=hora, chave_origem=f"pausa:{c['id_colaborador']}:{hora.isoformat()}",
-                         texto=f"Hora da pausa: {cat.TIPOS_PAUSA[tp - 1][0].lower()}.", criado_em=hora - timedelta(minutes=15))
+                self.add(
+                    "bem_estar.lembrete",
+                    id_lembrete=self.novo_id("lembrete"),
+                    id_colaborador=c["id_colaborador"],
+                    id_tipo_pausa=tp,
+                    agendado_para=hora,
+                    chave_origem=f"pausa:{c['id_colaborador']}:{hora.isoformat()}",
+                    texto=f"Hora da pausa: {cat.TIPOS_PAUSA[tp - 1][0].lower()}.",
+                    criado_em=hora - timedelta(minutes=15),
+                )
         comp = R.replace(day=1)
         nomes = list(cat.BENEFICIOS)
         for c in r.sample(self.ativos, 120):
@@ -703,26 +1040,71 @@ class Gerador:
             probs = sorted([round(r.uniform(0.35, 0.95), 3) for _ in range(3)], reverse=True)
             for pos, (nome, p) in enumerate(zip(escolhidos, probs, strict=True), 1):
                 resp = r.choices([None, "ACEITA", "RECUSADA"], [0.6, 0.25, 0.15])[0]
-                self.add("bem_estar.recomendacao_beneficio", id_recomendacao=self.novo_id("recom"), id_colaborador=c["id_colaborador"],
-                         id_beneficio=self.benef_id[nome], competencia=comp, posicao=pos, probabilidade=p,
-                         explicacao=f"Colaboradores com perfil parecido costumam aproveitar: {nome.lower()}.",
-                         resposta=resp, respondido_em=dt(R - timedelta(days=r.randint(0, 10))) if resp else None)
+                self.add(
+                    "bem_estar.recomendacao_beneficio",
+                    id_recomendacao=self.novo_id("recom"),
+                    id_colaborador=c["id_colaborador"],
+                    id_beneficio=self.benef_id[nome],
+                    competencia=comp,
+                    posicao=pos,
+                    probabilidade=p,
+                    explicacao=f"Colaboradores com perfil parecido costumam aproveitar: {nome.lower()}.",
+                    resposta=resp,
+                    respondido_em=dt(R - timedelta(days=r.randint(0, 10))) if resp else None,
+                )
 
     # ------------------------------------------------------------------ alertas e avisos (apoio)
-    def alerta(self, codigo, escopo, motivo, prioridade, destino, chave, *, idc=None, id_setor=None, metrica=None,
-               status="ABERTO", criado=None, historico=()):
+    def alerta(
+        self,
+        codigo,
+        escopo,
+        motivo,
+        prioridade,
+        destino,
+        chave,
+        *,
+        idc=None,
+        id_setor=None,
+        metrica=None,
+        status="ABERTO",
+        criado=None,
+        historico=(),
+    ):
         ida = self.novo_id("alerta")
         criado = criado or self.agora - timedelta(hours=self.rng.randint(1, 20))
         mn, mv, me = metrica or (None, None, None)
-        self.add("apoio.alerta", id_alerta=ida, codigo=codigo, escopo=escopo, id_colaborador=idc, id_setor=id_setor, motivo=motivo,
-                 metrica_nome=mn, metrica_valor=mv, metrica_esperado=me, prioridade=prioridade, destino=destino, status=status,
-                 chave_dedup=chave, criado_em=criado, atualizado_em=criado)
+        self.add(
+            "apoio.alerta",
+            id_alerta=ida,
+            codigo=codigo,
+            escopo=escopo,
+            id_colaborador=idc,
+            id_setor=id_setor,
+            motivo=motivo,
+            metrica_nome=mn,
+            metrica_valor=mv,
+            metrica_esperado=me,
+            prioridade=prioridade,
+            destino=destino,
+            status=status,
+            chave_dedup=chave,
+            criado_em=criado,
+            atualizado_em=criado,
+        )
         de = "ABERTO"
         t = criado
         for para in historico:
             t = t + timedelta(hours=self.rng.randint(2, 30))
-            self.add("apoio.alerta_historico", id_alerta_historico=self.novo_id("alerta_hist"), id_alerta=ida, status_de=de,
-                     status_para=para, quem=self.rng.choice(["rh", "tst"]), observacao="Tratado pela equipe", ocorrido_em=t)
+            self.add(
+                "apoio.alerta_historico",
+                id_alerta_historico=self.novo_id("alerta_hist"),
+                id_alerta=ida,
+                status_de=de,
+                status_para=para,
+                quem=self.rng.choice(["rh", "tst"]),
+                observacao="Tratado pela equipe",
+                ocorrido_em=t,
+            )
             de = para
         return ida
 
@@ -731,32 +1113,80 @@ class Gerador:
         at = {a["id_atestado"]: a for a in self.t["afastamento.atestado"]}
         for ida in self.plantado["A3.1"]:
             a = at[ida]
-            self.alerta("A3.1", "COLABORADOR", f"Ponto registrado durante o afastamento (atestado nº {ida}, {br(a['inicio'])} a {br(a['fim'])}).",
-                        "ALTA", "RH", f"A3.1:atestado:{ida}", idc=a["id_colaborador"], metrica=("marcacoes_no_periodo", 3, 0))
+            self.alerta(
+                "A3.1",
+                "COLABORADOR",
+                f"Ponto registrado durante o afastamento (atestado nº {ida}, {br(a['inicio'])} a {br(a['fim'])}).",
+                "ALTA",
+                "RH",
+                f"A3.1:atestado:{ida}",
+                idc=a["id_colaborador"],
+                metrica=("marcacoes_no_periodo", 3, 0),
+            )
         soldagem = self.setor_id["Soldagem"]
-        self.alerta("A3.2", "SETOR", "4 atestados no setor Soldagem nos últimos 7 dias.", "MEDIA", "SESMT",
-                    f"A3.2:setor:{soldagem}:{R.isoformat()}", id_setor=soldagem, metrica=("atestados_7_dias", 4, 3))
-        per = {p["id_colaborador"]: p for p in self.t["cadastro.periodo_aquisitivo"]
-               if p["id_colaborador"] in PADROES["A3.3_concessivo_vencendo"] and p["limite_concessivo"] > R}
+        self.alerta(
+            "A3.2",
+            "SETOR",
+            "4 atestados no setor Soldagem nos últimos 7 dias.",
+            "MEDIA",
+            "SESMT",
+            f"A3.2:setor:{soldagem}:{R.isoformat()}",
+            id_setor=soldagem,
+            metrica=("atestados_7_dias", 4, 3),
+        )
+        per = {
+            p["id_colaborador"]: p
+            for p in self.t["cadastro.periodo_aquisitivo"]
+            if p["id_colaborador"] in PADROES["A3.3_concessivo_vencendo"] and p["limite_concessivo"] > R
+        }
         for idc in PADROES["A3.3_concessivo_vencendo"]:
             p = per[idc]
             dias = (p["limite_concessivo"] - R).days
-            self.alerta("A3.3", "COLABORADOR", f"Período concessivo vence em {dias} dias ({br(p['limite_concessivo'])}) sem férias marcadas.",
-                        "ALTA" if dias < 30 else "MEDIA", "RH", f"A3.3:periodo:{p['id_periodo']}", idc=idc,
-                        metrica=("dias_para_vencer", dias, 60))
+            self.alerta(
+                "A3.3",
+                "COLABORADOR",
+                f"Período concessivo vence em {dias} dias ({br(p['limite_concessivo'])}) sem férias marcadas.",
+                "ALTA" if dias < 30 else "MEDIA",
+                "RH",
+                f"A3.3:periodo:{p['id_periodo']}",
+                idc=idc,
+                metrica=("dias_para_vencer", dias, 60),
+            )
         info = self.resumo["A3.3_setor_ferias"]
         exped = self.setor_id[PADROES["A3.3_setor_ferias"]]
         pct = round(100 * info["em_ferias_mes_seguinte"] / info["membros"], 1)
-        self.alerta("A3.3", "SETOR", f"{pct}% do setor Expedição de férias no mês que vem.", "MEDIA", "GESTOR",
-                    f"A3.3:setor:{exped}:{somar_meses(R.replace(day=1), 1).isoformat()}", id_setor=exped, metrica=("pct_ferias", pct, 30))
+        self.alerta(
+            "A3.3",
+            "SETOR",
+            f"{pct}% do setor Expedição de férias no mês que vem.",
+            "MEDIA",
+            "GESTOR",
+            f"A3.3:setor:{exped}:{somar_meses(R.replace(day=1), 1).isoformat()}",
+            id_setor=exped,
+            metrica=("pct_ferias", pct, 30),
+        )
         epi_nome = {e["id_epi"]: e["nome"] for e in self.t["cadastro.epi"]}
         for idc in PADROES["A3.4_epi_nunca_entregue"] + PADROES["A3.4_epi_troca_vencida"]:
             ide = self.epis_cargo[self.colab[idc]["id_cargo"]][0]
             nunca = idc in PADROES["A3.4_epi_nunca_entregue"]
-            self.alerta("A3.4", "COLABORADOR", f"{epi_nome[ide]}: {'nunca entregue' if nunca else 'troca vencida'}.", "MEDIA", "TST",
-                        f"A3.4:epi:{idc}:{ide}", idc=idc)
+            self.alerta(
+                "A3.4",
+                "COLABORADOR",
+                f"{epi_nome[ide]}: {'nunca entregue' if nunca else 'troca vencida'}.",
+                "MEDIA",
+                "TST",
+                f"A3.4:epi:{idc}:{ide}",
+                idc=idc,
+            )
         for ide in PADROES["A3.4_ca_vencendo"]:
-            self.alerta("A3.4", "EMPRESA", f"CA do EPI {epi_nome[ide]} vence em breve.", "MEDIA", "TST", f"A3.4:ca:{ide}")
+            self.alerta(
+                "A3.4",
+                "EMPRESA",
+                f"CA do EPI {epi_nome[ide]} vence em breve.",
+                "MEDIA",
+                "TST",
+                f"A3.4:ca:{ide}",
+            )
         horas_paradas = {}
         for ids in self.plantado["A3.4_solicitacoes"]:
             s = next(s for s in self.t["apoio.solicitacao_epi"] if s["id_solicitacao"] == ids)
@@ -765,41 +1195,104 @@ class Gerador:
             s = next(s for s in self.t["apoio.solicitacao_epi"] if s["id_solicitacao"] == ids)
             # As duas mais antigas são também os "alertas sem resposta há mais de 48 h" (A3.7).
             criado = self.agora - timedelta(hours=[2, 49, 72][k])
-            self.alerta("A3.4", "COLABORADOR", f"Solicitação de EPI nº {ids} parada há {int(h)} h.", "ALTA", "TST",
-                        f"A3.4:solicitacao:{ids}", idc=s["id_colaborador"], metrica=("horas_parada", int(h), 24), criado=criado)
-        self.plantado["A3.7"] = [a["id_alerta"] for a in self.t["apoio.alerta"] if a["criado_em"] < self.agora - timedelta(hours=48)]
+            self.alerta(
+                "A3.4",
+                "COLABORADOR",
+                f"Solicitação de EPI nº {ids} parada há {int(h)} h.",
+                "ALTA",
+                "TST",
+                f"A3.4:solicitacao:{ids}",
+                idc=s["id_colaborador"],
+                metrica=("horas_parada", int(h), 24),
+                criado=criado,
+            )
+        self.plantado["A3.7"] = [
+            a["id_alerta"]
+            for a in self.t["apoio.alerta"]
+            if a["criado_em"] < self.agora - timedelta(hours=48)
+        ]
         for ida in self.plantado["A3.5"]:
             a = at[ida]
-            self.alerta("A3.5", "COLABORADOR", f"Original do atestado nº {ida} não entregue (prazo {br(a['prazo_entrega_original'])}).",
-                        "MEDIA", "RH", f"A3.5:atestado:{ida}", idc=a["id_colaborador"])
+            self.alerta(
+                "A3.5",
+                "COLABORADOR",
+                f"Original do atestado nº {ida} não entregue (prazo {br(a['prazo_entrega_original'])}).",
+                "MEDIA",
+                "RH",
+                f"A3.5:atestado:{ida}",
+                idc=a["id_colaborador"],
+            )
         a = at[self.plantado["A3.6_16_dias"][0]]
-        self.alerta("A3.6", "COLABORADOR", f"Afastamento passou do 16º dia (desde {br(a['inicio'])}): encaminhar ao INSS.", "CRITICA", "RH",
-                    f"A3.6:16dias:{a['id_atestado']}", idc=a["id_colaborador"], metrica=("dias_afastado", (R - a["inicio"]).days + 1, 15))
+        self.alerta(
+            "A3.6",
+            "COLABORADOR",
+            f"Afastamento passou do 16º dia (desde {br(a['inicio'])}): encaminhar ao INSS.",
+            "CRITICA",
+            "RH",
+            f"A3.6:16dias:{a['id_atestado']}",
+            idc=a["id_colaborador"],
+            metrica=("dias_afastado", (R - a["inicio"]).days + 1, 15),
+        )
         a = at[self.plantado["A3.6_retorno"][0]]
-        self.alerta("A3.6", "COLABORADOR", f"Retorno após 30 dias de afastamento sem exame de retorno ao trabalho (fim {br(a['fim'])}).",
-                    "ALTA", "SESMT", f"A3.6:retorno:{a['id_atestado']}", idc=a["id_colaborador"])
+        self.alerta(
+            "A3.6",
+            "COLABORADOR",
+            f"Retorno após 30 dias de afastamento sem exame de retorno ao trabalho (fim {br(a['fim'])}).",
+            "ALTA",
+            "SESMT",
+            f"A3.6:retorno:{a['id_atestado']}",
+            idc=a["id_colaborador"],
+        )
         antigo = self.plantado["A3.7"][-1]
-        self.alerta("A3.7", "EMPRESA", f"Alerta nº {antigo} sem resposta há mais de 48 h.", "ALTA", "RH", f"A3.7:alerta:{antigo}",
-                    criado=self.agora - timedelta(hours=1))
+        self.alerta(
+            "A3.7",
+            "EMPRESA",
+            f"Alerta nº {antigo} sem resposta há mais de 48 h.",
+            "ALTA",
+            "RH",
+            f"A3.7:alerta:{antigo}",
+            criado=self.agora - timedelta(hours=1),
+        )
         # Histórico resolvido
         r = self.rng
         for k in range(25):
             codigo = r.choice(["A3.1", "A3.2", "A3.3", "A3.4", "A3.5", "A3.6"])
             c = r.choice([c for c in self.ativos if c["id_colaborador"] > RESERVADOS_ATE])
             fim = r.choice(["RESOLVIDO"] * 4 + ["DESCARTADO"])
-            self.alerta(codigo, "COLABORADOR", "Alerta antigo já tratado.", r.choice(["BAIXA", "MEDIA"]), r.choice(["RH", "TST", "SESMT"]),
-                        f"historico:{k}", idc=c["id_colaborador"], status=fim,
-                        criado=self.agora - timedelta(days=r.randint(20, 300)), historico=("EM_ANALISE", fim))
+            self.alerta(
+                codigo,
+                "COLABORADOR",
+                "Alerta antigo já tratado.",
+                r.choice(["BAIXA", "MEDIA"]),
+                r.choice(["RH", "TST", "SESMT"]),
+                f"historico:{k}",
+                idc=c["id_colaborador"],
+                status=fim,
+                criado=self.agora - timedelta(days=r.randint(20, 300)),
+                historico=("EM_ANALISE", fim),
+            )
         # Avisos (antes do prazo)
         for k in range(60):
             c = r.choice([c for c in self.ativos if c["id_colaborador"] > RESERVADOS_ATE])
-            tipo, titulo = r.choice([("exame_vencendo", "Seu exame periódico vence em breve"),
-                                     ("epi_troca", "Está na hora de trocar um EPI"),
-                                     ("original_prazo", "Entregue o original do atestado")])
+            tipo, titulo = r.choice(
+                [
+                    ("exame_vencendo", "Seu exame periódico vence em breve"),
+                    ("epi_troca", "Está na hora de trocar um EPI"),
+                    ("original_prazo", "Entregue o original do atestado"),
+                ]
+            )
             prazo = R + timedelta(days=r.randint(1, 30))
-            self.add("apoio.aviso", id_aviso=self.novo_id("aviso"), id_colaborador=c["id_colaborador"], tipo=tipo, prazo=prazo,
-                     chave_dedup=f"{tipo}:{c['id_colaborador']}:{prazo.isoformat()}:{k}", titulo=titulo,
-                     texto=f"Prazo: {br(prazo)}.", criado_em=self.agora - timedelta(days=r.randint(0, 20)))
+            self.add(
+                "apoio.aviso",
+                id_aviso=self.novo_id("aviso"),
+                id_colaborador=c["id_colaborador"],
+                tipo=tipo,
+                prazo=prazo,
+                chave_dedup=f"{tipo}:{c['id_colaborador']}:{prazo.isoformat()}:{k}",
+                titulo=titulo,
+                texto=f"Prazo: {br(prazo)}.",
+                criado_em=self.agora - timedelta(days=r.randint(0, 20)),
+            )
 
     # ------------------------------------------------------------------ histórico do A0
     def historico_a0(self, pasta_arquivos: str | None) -> None:

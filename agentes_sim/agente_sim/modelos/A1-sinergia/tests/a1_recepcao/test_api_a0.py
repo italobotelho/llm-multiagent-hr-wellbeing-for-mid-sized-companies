@@ -209,3 +209,72 @@ def test_painel_processa_a_amostra_sintetica(cliente, monkeypatch):
     resultado = Resultado.model_validate(resposta.json())
     assert resultado.estado_proposto == "RECEBIDO", resultado.erro
     assert resultado.payload["atestado_extraido"]["dias"] is not None
+
+
+@pytest.mark.parametrize("profissional_payload", [None, {"conselho": "CRM", "numero": None, "uf": None}])
+def test_atestado_sem_profissional_vai_para_revisao_humana(monkeypatch, profissional_payload):
+    """Decisão 4: com exigir_profissional=False, ausência de profissional escala ao RH e nunca aprova."""
+    from sinergia.agentes.a1_recepcao import registro_a0
+
+    divergencias_gravadas = []
+
+    class _FakeCursor:
+        def __init__(self, row=None):
+            self._row = row
+
+        def fetchone(self):
+            return self._row
+
+    class _FakeConn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, sql, params=None):
+            sql_l = " ".join(sql.lower().split())
+            if "from afastamento.resultado_a1" in sql_l:
+                return _FakeCursor(None)
+            if "from afastamento.atestado" in sql_l:
+                return _FakeCursor(None)
+            if "from cadastro.colaborador" in sql_l:
+                return _FakeCursor(
+                    {
+                        "nome": "Carla Souza",
+                        "data_admissao": datetime(2020, 1, 1).date(),
+                        "data_desligamento": None,
+                    }
+                )
+            if "from cadastro.profissional_saude" in sql_l:
+                return _FakeCursor(None)
+            if "insert into afastamento.atestado_divergencia" in sql_l:
+                divergencias_gravadas.append(params)
+                return _FakeCursor(None)
+            if "insert into afastamento.atestado " in sql_l:
+                return _FakeCursor({"id_atestado": 777})
+            return _FakeCursor(None)
+
+    monkeypatch.setattr(registro_a0.psycopg, "connect", lambda *a, **kw: _FakeConn())
+    reg = registro_a0.RegistroA0("host=fake dbname=sinergia user=a1_recepcao", None, 2)
+    t = tarefa(
+        "a1.confirmar",
+        payload={
+            "atestado_confirmado": {
+                "tipo": "ATESTADO_MEDICO",
+                "inicio": "2026-11-23",
+                "dias": 2,
+                "data_emissao": "2026-11-23",
+                "profissional": profissional_payload,
+                "nome_no_documento": "Carla Souza",
+            },
+            "campos_corrigidos": [],
+        },
+    )
+    res = reg.executar(t, lambda: {})
+    assert res.status == "PRECISA_HUMANO"
+    assert res.estado_proposto == "EM_VALIDACAO_RH"
+    assert res.payload["situacao_validacao"] == "EM_VALIDACAO_RH"
+    assert any(d["tipo"] == "PROFISSIONAL_FORA_DA_LISTA" for d in res.payload["divergencias"])
+    assert any(ev.tipo == "atestado.em_validacao_rh" for ev in res.eventos)
+    assert any(p[1] == "PROFISSIONAL_FORA_DA_LISTA" for p in divergencias_gravadas)

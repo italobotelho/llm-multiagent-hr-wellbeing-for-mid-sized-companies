@@ -27,7 +27,7 @@ REVOKE SELECT ON afastamento.resultado_a1 FROM a0_orquestrador;
 GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA orquestracao, configuracao TO a0_orquestrador;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA orquestracao, configuracao, cadastro TO a0_orquestrador;
 -- Tabelas só inserção: além do trigger, sem UPDATE/DELETE.
-REVOKE UPDATE, DELETE ON orquestracao.caso_transicao, orquestracao.log_acesso, configuracao.historico FROM a0_orquestrador;
+REVOKE UPDATE, DELETE ON orquestracao.caso_transicao, orquestracao.log_acesso, orquestracao.chamada_llm, configuracao.historico FROM a0_orquestrador;
 GRANT INSERT, UPDATE, DELETE ON cadastro.usuario, cadastro.usuario_setor, cadastro.profissional_saude,
   cadastro.clinica, cadastro.parametro_sistema TO a0_orquestrador;
 -- Só as colunas de contato do colaborador (GRANT por coluna).
@@ -48,8 +48,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA afastamento TO a1_r
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA afastamento TO a1_recepcao;
 
 -- ============ a2_bem_estar (agente real, futuro) ============
-GRANT USAGE ON SCHEMA cadastro, bem_estar, apoio TO a2_bem_estar;
+GRANT USAGE ON SCHEMA cadastro, afastamento, bem_estar, apoio TO a2_bem_estar;
 GRANT SELECT ON ALL TABLES IN SCHEMA cadastro TO a2_bem_estar;
+GRANT SELECT (id_atestado, id_colaborador, inicio, fim, situacao_validacao) ON afastamento.atestado TO a2_bem_estar;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA bem_estar TO a2_bem_estar;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA bem_estar TO a2_bem_estar;
 GRANT SELECT, INSERT ON apoio.solicitacao_epi TO a2_bem_estar;

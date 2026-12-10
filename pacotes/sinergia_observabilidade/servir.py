@@ -33,12 +33,14 @@ def main(argv: list[str] | None = None) -> None:
     comando: list[str] = []
     if "--" in argv:
         i = argv.index("--")
-        argv, comando = argv[:i], argv[i + 1:]
+        argv, comando = argv[:i], argv[i + 1 :]
     p = argparse.ArgumentParser(prog="sinergia_observabilidade.servir")
     p.add_argument("--servico", default=os.environ.get("OBS_SERVICO"))
     p.add_argument("--app", required=True, help="modulo:atributo do app FastAPI")
     p.add_argument("--adaptador", choices=["a1", "a2"], default=None)
-    p.add_argument("--principal", default=None, help="modulo:funcao que sobe o servidor (em vez de `-- uvicorn ...`)")
+    p.add_argument(
+        "--principal", default=None, help="modulo:funcao que sobe o servidor (em vez de `-- uvicorn ...`)"
+    )
     args = p.parse_args(argv)
     servico = (args.servico or os.environ.get("AGENTE", "agente")).lower()
     # Sem logging.basicConfig: o formato e o nível dos logs do agente continuam os de antes.
@@ -54,7 +56,9 @@ def main(argv: list[str] | None = None) -> None:
 
                 adaptadores.aplicar(args.adaptador)
     except Exception as exc:  # noqa: BLE001 — a observabilidade nunca impede o agente de subir
-        log.warning("observabilidade não aplicada (%s: %s); subindo o agente sem ela", exc.__class__.__name__, exc)
+        log.warning(
+            "observabilidade não aplicada (%s: %s); subindo o agente sem ela", exc.__class__.__name__, exc
+        )
 
     if args.principal:
         _importar(args.principal)()

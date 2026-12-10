@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AnaliseConversaA1,
@@ -70,9 +69,7 @@ def test_curto_circuito_ocr_ilegivel_ou_vazio_nao_chama_llm() -> None:
     assert dec2.usou_llm is False
 
     # 3. Confiança média do OCR abaixo do mínimo (0.30)
-    ext3, dec3 = extrair_atestado_via_llm(
-        "ATESTADO MEDICO", llm=mock, confianca_media_ocr=0.10
-    )
+    ext3, dec3 = extrair_atestado_via_llm("ATESTADO MEDICO", llm=mock, confianca_media_ocr=0.10)
     assert ext3.legibilidade == "ilegivel"
     assert dec3.usou_llm is False
     assert dec3.confianca == 0.10
@@ -105,9 +102,7 @@ def test_mock_llm_extracao_politica_cid_e_limiar_confianca() -> None:
     assert dec_com.usou_llm is True
     assert dec_com.modelo == "mock/sinergia-a1"
 
-    ext_sem_cid, _ = extrair_atestado_via_llm(
-        texto_carla, llm=mock, extrair_cid=False, limiar_confianca=0.8
-    )
+    ext_sem_cid, _ = extrair_atestado_via_llm(texto_carla, llm=mock, extrair_cid=False, limiar_confianca=0.8)
     assert ext_sem_cid.cid is None
     assert mock.chamadas == 2
 
@@ -157,9 +152,7 @@ def test_mock_llm_extracao_politica_cid_e_limiar_confianca() -> None:
             },
         )
     )
-    ext_rebaixado, dec_reb = extrair_atestado_via_llm(
-        texto_carla, llm=mock_baixo, limiar_confianca=0.8
-    )
+    ext_rebaixado, dec_reb = extrair_atestado_via_llm(texto_carla, llm=mock_baixo, limiar_confianca=0.8)
     assert ext_rebaixado.legibilidade == "ilegivel"
     assert ext_rebaixado.periodo.inicio is None
     assert ext_rebaixado.profissional.numero is None
@@ -174,12 +167,8 @@ def test_fallback_with_structured_output_sem_argumento_method() -> None:
             return AtestadoExtraido(
                 legibilidade="ok",
                 nome_no_documento="Carla Souza",
-                periodo=PeriodoAfastamento(
-                    inicio=date(2026, 11, 9), fim=date(2026, 11, 11)
-                ),
-                profissional=ProfissionalExtraido(
-                    conselho="CRM", numero="123456", uf="SP"
-                ),
+                periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
+                profissional=ProfissionalExtraido(conselho="CRM", numero="123456", uf="SP"),
             )
 
     class _MockSemMethod:
@@ -188,7 +177,10 @@ def test_fallback_with_structured_output_sem_argumento_method() -> None:
         def with_structured_output(self, _schema: type[Any]) -> _RunnableSimples:
             return _RunnableSimples()
 
-    ext, dec = extrair_atestado_via_llm("ATESTADO", llm=_MockSemMethod())
+    ext, dec = extrair_atestado_via_llm(
+        "ATESTADO Carla Souza 09/11/2026 a 11/11/2026 CRM/SP 123456",
+        llm=_MockSemMethod(),
+    )
     assert ext.legibilidade == "ok"
     assert dec.modelo == "custom/sem-method"
     assert dec.confianca == 0.92
@@ -252,17 +244,15 @@ def test_obter_cliente_llm_valida_chave_e_reutiliza_instancia_cacheada() -> None
 
 
 @pytest.mark.skipif(
-    not (_CFG.groq_api_key and ATESTADO_CARLA_PNG.is_file()),
-    reason="GROQ_API_KEY ou .storage/atestados/atestado_carla_105.png indisponível.",
+    not (_CFG.groq_ativo and ATESTADO_CARLA_PNG.is_file()),
+    reason="GROQ_API_KEY indisponível, modo offline (A1_MODO_LLM=mock) ou atestado_carla_105.png ausente.",
 )
 def test_pipeline_real_1a1_1a3_1b1_com_atestado_png_e_groq() -> None:
     """Valida `.storage/atestados/atestado_carla_105.png` -> OCR -> Groq -> Validador."""
     tarefa_doc = TarefaA1.model_validate(
         _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
     )
-    esperado_doc = _carregar_fixture(
-        "a1.processar_documento/carla_divergencia_dias.esperado.json"
-    )
+    esperado_doc = _carregar_fixture("a1.processar_documento/carla_divergencia_dias.esperado.json")
 
     # 1A.1: OCR real sobre a imagem oficial com marca d'água
     res_ocr = processar_arquivo_atestado(str(ATESTADO_CARLA_PNG), mime="image/png")
@@ -283,18 +273,11 @@ def test_pipeline_real_1a1_1a3_1b1_com_atestado_png_e_groq() -> None:
 
     # 1B.1: Validador reproduz exatamente a divergência e a saída da fixture
     divergencias = detectar_divergencias(extraido, tarefa_doc.registro_inicial)
-    assert [d.model_dump(mode="json") for d in divergencias] == esperado_doc["payload"][
-        "divergencias"
-    ]
-    assert (
-        gerar_mensagem_confirmacao_extracao(extraido, divergencias)
-        == esperado_doc["saidas"][0]["texto"]
-    )
+    assert [d.model_dump(mode="json") for d in divergencias] == esperado_doc["payload"]["divergencias"]
+    assert gerar_mensagem_confirmacao_extracao(extraido, divergencias) == esperado_doc["saidas"][0]["texto"]
 
     # 1A.3 Conversar real sobre fixture da Carla
-    tarefa_conv = TarefaA1.model_validate(
-        _carregar_fixture("a1.conversar/falta_arquivo.tarefa.json")
-    )
+    tarefa_conv = TarefaA1.model_validate(_carregar_fixture("a1.conversar/falta_arquivo.tarefa.json"))
     payload_conv = tarefa_conv.validar_payload_acao()
     analise, dec_conv = analisar_conversa_atestado(
         payload_conv.texto,
@@ -304,3 +287,63 @@ def test_pipeline_real_1a1_1a3_1b1_com_atestado_png_e_groq() -> None:
     assert dec_conv.usou_llm is True
     assert "arquivo" in analise.faltando
     assert "carla" in analise.texto_resposta.lower()
+
+
+def test_mascaramento_pii_pre_llm_e_grounding_pos_llm() -> None:
+    """Garante mascaramento pré-Groq (CPF/e-mail/telefone/CID) e bloqueio de alucinação pós-LLM."""
+    from sinergia.agentes.a1_recepcao.prompts import (
+        construir_mensagens_conversar,
+        construir_mensagens_extracao,
+    )
+
+    msgs_conv = construir_mensagens_conversar(
+        "Meu CPF é 123.456.789-09, novo e-mail ana@empresa.com, tel (11) 98765-4321 e CID F41.1"
+    )
+    corpo_conv = msgs_conv[1][1]
+    assert "123.456.789-09" not in corpo_conv and "[CPF removido]" in corpo_conv
+    assert "ana@empresa.com" not in corpo_conv and "[e-mail removido]" in corpo_conv
+    assert "98765-4321" not in corpo_conv and "[telefone removido]" in corpo_conv
+    assert "F41.1" not in corpo_conv and "[CID removido]" in corpo_conv
+
+    msgs_ext = construir_mensagens_extracao(
+        "Paciente Carla, CPF 111 222 333 44, cid f32.1, F321, F41, Protocolo 20261209, 09/11/2026, CRM/SP 123456",
+        extrair_cid=False,
+    )
+    corpo_ext = msgs_ext[1][1]
+    assert "111 222 333 44" not in corpo_ext and "[CPF removido]" in corpo_ext
+    assert (
+        "f32.1" not in corpo_ext
+        and "F321" not in corpo_ext
+        and "F41" not in corpo_ext
+        and "[CID removido]" in corpo_ext
+    )
+    assert "20261209" in corpo_ext
+
+    # Grounding pós-LLM: se o LLM inventar CRM e CID ausentes no texto OCR, eles são zerados
+    def llm_alucinando(_mensagens: Any) -> AtestadoExtraido:
+        return AtestadoExtraido(
+            tipo_documento="atestado_medico",
+            legibilidade="ok",
+            nome_no_documento="Carla Souza",
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="999999", uf="SP"),
+            cid="M54.5",
+            confianca_campos={"profissional.numero": 0.95, "cid": 0.95, "periodo.inicio": 0.95},
+        )
+
+    extraido, _ = extrair_atestado_via_llm(
+        "ATESTADO Carla Souza afastamento 09/11/2026 a 11/11/2026 CRM/SP 123456",
+        llm=MockLLM(extracao_padrao=llm_alucinando),
+        extrair_cid=True,
+    )
+    assert extraido.profissional.numero is None
+    assert extraido.cid is None
+    assert extraido.periodo.inicio == date(2026, 11, 9)
+
+    # Divergência de ano explícito no OCR (2024 vs LLM 2026) deve anular o período
+    extraido_ano_err, _ = extrair_atestado_via_llm(
+        "ATESTADO Carla Souza afastamento 09/11/2024 a 11/11/2024 CRM/SP 123456",
+        llm=MockLLM(extracao_padrao=llm_alucinando),
+        extrair_cid=True,
+    )
+    assert extraido_ano_err.periodo.inicio is None

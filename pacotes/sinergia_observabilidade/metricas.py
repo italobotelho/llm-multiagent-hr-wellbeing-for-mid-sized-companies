@@ -25,32 +25,46 @@ log = logging.getLogger("sinergia.obs.metricas")
 _BALDES = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30, 60, 120)
 
 HTTP_REQUISICOES = Counter(
-    "sinergia_http_requisicoes_total", "Requisições HTTP recebidas pelo serviço.",
-    ["servico", "metodo", "rota", "status"])
+    "sinergia_http_requisicoes_total",
+    "Requisições HTTP recebidas pelo serviço.",
+    ["servico", "metodo", "rota", "status"],
+)
 HTTP_DURACAO = Histogram(
-    "sinergia_http_duracao_segundos", "Duração das requisições HTTP recebidas (segundos).",
-    ["servico", "metodo", "rota"], buckets=_BALDES)
+    "sinergia_http_duracao_segundos",
+    "Duração das requisições HTTP recebidas (segundos).",
+    ["servico", "metodo", "rota"],
+    buckets=_BALDES,
+)
 HTTP_EM_ANDAMENTO = Gauge(
-    "sinergia_http_em_andamento", "Requisições HTTP em processamento agora.", ["servico"])
+    "sinergia_http_em_andamento", "Requisições HTTP em processamento agora.", ["servico"]
+)
 
 AGENTE_TAREFAS = Counter(
     "sinergia_agente_tarefas_total",
     "TAREFAS despachadas pelo A0 aos agentes, por resultado (ok, erro_agente, aguardando, falha).",
-    ["agente", "acao", "resultado"])
+    ["agente", "acao", "resultado"],
+)
 AGENTE_DURACAO = Histogram(
-    "sinergia_agente_tarefa_duracao_segundos", "Tempo de resposta do agente a um POST /tarefas (segundos).",
-    ["agente", "acao"], buckets=_BALDES)
+    "sinergia_agente_tarefa_duracao_segundos",
+    "Tempo de resposta do agente a um POST /tarefas (segundos).",
+    ["agente", "acao"],
+    buckets=_BALDES,
+)
 AGENTE_FALHAS = Counter(
     "sinergia_agente_falhas_comunicacao_total",
     "Falhas de comunicação A0 → agente (nao_cadastrado, nao_aprovado, rede, http, resultado_invalido).",
-    ["agente", "motivo"])
+    ["agente", "motivo"],
+)
 AGENTE_EM_ANDAMENTO = Gauge(
-    "sinergia_agente_tarefas_em_andamento", "TAREFAS aguardando a resposta HTTP do agente agora.", ["agente"])
+    "sinergia_agente_tarefas_em_andamento", "TAREFAS aguardando a resposta HTTP do agente agora.", ["agente"]
+)
 
 OPERACAO_DURACAO = Histogram(
     "sinergia_operacao_duracao_segundos",
     "Duração de operações relevantes (grafo da conversa, OCR, RAG, embeddings...), por resultado.",
-    ["servico", "operacao", "resultado"], buckets=_BALDES)
+    ["servico", "operacao", "resultado"],
+    buckets=_BALDES,
+)
 
 _servidor_iniciado = False
 
@@ -77,8 +91,11 @@ class _Verificacoes:
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="obs-verif")
 
     def collect(self):
-        g = GaugeMetricFamily("sinergia_dependencia_disponivel",
-                              "1 se a dependência respondeu na última coleta, 0 se não.", labels=["servico", "dependencia"])
+        g = GaugeMetricFamily(
+            "sinergia_dependencia_disponivel",
+            "1 se a dependência respondeu na última coleta, 0 se não.",
+            labels=["servico", "dependencia"],
+        )
         for nome, (servico, fn) in list(self.itens.items()):
             ok = 0
             try:

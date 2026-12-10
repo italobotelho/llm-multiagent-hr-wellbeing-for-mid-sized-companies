@@ -44,9 +44,7 @@ def gerar_sql_seed_cids(
         "",
     ]
     if registros:
-        linhas.append(
-            "INSERT INTO afastamento.cid (codigo_cid, nome_doenca, descricao, capitulo)"
-        )
+        linhas.append("INSERT INTO afastamento.cid (codigo_cid, nome_doenca, descricao, capitulo)")
         linhas.append("VALUES")
         valores = []
         for r in registros:
@@ -106,10 +104,7 @@ def executar_seed_cid11(
     inseridos = 0
     if not dry_run and database_url:
         repo = RepositorioA1Postgres(database_url)
-        tuplas = [
-            (c.codigo_cid, c.nome_doenca or c.descricao, c.descricao, c.capitulo)
-            for c in cids
-        ]
+        tuplas = [(c.codigo_cid, c.nome_doenca or c.descricao, c.descricao, c.capitulo) for c in cids]
         inseridos = repo.salvar_cids_em_lote(tuplas)
 
     return cids, inseridos
@@ -168,8 +163,7 @@ def construir_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
     print(
-        f"[seed_cid11] Conectando ao container {args.seed_url} "
-        f"(release={args.release}, lang={args.lang})..."
+        f"[seed_cid11] Conectando ao container {args.seed_url} (release={args.release}, lang={args.lang})..."
     )
     cids, inseridos = executar_seed_cid11(
         seed_url=args.seed_url,
