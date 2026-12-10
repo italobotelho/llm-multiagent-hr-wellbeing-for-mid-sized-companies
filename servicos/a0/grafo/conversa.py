@@ -702,8 +702,14 @@ def conversar(u: dict, entrada: dict, conversa: dict | None = None) -> dict:
 
 
 def _rastrear(nome: str, thread_id: str, entrada: dict):
-    return obs.operacao(nome, tipo="chain", entrada=entrada, metrica="a0.grafo_conversa",
-                        sessao=obs.pseudonimo(thread_id), nome_trace="sinergia.conversa")
+    return obs.operacao(
+        nome,
+        tipo="chain",
+        entrada=entrada,
+        metrica="a0.grafo_conversa",
+        sessao=obs.pseudonimo(thread_id),
+        nome_trace="sinergia.conversa",
+    )
 
 
 def _status_final(op, final) -> None:
@@ -711,10 +717,17 @@ def _status_final(op, final) -> None:
     if not isinstance(final, dict):
         return
     despacho, resumo = final.get("despacho") or {}, final.get("resumo") or {}
-    op.registrar({"tipo_rota": final.get("tipo_rota"), "acao": final.get("acao"), "status": despacho.get("status"),
-                  "destino": despacho.get("destino"), "estado": resumo.get("estado"),
-                  "interrompido": bool(final.get("__interrupt__"))},
-                 resultado="aguardando" if final.get("__interrupt__") else None)
+    op.registrar(
+        {
+            "tipo_rota": final.get("tipo_rota"),
+            "acao": final.get("acao"),
+            "status": despacho.get("status"),
+            "destino": despacho.get("destino"),
+            "estado": resumo.get("estado"),
+            "interrompido": bool(final.get("__interrupt__")),
+        },
+        resultado="aguardando" if final.get("__interrupt__") else None,
+    )
 
 
 def esperando(thread_id: str) -> str | None:
@@ -731,7 +744,9 @@ def retomar_se_esperando(thread_id: str, id_mensagem: str, resultado: dict) -> b
     with _trava(thread_id):
         if esperando(thread_id) != id_mensagem:
             return False
-        with _rastrear("A0 · retomada do grafo", thread_id, {"expirada": bool(resultado.get("expirada"))}) as op:
+        with _rastrear(
+            "A0 · retomada do grafo", thread_id, {"expirada": bool(resultado.get("expirada"))}
+        ) as op:
             _status_final(op, _grafo.invoke(Command(resume=resultado), _config(thread_id)))
         return True
 

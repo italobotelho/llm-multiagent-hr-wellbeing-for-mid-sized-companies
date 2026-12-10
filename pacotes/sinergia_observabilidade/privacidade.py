@@ -20,24 +20,91 @@ import re
 from typing import Any
 
 # Chaves cujos valores são técnicos (rótulos, contagens, decisões) e podem ser exportados.
-CHAVES_PERMITIDAS = frozenset({
-    # serviço e HTTP
-    "servico", "agente", "agentes", "metodo", "rota_http", "status_http", "destino", "origem",
-    # roteamento e grafo do A0
-    "tipo_rota", "como", "intencao", "acao", "status", "modo", "manual", "estado", "estado_aceito",
-    "estado_proposto", "seguintes", "resultado", "codigo", "reprocessavel", "duracao_ms", "latencia_ms",
-    "botao", "tem_anexo", "caracteres", "id_assunto", "confianca", "decisao", "prioridade", "interrompido",
-    "status_agente", "motivo_falha", "tentativas",
-    # LangGraph / LangChain (metadados técnicos)
-    "langgraph_node", "langgraph_step", "langgraph_triggers", "langgraph_path",
-    "ls_provider", "ls_model_name", "ls_model_type", "ls_temperature", "ls_max_tokens",
-    "role", "type", "model", "model_name", "modelo", "finish_reason", "token_usage", "usage_metadata",
-    "input_tokens", "output_tokens", "total_tokens", "prompt_tokens", "completion_tokens",
-    # A1 (OCR e extração) e A2 (RAG e embeddings)
-    "mime", "legibilidade", "confianca_media", "usou_llm", "paginas", "trechos", "consultas", "bases",
-    "documentos", "sem_resultados", "estrategia", "pontuacoes", "simulado", "sistema", "versao",
-    "base_principal", "base_intencao", "melhor_pontuacao", "dimensao", "quantidade",
-})
+CHAVES_PERMITIDAS = frozenset(
+    {
+        # serviço e HTTP
+        "servico",
+        "agente",
+        "agentes",
+        "metodo",
+        "rota_http",
+        "status_http",
+        "destino",
+        "origem",
+        # roteamento e grafo do A0
+        "tipo_rota",
+        "como",
+        "intencao",
+        "acao",
+        "status",
+        "modo",
+        "manual",
+        "estado",
+        "estado_aceito",
+        "estado_proposto",
+        "seguintes",
+        "resultado",
+        "codigo",
+        "reprocessavel",
+        "duracao_ms",
+        "latencia_ms",
+        "botao",
+        "tem_anexo",
+        "caracteres",
+        "id_assunto",
+        "confianca",
+        "decisao",
+        "prioridade",
+        "interrompido",
+        "status_agente",
+        "motivo_falha",
+        "tentativas",
+        # LangGraph / LangChain (metadados técnicos)
+        "langgraph_node",
+        "langgraph_step",
+        "langgraph_triggers",
+        "langgraph_path",
+        "ls_provider",
+        "ls_model_name",
+        "ls_model_type",
+        "ls_temperature",
+        "ls_max_tokens",
+        "role",
+        "type",
+        "model",
+        "model_name",
+        "modelo",
+        "finish_reason",
+        "token_usage",
+        "usage_metadata",
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "prompt_tokens",
+        "completion_tokens",
+        # A1 (OCR e extração) e A2 (RAG e embeddings)
+        "mime",
+        "legibilidade",
+        "confianca_media",
+        "usou_llm",
+        "paginas",
+        "trechos",
+        "consultas",
+        "bases",
+        "documentos",
+        "sem_resultados",
+        "estrategia",
+        "pontuacoes",
+        "simulado",
+        "sistema",
+        "versao",
+        "base_principal",
+        "base_intencao",
+        "melhor_pontuacao",
+        "dimensao",
+        "quantidade",
+    }
+)
 
 # Strings que passam também fora de chave permitida (nomes de nós do grafo, por exemplo).
 _VALORES_PERMITIDOS: set[str] = {"__start__", "__end__"}
@@ -169,7 +236,9 @@ def mascarar_spans(*, params: Any) -> Any:
     patches = {}
     for ident, span in params.spans.items():
         valor = span.attributes.get(_ATRIBUTO_STATUS)
-        remover = tuple(k for k in span.attributes if k.startswith(("exception.", "db.statement", "db.query.text")))
+        remover = tuple(
+            k for k in span.attributes if k.startswith(("exception.", "db.statement", "db.query.text"))
+        )
         alterar = {_ATRIBUTO_STATUS: categoria_erro(valor)} if isinstance(valor, str) and valor else {}
         if remover or alterar:
             patches[ident] = OtelSpanPatch(set_attributes=alterar, delete_attributes=remover)

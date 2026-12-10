@@ -12,14 +12,28 @@ from dotenv import dotenv_values
 
 PASTA = Path(__file__).resolve().parent
 BASE = "http://127.0.0.1:3000/api/public/unstable"
-CAMPOS_WIDGET = ("name", "description", "view", "dimensions", "metrics", "filters", "chartType", "chartConfig")
+CAMPOS_WIDGET = (
+    "name",
+    "description",
+    "view",
+    "dimensions",
+    "metrics",
+    "filters",
+    "chartType",
+    "chartConfig",
+)
 
 
 def chamar(caminho, auth, *, dados=None):
     corpo = json.dumps(dados).encode() if dados is not None else None
-    req = Request(BASE + caminho, data=corpo, headers={
-        "Authorization": auth, "Content-Type": "application/json",
-    })
+    req = Request(
+        BASE + caminho,
+        data=corpo,
+        headers={
+            "Authorization": auth,
+            "Content-Type": "application/json",
+        },
+    )
     with urlopen(req, timeout=15) as resposta:
         return json.load(resposta)
 
@@ -47,16 +61,29 @@ def publicar(auth):
             if salvo is None:
                 salvo = chamar("/dashboard-widgets", auth, dados=definicao)
                 widgets.append(salvo)
-            posicoes.append({
-                "type": "widget", "id": str(uuid4()), "widgetId": salvo["id"], "x": pos["x"], "y": pos["y"],
-                "width": pos["x_size"], "height": pos["y_size"],
-            })
+            posicoes.append(
+                {
+                    "type": "widget",
+                    "id": str(uuid4()),
+                    "widgetId": salvo["id"],
+                    "x": pos["x"],
+                    "y": pos["y"],
+                    "width": pos["x_size"],
+                    "height": pos["y_size"],
+                }
+            )
         anterior = existentes.get(painel["name"])
         if anterior is None:
-            salvo = chamar("/dashboards", auth, dados={
-                "name": painel["name"], "description": painel["description"],
-                "definition": {"widgets": posicoes}, "filters": [],
-            })
+            salvo = chamar(
+                "/dashboards",
+                auth,
+                dados={
+                    "name": painel["name"],
+                    "description": painel["description"],
+                    "definition": {"widgets": posicoes},
+                    "filters": [],
+                },
+            )
         else:
             salvo = anterior
         confirmado = chamar(f"/dashboards/{salvo['id']}", auth)
@@ -88,5 +115,7 @@ if __name__ == "__main__":
         if isinstance(detalhes, list):
             for detalhe in detalhes[:3]:
                 if isinstance(detalhe, dict):
-                    print({k: detalhe[k] for k in ("path", "code", "message") if k in detalhe}, file=sys.stderr)
+                    print(
+                        {k: detalhe[k] for k in ("path", "code", "message") if k in detalhe}, file=sys.stderr
+                    )
         sys.exit(f"O Langfuse rejeitou {exc.url.split('?')[0]} (HTTP {exc.code}). {mensagem[:200]}")
