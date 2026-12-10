@@ -155,19 +155,26 @@ def test_langfuse_trace_distribuida_e_sem_dados_sensiveis(percurso, obs_ligada):
         "A3": ("A0 → A3 · a3.consultar_dados", "A3 · POST /tarefas"),
     }
 
+    def _ancestral_com_nome(obs_o: dict, nome_esperado: str, por_id: dict[str, dict]) -> dict | None:
+        atual = por_id.get(obs_o.get("parentObservationId") or "")
+        vistos = set()
+        while atual and atual["id"] not in vistos:
+            vistos.add(atual["id"])
+            if atual["name"] == nome_esperado and atual["traceId"] == obs_o["traceId"]:
+                return atual
+            atual = por_id.get(atual.get("parentObservationId") or "")
+        return None
+
     def ligacoes():
         obs = _observacoes(obs_ligada, desde)
         por_id = {o["id"]: o for o in obs}
         achou = {}
         for agente, (chamada, recebida) in pares.items():
             for o in obs:
-                pai = por_id.get(o.get("parentObservationId") or "")
-                if (
-                    o["name"] == recebida
-                    and pai
-                    and pai["name"] == chamada
-                    and pai["traceId"] == o["traceId"]
-                ):
+                if o["name"] != recebida:
+                    continue
+                pai = _ancestral_com_nome(o, chamada, por_id)
+                if pai:
                     achou[agente] = (pai, o)
         return (obs, achou) if len(achou) == len(pares) else None
 

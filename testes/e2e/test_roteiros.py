@@ -6,6 +6,7 @@ import pytest
 from .conftest import (
     AGENTES,
     Sessao,
+    _eh_simulado,
     bd,
     colaborador_livre,
     config_agente,
@@ -68,7 +69,14 @@ def _acoes(id_caso):
 def test_roteiro_1_formulario_sem_divergencia(aprovados):
     c = colaborador_livre()
     s = entrar(c["login"])
-    r = _form(s)
+    kw = {}
+    if not _eh_simulado("A1"):
+        prof = bd().linha(
+            "SELECT nome, numero FROM cadastro.profissional_saude "
+            "WHERE ativo AND conselho = 'CRM' AND uf = 'SP' ORDER BY id_profissional LIMIT 1"
+        )
+        kw = {"prof_nome": prof["nome"], "numero": prof["numero"]}
+    r = _form(s, **kw)
     assert r.status_code == 303 and "/atestados" in r.headers["location"]
     k = esperar(lambda: (x := _caso(c["id_colaborador"])) and x["estado"] == "EM_ACOMPANHAMENTO" and x)
     assert k, _caso(c["id_colaborador"])
