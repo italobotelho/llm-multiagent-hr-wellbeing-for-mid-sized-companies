@@ -12,6 +12,7 @@ Precisa de `make up && make agentes`. Grava conversas e tarefas no banco fictíc
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -22,9 +23,11 @@ from ..e2e.conftest import bd, colaborador_livre, entrar
 from ..integracao.conftest import A0, Sessao, esperar
 
 RAIZ = Path(__file__).resolve().parents[2]
-ARQ_INSTRUMENTACAO = RAIZ / "observabilidade" / ".env.instrumentacao"
-PROMETHEUS = "http://localhost:9090"
-LANGFUSE = "http://localhost:3000"
+ARQ_INSTRUMENTACAO = Path(
+    os.getenv("SINERGIA_OBS_INSTR_FILE", str(RAIZ / "observabilidade" / ".env.instrumentacao"))
+)
+PROMETHEUS = os.getenv("SINERGIA_PROMETHEUS_URL", "http://localhost:9090").rstrip("/")
+LANGFUSE = os.getenv("SINERGIA_LANGFUSE_URL", "http://localhost:3000").rstrip("/")
 CPF_SINTETICO = "529.982.247-25"
 PERGUNTA_A2 = "Posso dividir minhas férias?"
 

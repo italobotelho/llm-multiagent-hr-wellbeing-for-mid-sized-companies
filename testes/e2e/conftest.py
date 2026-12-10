@@ -1,15 +1,26 @@
 """Ponta a ponta: os roteiros da seção 14.3 pela interface HTTP do A0, com os agentes em modo automático
 (o roteiro 3 usa o modo manual). Reaproveita as fixtures de integração."""
 
+import os
 import struct
 import zlib
 
 import httpx
 import pytest
 
-from ..integracao.conftest import A0, AGENTES, Sessao, admin, agentes_aprovados, config_agente, esperar, no_ar  # noqa: F401
+from ..integracao.conftest import (  # noqa: F401
+    A0,
+    AGENTES,
+    Sessao,
+    _eh_simulado,
+    admin,
+    agentes_aprovados,
+    config_agente,
+    esperar,
+    no_ar,
+)
 
-MAILPIT = "http://localhost:8025"
+MAILPIT = os.getenv("SINERGIA_MAILPIT_URL", "http://localhost:8025").rstrip("/")
 
 
 def png_minimo() -> bytes:
@@ -92,7 +103,9 @@ def mensagens_chat(id_usuario: int) -> list[dict]:
 @pytest.fixture
 def aprovados(agentes_aprovados):  # noqa: F811
     for ag in AGENTES:
-        config_agente(ag, modo="automatico", atraso=0, variantes={a: None for a in []})
+        if _eh_simulado(ag):
+            config_agente(ag, modo="automatico", atraso=0, variantes={a: None for a in []})
     yield
     for ag in AGENTES:
-        config_agente(ag, modo="automatico", atraso=0)
+        if _eh_simulado(ag):
+            config_agente(ag, modo="automatico", atraso=0)
