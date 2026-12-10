@@ -12,8 +12,9 @@ de **observabilidade** (Langfuse + OpenTelemetry + Prometheus + Grafana). Os sim
 ```bash
 cp .env.example .env && cp agentes_sim/.env.example agentes_sim/.env
 make up && make a2-indice && make agentes
-# Homologação formal das bases RAG do A2 (mantendo RAG_EXIGIR_APROVACAO=1):
-# veja docs/COMO_RODAR.md ou use scripts/homologar_bases_a2.py --confirmar
+# Homologação formal das bases RAG do A2 (mantendo RAG_EXIGIR_APROVACAO=1;
+# em produção exige revisor humano identificado; veja docs/COMO_RODAR.md):
+# uv run python scripts/homologar_bases_a2.py --responsavel "Nome (RH)" --confirmar
 # abra http://localhost:8000, entre com admin / 1234 e aprove os agentes em "Agentes"
 ```
 
@@ -21,7 +22,7 @@ make up && make a2-indice && make agentes
 
 - **A1 (Recepção):** autenticação Bearer (`A1_API_TOKEN`) obrigatória em `POST /executar`, remoção de cabeçalhos `X-Sinergia-Cid-*` com dado de saúde, contenção estrita de arquivos no diretório de storage (via `ContextVar` em `api_a0.py`), mascaramento de PII pré-LLM e verificação de *grounding* pós-LLM (CRM, CID e data completa).
 - **A0 (Orquestrador):** mascaramento de senha, CPF, e-mail, telefone e CID (preservando B31/B91 e códigos de fontes), persistência de chamadas e custo estimado (US$/R$) em `orquestracao.chamada_llm` (visível em `/admin/saude` e `/admin/integracoes`), além de roteamento ajustado para turnos noturnos e `"13º"`.
-- **A2 (Bem-estar):** alinhamento SQL (`situacao_validacao`, `apoio.solicitacao_epi`), `DATABASE_URL` (`@db:5432`), `RAG_EXIGIR_APROVACAO=1` (com script formal [`scripts/homologar_bases_a2.py`](scripts/homologar_bases_a2.py)), pré-carregamento de *embeddings* MiniLM no startup (`/saude` 503 até pronto, sem `self.trava` em I/O), ações `a2.orientar_epi` (F6) e `a2.acompanhar_afastamento` (F7 restrita ao marco `"retorno"`) expostas na API REST.
+- **A2 (Bem-estar):** alinhamento SQL (`situacao_validacao`, `apoio.solicitacao_epi`), `DATABASE_URL` (`@db:5432`), `RAG_EXIGIR_APROVACAO=1` (com [`scripts/homologar_bases_a2.py`](scripts/homologar_bases_a2.py), exigindo revisor humano identificado em produção), pré-carregamento de *embeddings* MiniLM no `lifespan` de startup antes de abrir o servidor HTTP (sem `self.trava` em I/O e com serialização por `id_mensagem`), ações `a2.orientar_epi` (F6) e `a2.acompanhar_afastamento` (F7 restrita ao marco `"retorno"`) expostas na API REST.
 - **Observabilidade (opcional):** `pacotes/sinergia_observabilidade` + pilha `observabilidade/` (`make obs-up` / `make obs-ligar`), com métricas Prometheus (`:9464` interno), dashboards Grafana e traces distribuídas no Langfuse com máscara por lista de permissões (`tools-agent-ops.md`).
 - **Qualidade e CI:** pipeline GitHub Actions em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executando `ruff check .`, `ruff format --check .` e as suítes offline do A0, A1 e A2.
 

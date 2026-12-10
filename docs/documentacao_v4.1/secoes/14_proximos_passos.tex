@@ -21,8 +21,8 @@ O roteiro de evolução após esta consolidação organiza-se na ordem canônica
 
     \item \textbf{Agente A2:}
     \begin{itemize}
-        \item Homologar formalmente as 4 bases normativas pelo RH/TST via \path{scripts/homologar\_bases\_a2.py} (mantendo \texttt{RAG\_EXIGIR\_APROVACAO=1} ativo), publicar a v1.2 de \texttt{direitos\_beneficios} com a escala 5x2 (EC~141/2026~\cite{brasil2026ec141}) e carregar a camada \texttt{procedimentos} (F3) na implantação piloto;
-        \item Após o benchmark \texttt{MiniLM} + Groq v4.1 e avaliação \textit{workshop\_RAG} sobre \path{holdout_rag_28.json}, unificar o armazenamento vetorial em \texttt{StorePGVector} no Compose, avaliar \textit{reranking} pós-RRF para consultas transversais e executar avaliação semântica RAGAS~\cite{es2024ragas} em suíte offline periódica;
+        \item Homologar formalmente as 4 bases normativas por \textbf{revisor humano identificado} (RH/TST/jurídico, pois em produção \path{scripts/homologar\_bases\_a2.py} não substitui a revisão prévia de conteúdo mantendo \texttt{RAG\_EXIGIR\_APROVACAO=1} ativo), publicar a v1.2 de \texttt{direitos\_beneficios} com a escala 5x2 (EC~141/2026~\cite{brasil2026ec141}) e carregar a camada \texttt{procedimentos} (F3) na implantação piloto;
+        \item Após o benchmark \texttt{MiniLM} + Groq v4.1 e avaliação \textit{workshop\_RAG} sobre \path{holdout_rag_28.json}, unificar o armazenamento vetorial em \texttt{StorePGVector} no Compose, calibrar ou restringir o planejador heurístico \textit{multi-query} (que no \textit{hold-out} $n = 24$ sem LLM de reescrita não superou a busca \textit{single-query}), avaliar \textit{reranking} pós-RRF para consultas transversais e executar avaliação semântica RAGAS~\cite{es2024ragas} em suíte offline periódica;
         \item Em \textbf{próxima fase (fora do escopo do MVP)}, implementar o disparo agendado de micro-pausas (\texttt{a2.gerar\_lembretes}, F1) e o recomendador de benefícios por Rede Neural~1 (\texttt{a2.recomendar\_beneficios}, F2) após auditoria prévia de \textit{fairness}.
     \end{itemize}
 

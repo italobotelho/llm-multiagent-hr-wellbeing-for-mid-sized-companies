@@ -1,9 +1,11 @@
 """Homologação formal das bases RAG do A2 sem desligar ``RAG_EXIGIR_APROVACAO=1``.
 
+Em produção, a aprovação para ``APROVADA`` exige revisão prévia do conteúdo por um
+revisor humano identificado (RH/TST/jurídico, informando ``--responsavel`` nominal).
 Uso típico em índice local (``StoreMemoria``, ``indice.json``)::
 
     uv run python scripts/homologar_bases_a2.py --indice agentes_sim/agente_sim/modelos/A2-sinergia/indice_local/indice.json
-    uv run python scripts/homologar_bases_a2.py --indice /app/indice_local/indice.json --responsavel "RH Demo" --confirmar
+    uv run python scripts/homologar_bases_a2.py --indice /app/indice_local/indice.json --responsavel "Maria Silva (RH)" --confirmar
 
 Em ``pgvector`` (quando ``rag.documento`` estiver em uso), informe ``--database-url`` ou ``DATABASE_URL``.
 """
