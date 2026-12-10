@@ -1,0 +1,68 @@
+\section{Base de Conhecimento}
+\label{sec:base-conhecimento}
+
+\subsection{Fontes de conhecimento}
+
+A base de conhecimento do SinergIA combina quatro bases documentais RAG versionadas, banco de dados relacional normalizado, APIs externas e legislação vigente:
+
+\begin{itemize}
+    \item \textbf{Bases RAG do A2 (190 unidades Q\&A ativas + camada extensível):} estruturadas no padrão KB SinergIA (cabeçalho de governança na página~1, seções numeradas, variações \enquote{Também perguntam} e indicação \texttt{OFICIAL}/\texttt{INTERNO}), armazenadas em JSON editável e PDF (\href{https://github.com/tiagotff/residencia-sinergia-a2/tree/main/bases_pdf}{Anexo Digital: Bases PDF do A2}; Tabela~\ref{tab:bases-rag}). Nos JSONs fonte (\texttt{bases\_fonte/*.json}), as quatro bases registram \texttt{"Aprovação": "PENDENTE"}; após endurecimento, \texttt{RAG\_EXIGIR\_APROVACAO=1} é o padrão em código e no Compose (exigindo homologação formal antes do uso em produção e permitindo \texttt{0} apenas em testes/demos locais explícitos). A camada \texttt{procedimentos} (F3) recebe POPs internos próprios no \textit{onboarding}, encaminhando demandas internas ao RH enquanto vazia.
+    \item \textbf{Banco PostgreSQL~16 e armazenamentos auxiliares:} no núcleo integrado, 8 schemas (\textbf{62 tabelas nas 10 migrações} + \texttt{public.migracao\_aplicada} e \textbf{11 visões}, Seção~\ref{sec:arquitetura}) sob 7 papéis de menor privilégio, alimentados deterministicamente (\texttt{SEED = 42}) com dados fictícios multi-turno (400 colaboradores em turnos de 06h, 07h, 08h e 14h, 418 usuários, $\approx 2.500$ atestados em 18 meses, $\approx 41.000$ marcações de ponto, $\approx 6.500$ entregas de EPI, 30 casos históricos do A0 e padrões plantados). O A2 opera no Compose atual com índice vetorial local (384d) e SQLite (\texttt{api\_a0.sqlite3}, \texttt{interacoes.db}), existindo suporte opcional a \texttt{pgvector}. A extensão clínica do A1 inclui tabelas com RLS (\texttt{afastamento.cid\_restrito} e \texttt{nome\_doenca}) e catálogos DATASUS/OMS em português (14.240 registros CID-10 e 18.848 registros CID-11).
+    \item \textbf{APIs e fontes públicas oficiais:} \textbf{Groq Cloud} (\texttt{openai/gpt-oss-20b} e \texttt{gpt-oss-120b}, com fallback determinístico/extrativo sem chave); \textbf{API WHO ICD} (extensão clínica A1, desabilitada no Compose padrão); normas do MTE (NR-01~\cite{mte2024portaria1419}, NR-06~\cite{mte_nr06}, NR-07~\cite{mte_nr07}, NR-17~\cite{mte_nr17}), CLT~\cite{brasil1943clt}, Lei~8.213/1991~\cite{brasil1991lei8213}, LGPD~\cite{brasil2018lgpd}, EC~141/2026~\cite{brasil2026ec141}, Lei~15.371/2026~\cite{senado2026licencapaternidade} e Dados Abertos do INSS~\cite{inss2025saudemental,datacajuina2026inss}.
+\end{itemize}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Composição das bases RAG do Agente A2 (190 unidades Q\&A transversais + camada corporativa).}
+    \label{tab:bases-rag}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y >{\raggedright\arraybackslash}p{3.2cm}}
+        \toprule
+        \textbf{Base RAG} & \textbf{Documentos e escopo} & \textbf{Versão / Status} \\
+        \midrule
+        Pausas e Ergonomia (\texttt{pausas\_ergonomia}) & NR-17, intervalos CLT (arts.~66, 67, 71, 72 e 253), pausa térmica, postura, alongamentos e descanso visual (F1) & v2.1 (27 Q\&As) \newline Ativa (\textit{aprovação pendente}) \\
+        \addlinespace
+        Direitos e Benefícios (\texttt{direitos\_beneficios}) & CLT (férias, art.~473, 13.º, horas extras, FGTS), licença-paternidade (Lei~15.371/2026~\cite{senado2026licencapaternidade}) e FAQ RH (F2); escala 5x2 (EC~141/2026~\cite{brasil2026ec141}) planejada na v1.2 & v1.1 (30 Q\&As) \newline Ativa (\textit{aprovação pendente}) \\
+        \addlinespace
+        Saúde Ocupacional (\texttt{saude\_ocupacional}) & PCMSO (NR-07), exames, vacinas, CAT, riscos psicossociais (NR-01) e protocolos de crise (F4) & v1.1 (63 Q\&As) \newline Ativa (\textit{aprovação pendente}) \\
+        \addlinespace
+        EPI (\texttt{epi}) & NR-06, fichas técnicas, CA, uso, conservação, higienização, descarte, reposição e dúvidas no chat (F5 e F6) & v1.3 (70 Q\&As) \newline Ativa (\textit{aprovação pendente}) \\
+        \addlinespace
+        Procedimentos (\texttt{procedimentos}) & Camada extensível para manual interno e POPs da contratante (F3); encaminha ao RH enquanto vazia & Extensível por empresa \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Tratamento, ingestão e pipeline matemático de recuperação (RAG)}
+\label{sec:rag-tratamento}
+
+\begin{itemize}
+    \item \textbf{Limpeza, segmentação e versionamento \texttt{SHA-256}:} o parser do A2 separa o cabeçalho de governança da página~1~\cite{singh2025rag}, preserva ordinais e listas numeradas e gera \textbf{1 \textit{chunk} por ID} (maior resposta $\approx 600$ chars, abaixo do teto de 1.200), unindo título, variações \enquote{Também perguntam} e resposta. Vetores densos de \textbf{384 dimensões} ($L_2$) são gerados localmente via \texttt{paraphrase-multilingual-MiniLM-L12-v2} (ou \texttt{HashingEmbedder} em testes offline). A ingestão (\texttt{rag/ingestao.py}) calcula \texttt{SHA-256} do PDF (e variações extras) garantindo idempotência e desativando versões anteriores.
+    \item \textbf{Enriquecimento mínimo sem exposição demográfica:} os trechos recebem seção, tipo de fonte, relação, \texttt{<entendimento>} e, quando há conexão SQL ativa, apenas cargo, EPIs do cargo, jornada e perfil de acesso não-colaborador (\texttt{\_perfil()}) --- jamais nome, CPF, gênero, idade, salário ou CID.
+    \item \textbf{Pipeline híbrido de recuperação em cinco estágios (\texttt{rag/recuperador.py}):} alinhado a evidências de superioridade da busca híbrida + RRF em SST~\cite{speiser2026agentic,singh2025rag}, executa:
+    \begin{enumerate}
+        \item \textit{Reescrita e subconsultas:} gera pergunta autônoma e até 3 subconsultas (fallback heurístico sem LLM), com $k_{\text{busca}} = 8$ sobre $N_{\text{cand}} = 20$ vetores.
+        \item \textit{Pontuação híbrida:} combina Okapi BM25 ($k_1 = 1{,}4$, $b = 0{,}75$, peso $2\times$ para título/variações) e cosseno $\cos(d)$, com piso $\text{teto} = \max(\max_d \text{BM25}(d),\, 2\cdot \tau_{\text{bm25}})$ ($\tau_{\text{bm25}} = 4{,}0$):
+        \[
+            \text{nota}(d) = 0{,}6 \max(\cos(d), 0) + 0{,}4\frac{\text{BM25}(d)}{\text{teto}} + b_{\text{int}}(d) + b_{\text{lex}}(d),
+        \]
+        onde $b_{\text{int}}(d) = 0{,}05$ se coincide com a intenção do A0 e $b_{\text{lex}}(d) = \min(0{,}03 \cdot h_{\text{lex}}(d),\, 0{,}09)$. Candidatos exigem $\cos(d) \ge \tau_{\cos}$ ($0{,}45$ MiniLM; $0{,}30$ \texttt{hashing}) ou $\text{BM25}(d) \ge 4{,}0$; exige-se $\max_d \text{nota}(d) \ge 0{,}40$ e retenção $\text{nota}(d) \ge 0{,}60 \cdot \max_d \text{nota}(d)$.
+        \item \textit{Fusão RRF ($k_{\text{rrf}} = 60$):} $\text{RRF}(i) = \sum_q \frac{1}{60 + \text{pos}_q(i)}$, com fator $1{,}10$ para o tema previsto.
+        \item \textit{Diversidade (MMR, $\lambda = 0{,}75$):} seleciona até $k = 4$ trechos até $\text{RRF}(i)/\text{RRF}_{\max} < 0{,}35$.
+        \item \textit{Vizinhos e fundamentação:} agrega até 2 trechos relacionados aos 2 primeiros. Na saída, \texttt{fundamentacao()} mede a fração de frases ($\ge 3$ termos) com $\ge 50\%$ dos radicais presentes nas fontes citadas, enviando respostas $< 60\%$ para a fila de curadoria.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Licenciamento, direitos autorais e termos de uso das bases}
+\label{sec:licenciamento}
+
+A seleção das fontes indexadas observa critérios estritos de legalidade e titularidade:
+\begin{itemize}
+    \item \textbf{Legislação e normas regulamentadoras oficiais:} textos da CLT~\cite{brasil1943clt}, Lei n.º~8.213/1991~\cite{brasil1991lei8213}, LGPD~\cite{brasil2018lgpd}, EC~141/2026~\cite{brasil2026ec141}, Lei n.º~15.371/2026~\cite{senado2026licencapaternidade} e Normas Regulamentadoras do MTE (NR-01~\cite{mte2024portaria1419}, NR-06~\cite{mte_nr06}, NR-07~\cite{mte_nr07}, NR-17~\cite{mte_nr17}) constituem atos oficiais não sujeitos à proteção de direito autoral nos termos do Art.~8.º, inciso~IV, da Lei n.º~9.610/1998, permitindo reprodução e indexação livres em Q\&As informativos com citação da norma de origem.
+    \item \textbf{Dados públicos governamentais (DATASUS e INSS):} os catálogos de CID-10 em português (DATASUS) e as séries abertas do INSS~\cite{inss2025saudemental,datacajuina2026inss} são utilizados conforme a Política de Dados Abertos do Executivo Federal (Decreto n.º~8.777/2016), sem incorporação de bases clínicas privadas.
+    \item \textbf{Classificações da OMS (WHO ICD-10/ICD-11):} o consumo eventual da API oficial WHO ICD no módulo clínico do A1 requer credenciais OAuth2 registradas no serviço oficial \texttt{id.who.int} e sujeita-se aos termos de licença da Organização Mundial da Saúde (uso não comercial/acadêmico no protótipo; vedação de redistribuição proprietária dos metadados).
+    \item \textbf{Documentos internos da contratante (camada \texttt{procedimentos}):} os POPs e manuais corporativos da Base~3 permanecem sob titularidade exclusiva da empresa contratante, isolados por ambiente sem compartilhamento entre empresas.
+\end{itemize}
+
+\subsection{Limitações}
+As bases do protótipo seguem com \texttt{"Aprovação": "PENDENTE"} até validação jurídica por RH/TST e carga da camada \texttt{procedimentos} (sendo bloqueadas em produção por \texttt{RAG\_EXIGIR\_APROVACAO=1}); a calibração de $\tau_{\cos}$ usa variações indexadas, exigindo a complementação pelo conjunto \textit{hold-out} inédito (\path{holdout_rag_28.json}) também com Groq e MiniLM reais; o A2 não substitui avaliação médica ou jurídica~\cite{cfp2025ia}; e a API externa WHO ICD depende de conectividade e credenciais OAuth2 quando ativada.

@@ -1,0 +1,85 @@
+\section{Fluxograma da Solução}
+\label{sec:fluxograma}
+
+O SinergIA articula-se em topologia estrela a partir do \textbf{Orquestrador A0}, que concentra autenticação, grafo LangGraph de \textbf{11 nós}, máquina de 9 estados, entregas sensíveis ao turno/afastamento e coordenação REST (\texttt{sinergia/1}) com os agentes reais \textbf{A1} e \textbf{A2} e com o simulador \textbf{A3}. Os diagramas visuais locais incorporados neste pacote (Figuras~\ref{fig:grafo-a0} a~\ref{fig:fluxo-lembretes}, acompanhados da arquitetura técnica da Figura~\ref{fig:arquitetura-tecnica-ref} na Seção~\ref{sec:arquitetura}) tornam o PDF autocontido e preservam referências diretas na Tabela~\ref{tab:anexos-fluxogramas} em ordem canônica \textbf{A0 $\rightarrow$ A1 $\rightarrow$ A2}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Índice dos fluxogramas operacionais integrados no pacote SinergIA.}
+    \label{tab:anexos-fluxogramas}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} Y >{\raggedright\arraybackslash}p{3.0cm}}
+        \toprule
+        \textbf{Fluxograma} & \textbf{Escopo detalhado no diagrama} & \textbf{Referência local / Git} \\
+        \midrule
+        Grafo Conversacional do A0 &
+        11 nós LangGraph: proteção PII expandida (\texttt{protecao.py}), classificação híbrida, despacho \texttt{sinergia/1}, \texttt{interrupt} HTTP~202, eventos e entrega &
+        Fig.~\ref{fig:grafo-a0} (\href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/12_a0_grafo_langgraph.png}{Diagrama 12}) \\
+        \addlinespace
+        Ciclo de Entrega no A0 &
+        Estados \texttt{ENFILEIRADA} $\rightarrow$ \texttt{ENTREGUE}/\texttt{ENVIADA} $\rightarrow$ \texttt{LIDA}, turnos/licenças (incluindo sexta$\rightarrow$sábado noturno), retentativa SMTP e alerta ao RH &
+        Fig.~\ref{fig:ciclo-mensagem} (\href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/22_a0_ciclo_mensagem.png}{Diagrama 22}) \\
+        \addlinespace
+        Recepção e Validação (A1) &
+        OCR/LLM com auth Bearer obrigatória em \texttt{/executar}, contenção em storage, PII pré-Groq, \textit{grounding} pós-LLM, validação CID 4A/4B e fila RH &
+        Fig.~\ref{fig:fluxo-a1} (\href{https://github.com/italobotelho/sinergia-a1/blob/main/docs/diagramas/08_a1_recepcao.png}{Diagrama 08}) \\
+        \addlinespace
+        Atendimento RAG (A0 $\leftrightarrow$ A2) &
+        Colaborador, A0, A2 via REST e busca híbrida nas 4 bases com \texttt{DATABASE\_URL} habilitada, \texttt{RAG\_EXIGIR\_APROVACAO=1} e escrita SQL em EPIs &
+        Fig.~\ref{fig:fluxo-chat} (\href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/02_a2_pergunta_chat.png}{Diagrama 02}) \\
+        \addlinespace
+        Lembretes Programados (Alvo) &
+        Fluxo-alvo de \texttt{a2.gerar\_lembretes} condicionado ao turno individual e silêncio em férias/afastamentos &
+        Fig.~\ref{fig:fluxo-lembretes} (\href{https://github.com/tiagotff/residencia-sinergia/blob/main/docs/diagramas/01_a2_lembretes_programados.png}{Diagrama 01}) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.66\textheight,keepaspectratio]{figuras/12_a0_grafo_langgraph.png}
+    \caption{Grafo conversacional do Orquestrador A0 (LangGraph --- evoluído no código atual para \textbf{11 nós}, incluindo roteamento de saudações, proteção expandida de PII, \texttt{interrupt} assíncrono HTTP~202, eventos e entregas).}
+    \label{fig:grafo-a0}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.58\textheight,keepaspectratio]{figuras/22_a0_ciclo_mensagem.png}
+    \caption{Ciclo de vida de uma entrega no Orquestrador A0 (painel e e-mail SMTP) com retentativa, alerta ao RH e ajuste para turnos noturnos de sexta para sábado.}
+    \label{fig:ciclo-mensagem}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.68\textheight,keepaspectratio]{figuras/08_a1_recepcao.png}
+    \caption{Fluxo de recepção e validação de atestados no Agente A1 (OCR/LLM, validação CID 4A/4B, fila do RH e baixa física; pacote atual endurecido com Bearer auth, contenção de arquivos e \textit{grounding} pós-LLM).}
+    \label{fig:fluxo-a1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.64\textheight,keepaspectratio]{figuras/02_a2_pergunta_chat.png}
+    \caption{Fluxo integrado de pergunta no chat entre colaborador, A0 (LangGraph), A2 via REST (\texttt{sinergia/1}), bases RAG, PostgreSQL (conectado via \texttt{DATABASE\_URL}) e reserva futura em \texttt{orquestracao.avaliacao\_judge}.}
+    \label{fig:fluxo-chat}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth,height=0.66\textheight,keepaspectratio]{figuras/01_a2_lembretes_programados.png}
+    \caption{Fluxo-alvo de lembretes programados do Agente A2 (\texttt{a2.gerar\_lembretes} --- arquitetura prevista para evolução com agendador do A0).}
+    \label{fig:fluxo-lembretes}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Descrição do fluxo ponta a ponta}
+
+\begin{enumerate}
+    \item \textbf{Identidade e sessão (A0 --- implementado):} login Argon2id (\texttt{POST /entrar}) com cookie \texttt{HttpOnly}, CSRF e aceite de privacidade resolve o \texttt{id\_colaborador} e o perfil de acesso.
+    \item \textbf{Proteção e classificação no chat (A0 --- implementado):} mensagens percorrem \texttt{receber} $\rightarrow$ \texttt{proteger} (mascaramento de CPF, senha, e-mail, telefone e CID em \texttt{protecao.py}) $\rightarrow$ \texttt{classificar} (botões $\rightarrow$ anexo $\rightarrow$ chip $\rightarrow$ palavras-chave sem colisão de \texttt{"13º"} $\rightarrow$ \texttt{gpt-oss-20b} $\ge 0{,}5$ $\rightarrow$ menu). Relatos sensíveis acionam acolhimento imediato (CVV~188), caixa humana de prioridade \texttt{ALTA} e escalonamento sem agentes externos.
+    \item \textbf{Recepção e fila do RH (A0 $\leftrightarrow$ A1 --- implementado e endurecido):} anexos no chat (\texttt{a1.processar\_documento} $\rightarrow$ \texttt{a1.confirmar}) ou formulário (\texttt{a1.registrar\_formulario}) baixam o original por link assinado (\texttt{SHA-256}), executam PyMuPDF/RapidOCR com contenção ao diretório de storage (\texttt{ocr.py}), mascaram PII antes do Groq (\texttt{prompts.py}) e validam \textit{grounding} pós-LLM (\texttt{extrator\_llm.py}). Divergências vão a \texttt{EM\_VALIDACAO\_RH} para decisão humana (\texttt{a1.aplicar\_decisao\_rh}) e baixa física (\texttt{a1.registrar\_baixa\_fisica}), observando prazos do INSS (16.º dia~\cite{brasil1991lei8213}) e NR-07 ($\ge 30$ dias~\cite{mte_nr07}).
+    \item \textbf{Orientação e EPIs no chat (A0 $\leftrightarrow$ A2 --- implementado com SQL alinhado):} intenções F1--F5 acionam \texttt{a2.responder} via REST, executando guardrails pré/pós-geração e RAG híbrido com citação de fontes (e exigência \texttt{RAG\_EXIGIR\_APROVACAO=1} por padrão). Relatos de avaria de EPI (F5/NR-06~\cite{mte_nr06}) abrem registro idempotente em \texttt{apoio.solicitacao\_epi} via \texttt{DATABASE\_URL} (\texttt{motivo}, \texttt{origem\_id\_mensagem}) e escalam ao TST; temas sem cobertura retornam \texttt{PRECISA\_HUMANO} para abertura de conversa com o RH.
+    \item \textbf{Alertas F6, retorno F7 e lembretes (A0 $\leftrightarrow$ A2):} \texttt{a2.orientar\_epi} (F6) foi exposta no cartão REST do A2 e no catálogo do A0; \texttt{a2.acompanhar\_afastamento} (F7) foi restringida em código ao marco exclusivo \texttt{retorno}. Entregas fora de conversa passam por \texttt{motivo\_espera()} (com correção para turnos noturnos sexta$\rightarrow$sábado), enquanto \texttt{a2.gerar\_lembretes} (F1 agendado) e \texttt{orquestracao.avaliacao\_judge} permanecem reservados.
+    \item \textbf{Acompanhamento de casos e Chat de Dados do RH (A0 $\leftrightarrow$ A3 simulado):} eventos de domínio acionam o simulador \texttt{agente-a3} nas transições de caso e consultas do RH, previsto para evolução ao Agente~A3 real exclusivamente no pós-retorno.
+    \item \textbf{Assincronismo e rastreabilidade (A0 --- implementado):} respostas HTTP~202 pausam o grafo via \texttt{interrupt} até \texttt{POST /agentes/resultados} (ou expiração no job \texttt{assincronas}), gravando entregas, métricas LLM em \texttt{orquestracao.chamada\_llm} e trilhas \texttt{somente\_insercao()}.
+\end{enumerate}
