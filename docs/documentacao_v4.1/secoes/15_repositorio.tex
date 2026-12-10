@@ -3,9 +3,9 @@
 
 \subsection{Repositório principal e organização das frentes paralelas}
 
-O \textbf{repositório de entrega e consolidação v4.1 da plataforma SinergIA} --- concentrando o Orquestrador~A0, portal web, PostgreSQL~16, contratos \texttt{sinergia/1}, composição Docker, CI/CD e snapshots integrados de A1 e A2 na branch \texttt{feat/auditoria-p0-p1-groq-v41} --- é:
+O \textbf{repositório de entrega e consolidação v4.2/v4.2.1 da plataforma SinergIA} --- concentrando o Orquestrador~A0, portal web, PostgreSQL~16, contratos \texttt{sinergia/1}, composição Docker, CI/CD, observabilidade opcional e snapshots integrados de A1 e A2 na branch \texttt{main} --- é:
 \begin{quote}
-    \textbf{\url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41}}
+    \textbf{\url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main}}
 \end{quote}
 \textit{(Upstream de referência: \url{https://github.com/khipucode/llm-multiagent-hr-wellbeing-for-mid-sized-companies}).}
 
@@ -20,7 +20,7 @@ Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios d
         \toprule
         \textbf{Repositório e papel} & \textbf{Entregas consolidadas (contagem revalidada)} \\
         \midrule
-        \textbf{[ENTREGA v4.1 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41} &
+        \textbf{[ENTREGA v4.2.1 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main} &
         Orquestrador~A0 (portal HTMX/Tailwind~4, grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler, Chat RH, dashboards $k \ge 5$, PostgreSQL com 8 schemas / 62 tabelas nas 11 migrações \texttt{0001}--\texttt{0011} / 11 visões / 7 papéis), A1 endurecido e A2 com RAG/SQL/F6/F7 alinhados + observabilidade opcional (Langfuse/Prometheus/Grafana/cAdvisor), simulador A3, suítes automatizadas (unitários A0, A1 offline, A2 c/ \textit{hold-out} e contrafactuais, banco) e CI GitHub Actions (\texttt{ruff check} + \texttt{ruff format}). \\
         \addlinespace
         \textit{[Frente paralela A1 --- Recepção]} \newline \url{https://github.com/italobotelho/sinergia-a1} &
@@ -37,7 +37,7 @@ Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios d
 
 \subsection{Anexos digitais}
 
-A Tabela~\ref{tab:anexos-digitais} indexa os artefatos técnicos completos nos repositórios oficiais, complementados pelo roteiro visual do Anexo~\ref{sec:anexo-usabilidade}.
+A Tabela~\ref{tab:anexos-digitais} indexa os artefatos técnicos completos nos repositórios oficiais, complementados pelo guia operacional das jornadas no Anexo~\ref{sec:anexo-usabilidade}.
 
 \begin{table}[htbp]
     \centering
@@ -50,23 +50,23 @@ A Tabela~\ref{tab:anexos-digitais} indexa os artefatos técnicos completos nos r
         \midrule
         Execução, Compose e Arquitetura interna &
         Subida Docker, variáveis \texttt{.env}, topologia atualizada e suítes \texttt{pytest} &
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/COMO_RODAR.md}{COMO\_RODAR.md} \newline
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/ARQUITETURA.md}{ARQUITETURA.md} \\
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/COMO_RODAR.md}{COMO\_RODAR.md} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/ARQUITETURA.md}{ARQUITETURA.md} \\
         \addlinespace
         Contratos \texttt{sinergia/1} &
         Especificação do protocolo, catálogo de 17 ações / 9 eventos e JSON Schemas &
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/PROTOCOLO.md}{PROTOCOLO.md} \newline
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/docs/contratos}{docs/contratos/} \\
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/PROTOCOLO.md}{PROTOCOLO.md} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main/docs/contratos}{docs/contratos/} \\
         \addlinespace
         Banco de Dados e RBAC &
         11 migrações SQL (62 tabelas, 11 visões), 7 papéis RBAC e dicionário &
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/db/migracoes}{db/migracoes/} \newline
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/db/permissoes.sql}{permissoes.sql} \\
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main/db/migracoes}{db/migracoes/} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/db/permissoes.sql}{permissoes.sql} \\
         \addlinespace
         Monitoramento, CI e Benchmarks Groq &
         Monitor somente leitura (\texttt{monitor.py}), CI GitHub Actions, roteiros 1--14 e scripts de benchmark Groq reais &
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/scripts}{scripts/} \newline
-        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/docs/ROTEIRO_DE_TESTE.md}{ROTEIRO\_DE\_TESTE.md} \\
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main/scripts}{scripts/} \newline
+        \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/main/docs/ROTEIRO_DE_TESTE.md}{ROTEIRO\_DE\_TESTE.md} \\
         \addlinespace
         Diagramas, Relatórios e Bases &
         Diagramas, bases PDF do A2 e relatório Corpus Golden do A1 &

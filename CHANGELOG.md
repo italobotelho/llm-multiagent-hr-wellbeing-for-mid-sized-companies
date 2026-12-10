@@ -1,5 +1,9 @@
 # Changelog
 
+## v4.2.1 — Alinhamento documental final e limpeza do LaTeX (2026-12-10)
+- **Transparência sobre avaliação com usuários:** registro explícito em `docs/MATRIZ_REQUISITOS_ENTREGAVEIS.md`, `docs/DECISOES.md` e LaTeX (`01_`, `10_`, `11_validacao.tex`, `13_`, `14_`) de que testes moderados pós-MVP com usuários reais (SUS/NASA-TLX/satisfação) não foram executados nesta entrega e seguem como limitação conhecida e próximo passo, preservando em evidência o levantamento pré-MVP ($N=42$/$n=3$), todas as suítes automatizadas v4.2 (`92` unitários, `16` agentes, `88` A1, `120` A2 c/ *hold-out* 28 + contrafactuais PT-BR + concorrência por `id_mensagem`, `71` banco, `52` dados, `44` integração, `8` E2E, `3` observabilidade) e a validação controlada com Groq real.
+- **Limpeza do LaTeX e links:** remoção do protocolo pendente/quadros tracejados `[INSERIR PRINT DE TELA]` em `11_validacao.tex` e `16_anexo_usabilidade.tex` (convertido em guia operacional das 5 jornadas sem placeholders), correção de avisos `hyperref` e atualização dos links do repositório para `main`.
+
 ## v4.2 — Consolidação, observabilidade e correções de integração (2026-12-10)
 - **Integração e CI:** merge da `origin/feat/auditoria-p0-p1-groq-v41` sobre `main` mantendo todo o código endurecido P0/P1/LGPD, migração `0010` (`chamada_llm`) e CI `.github/workflows/ci.yml` junto com a camada opcional `pacotes/sinergia_observabilidade` (Langfuse 4.94, Prometheus 3.16, Grafana 13.0, cAdvisor 0.61); 13 arquivos formatados com `ruff format`.
 - **Banco e observabilidade SQL:** migração idempotente `0011_comentario_resultado_a1.sql` (`COMMENT ON TABLE afastamento.resultado_a1`), correção da coluna restrita testada em `testes/banco/test_permissoes.py:87` (`arquivo_uri` → `profissional_texto`) e atualização da view `grafana_indicadores.tarefas` em `observabilidade/postgresql/indicadores.sql` com `'a2.orientar_epi'` e `'a2.acompanhar_afastamento'`.
