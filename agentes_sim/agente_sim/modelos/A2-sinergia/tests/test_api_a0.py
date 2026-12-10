@@ -259,3 +259,153 @@ def test_store_exige_aprovacao_antes_e_libera_apos_homologacao(tmp_path):
     homologar_indice_local(indice, responsavel="RH Teste", confirmar=True)
     vigentes = StoreMemoria(tmp_path, exigir_aprovacao=True).trechos_vigentes(hoje)
     assert len(vigentes) == 1 and vigentes[0].aprovacao == "APROVADA"
+
+
+def _criar_tarefa_a0(id_mensagem: str | None = None) -> api_a0.TarefaA0:
+    idm = id_mensagem or str(uuid4())
+    return api_a0.TarefaA0.model_validate(
+        {
+            "protocolo": "sinergia/1",
+            "tipo": "TAREFA",
+            "id_mensagem": idm,
+            "origem": "A0",
+            "destino": "A2",
+            "acao": "a2.responder",
+            "correlacao": {"thread_id": f"portal-{idm[:8]}", "id_tarefa": idm},
+            "contexto": {
+                "perfil": "FUNCIONARIO",
+                "id_colaborador": 42,
+                "canal": "portal",
+                "data_hora": "2026-11-25T09:00:00-03:00",
+            },
+            "payload": {"pergunta": "posso dividir minhas férias?", "intencao": "F2"},
+        }
+    )
+
+
+def _resposta_mock(id_mensagem: str, marcador: int):
+    class _Resp:
+        def model_dump(self, mode: str = "json") -> dict:
+            return {
+                "protocolo": "sinergia/1",
+                "tipo": "RESPOSTA",
+                "id_mensagem": str(uuid4()),
+                "em_resposta_a": id_mensagem,
+                "origem": "A2",
+                "destino": "A0",
+                "acao": "a2.responder",
+                "status": "OK",
+                "estado_proposto": None,
+                "correlacao": {"thread_id": f"portal-{id_mensagem[:8]}", "id_tarefa": id_mensagem},
+                "payload": {"chamada": marcador, "id_origem": id_mensagem},
+                "saidas": [
+                    {
+                        "para": {"perfil": "colaborador", "id_colaborador": 42},
+                        "titulo": "Original",
+                        "texto": f"Resposta #{marcador}",
+                        "fontes": [{"titulo": "Direitos", "versao": "1.0"}],
+                    }
+                ],
+                "erro": None,
+            }
+
+    return _Resp()
+
+
+def test_reenvio_concorrente_mesmo_id_executa_uma_vez_e_devolve_gravada(tmp_path):
+    estado = api_a0.Estado(tmp_path / "conc_mesmo.sqlite3")
+    iniciou = threading.Event()
+    liberar = threading.Event()
+    chamadas = 0
+    trava_cont = threading.Lock()
+
+    class _AgenteLento:
+        def executar(self, dados: dict, origem: str = "a0"):
+            nonlocal chamadas
+            with trava_cont:
+                chamadas += 1
+                atual = chamadas
+            iniciou.set()
+            assert liberar.wait(timeout=2)
+            return _resposta_mock(dados["id_mensagem"], atual)
+
+    estado.agente = _AgenteLento()
+    estado.pronto = True
+
+    tarefa = _criar_tarefa_a0()
+    resultados: list[dict] = []
+    erros: list[BaseException] = []
+
+    def chamar():
+        try:
+            resultados.append(estado.responder(tarefa, teste=False))
+        except BaseException as exc:  # pragma: no cover
+            erros.append(exc)
+
+    t1 = threading.Thread(target=chamar)
+    t2 = threading.Thread(target=chamar)
+    t1.start()
+    assert iniciou.wait(timeout=1)
+    t2.start()
+    time.sleep(0.05)
+    liberar.set()
+    t1.join(timeout=2)
+    t2.join(timeout=2)
+
+    assert not erros
+    assert chamadas == 1
+    assert len(resultados) == 2
+    assert resultados[0] == resultados[1]
+    assert resultados[0]["payload"]["chamada"] == 1
+    assert estado._travas_msg == {}
+
+
+def test_requisicoes_concorrentes_ids_diferentes_retornam_respostas_proprias(tmp_path):
+    estado = api_a0.Estado(tmp_path / "conc_diff.sqlite3")
+    ativos = 0
+    max_ativos = 0
+    chamadas = 0
+    trava_cont = threading.Lock()
+
+    class _AgenteConcorrente:
+        def executar(self, dados: dict, origem: str = "a0"):
+            nonlocal ativos, max_ativos, chamadas
+            with trava_cont:
+                ativos += 1
+                max_ativos = max(max_ativos, ativos)
+                chamadas += 1
+                atual = chamadas
+            time.sleep(0.05)
+            with trava_cont:
+                ativos -= 1
+            return _resposta_mock(dados["id_mensagem"], atual)
+
+    estado.agente = _AgenteConcorrente()
+    estado.pronto = True
+
+    tarefa_1 = _criar_tarefa_a0()
+    tarefa_2 = _criar_tarefa_a0()
+    respostas: dict[str, dict] = {}
+    erros: list[BaseException] = []
+
+    def chamar(tarefa: api_a0.TarefaA0):
+        try:
+            respostas[str(tarefa.id_mensagem)] = estado.responder(tarefa, teste=False)
+        except BaseException as exc:  # pragma: no cover
+            erros.append(exc)
+
+    t1 = threading.Thread(target=chamar, args=(tarefa_1,))
+    t2 = threading.Thread(target=chamar, args=(tarefa_2,))
+    t1.start()
+    t2.start()
+    t1.join(timeout=2)
+    t2.join(timeout=2)
+
+    assert not erros
+    assert chamadas == 2
+    assert max_ativos == 1
+    assert respostas[str(tarefa_1.id_mensagem)]["em_resposta_a"] == str(tarefa_1.id_mensagem)
+    assert respostas[str(tarefa_2.id_mensagem)]["em_resposta_a"] == str(tarefa_2.id_mensagem)
+    assert respostas[str(tarefa_1.id_mensagem)]["payload"]["id_origem"] == str(tarefa_1.id_mensagem)
+    assert respostas[str(tarefa_2.id_mensagem)]["payload"]["id_origem"] == str(tarefa_2.id_mensagem)
+    assert estado._travas_msg == {}

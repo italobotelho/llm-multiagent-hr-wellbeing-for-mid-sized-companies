@@ -10,7 +10,7 @@ import os
 import secrets
 import sqlite3
 import time
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager, closing, contextmanager
 from datetime import datetime
 from pathlib import Path
 from threading import Lock
@@ -79,6 +79,9 @@ class Estado:
         self.caminho = caminho
         self.trava = Lock()
         self.trava_init = Lock()
+        self.trava_exec = Lock()
+        self._trava_msgs = Lock()
+        self._travas_msg: dict[str, tuple[Lock, int]] = {}
         self.agente = None
         self.agente_teste = None
         self.pronto = False
@@ -132,37 +135,69 @@ class Estado:
             bd.execute("INSERT OR REPLACE INTO cadastro VALUES (1, ?)", (token,))
         self.token = token
 
+    @contextmanager
+    def _trava_mensagem(self, chave: str):
+        with self._trava_msgs:
+            trava, em_uso = self._travas_msg.get(chave, (Lock(), 0))
+            self._travas_msg[chave] = (trava, em_uso + 1)
+        trava.acquire()
+        try:
+            yield
+        finally:
+            trava.release()
+            with self._trava_msgs:
+                atual, em_uso = self._travas_msg[chave]
+                if em_uso <= 1:
+                    del self._travas_msg[chave]
+                else:
+                    self._travas_msg[chave] = (atual, em_uso - 1)
+
+    def _buscar_resposta_gravada(self, chave: str, assinatura: str, limpar: bool = False) -> dict | None:
+        with self.trava, closing(sqlite3.connect(self.caminho)) as bd:
+            if limpar:
+                bd.execute("DELETE FROM respostas WHERE criado < ?", (time.time() - 86400,))
+            anterior = bd.execute(
+                "SELECT assinatura, resultado FROM respostas WHERE id = ?", (chave,)
+            ).fetchone()
+            if limpar:
+                bd.commit()
+        if not anterior:
+            return None
+        if anterior[0] != assinatura:
+            raise HTTPException(409, "UUID já utilizado por outra tarefa")
+        return json.loads(anterior[1])
+
     def responder(self, entrada: TarefaA0, teste: bool) -> dict:
         dados = entrada.model_dump(mode="json")
         assinatura = hashlib.sha256(json.dumps([teste, dados], sort_keys=True).encode()).hexdigest()
         chave = dados["id_mensagem"]
-        with self.trava, closing(sqlite3.connect(self.caminho)) as bd:
-            bd.execute("DELETE FROM respostas WHERE criado < ?", (time.time() - 86400,))
-            anterior = bd.execute(
-                "SELECT assinatura, resultado FROM respostas WHERE id = ?", (chave,)
-            ).fetchone()
-            bd.commit()
-            if anterior:
-                if anterior[0] != assinatura:
-                    raise HTTPException(409, "UUID já utilizado por outra tarefa")
-                return json.loads(anterior[1])
+        with self._trava_mensagem(chave):
+            anterior = self._buscar_resposta_gravada(chave, assinatura, limpar=True)
+            if anterior is not None:
+                return anterior
 
-        agente = self._obter_agente(teste)
-        resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
-        for saida in resultado["saidas"]:
-            saida["titulo"] = "Bem-estar e orientação"
-            saida["fontes"] = [f"{fonte['titulo']} ({fonte['versao']})" for fonte in saida["fontes"]]
-            if saida["para"]["perfil"] == "colaborador":
-                saida["para"]["perfil"] = entrada.contexto.perfil
-        if resultado["payload"].get("encaminhar_para") == "RH":
-            resultado["payload"]["encaminhar_rh"] = True
-        if not (resultado["erro"] or {}).get("reprocessavel"):
-            with self.trava, closing(sqlite3.connect(self.caminho)) as bd, bd:
-                bd.execute(
-                    "INSERT OR IGNORE INTO respostas VALUES (?, ?, ?, ?)",
-                    (chave, assinatura, json.dumps(resultado), time.time()),
-                )
-        return resultado
+            agente = self._obter_agente(teste)
+            # AgenteA2 compartilha estado mutável sem trava (_ja_respondidas, dep.cache, _bm25, SQLite),
+            # portanto trava_exec serializa a execução mantendo trava_init isolada para o warm-up.
+            with self.trava_exec:
+                resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
+            for saida in resultado["saidas"]:
+                saida["titulo"] = "Bem-estar e orientação"
+                saida["fontes"] = [f"{fonte['titulo']} ({fonte['versao']})" for fonte in saida["fontes"]]
+                if saida["para"]["perfil"] == "colaborador":
+                    saida["para"]["perfil"] = entrada.contexto.perfil
+            if resultado["payload"].get("encaminhar_para") == "RH":
+                resultado["payload"]["encaminhar_rh"] = True
+            if not (resultado["erro"] or {}).get("reprocessavel"):
+                with self.trava, closing(sqlite3.connect(self.caminho)) as bd, bd:
+                    bd.execute(
+                        "INSERT OR IGNORE INTO respostas VALUES (?, ?, ?, ?)",
+                        (chave, assinatura, json.dumps(resultado), time.time()),
+                    )
+                    gravada = bd.execute("SELECT resultado FROM respostas WHERE id = ?", (chave,)).fetchone()
+                if gravada:
+                    return json.loads(gravada[0])
+            return resultado
 
 
 async def manter_cadastro(estado: Estado, url: str, endereco: dict, codigo: str | None) -> None:
