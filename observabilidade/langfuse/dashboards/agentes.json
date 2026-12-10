@@ -1,0 +1,1055 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "SINERGIA: MONITORAMENTO POR AGENTE",
+  "description": "A3 é simulado. Métricas de geração por agente usam os metadados da revisão nova.",
+  "widgets": [
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · execuções da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A0 · conversa"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · latência média da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A0 · conversa"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · erros da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A0 · conversa"
+          },
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · gerações",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A0",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · tokens de entrada",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "inputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A0",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · tokens de saída",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "outputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A0",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · tokens totais",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A0",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A0 · custo estimado (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A0",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · execuções da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A1 · executar TAREFA"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 24,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · latência média da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A1 · executar TAREFA"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 24,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · erros da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A1 · executar TAREFA"
+          },
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 30,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · gerações",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A1",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 30,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · tokens de entrada",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "inputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A1",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 36,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · tokens de saída",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "outputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A1",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 36,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · tokens totais",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A1",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 42,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A1 · custo estimado (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A1",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 42,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · execuções da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · executar TAREFA"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 48,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · latência média da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · executar TAREFA"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 48,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · erros da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · executar TAREFA"
+          },
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 54,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · gerações",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A2",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 54,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · tokens de entrada",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "inputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A2",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 60,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · tokens de saída",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "outputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A2",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 60,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · tokens totais",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A2",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 66,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A2 · custo estimado (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "A2",
+            "key": "agente"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 66,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A3 · execuções da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A3 · POST /tarefas"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 72,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A3 · latência média da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A3 · POST /tarefas"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 72,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "A3 · erros da operação principal",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A3 · POST /tarefas"
+          },
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 78,
+      "x_size": 6,
+      "y_size": 6
+    }
+  ]
+}

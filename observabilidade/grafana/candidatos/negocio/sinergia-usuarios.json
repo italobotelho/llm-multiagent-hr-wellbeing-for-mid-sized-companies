@@ -1,0 +1,318 @@
+{
+  "uid": "sinergia-usuarios",
+  "title": "SINERGIA — USUÁRIOS E FREQUÊNCIA DE USO",
+  "description": "Cadastro de contas, perfis, logins e atividade de chat.",
+  "tags": [
+    "sinergia2",
+    "agentops"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-12M/M",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Contas cadastradas",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Contas cadastradas, habilitadas e desabilitadas",
+      "description": "Status cadastral atual, independente do período selecionado.",
+      "id": 2,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT total, habilitadas, desabilitadas FROM grafana_indicadores.contas_usuario",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "table",
+      "title": "Quantidade atual por perfil",
+      "description": "ADMIN, RH, COLABORADOR, GESTOR, TST e AUDITOR. Grupos protegidos aparecem sem contagem.",
+      "id": 3,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT perfil, contas FROM grafana_indicadores.contas_por_perfil ORDER BY perfil",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Cadastros por mês",
+      "description": "",
+      "id": 4,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", contas_criadas FROM grafana_indicadores.cadastros_usuario_mensais WHERE $__timeFilter(periodo) ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "row",
+      "title": "Acesso e frequência de uso",
+      "id": 5,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Logins bem-sucedidos e contas distintas por mês",
+      "description": "Contagem de LOGIN_OK da auditoria. Cada conta pode fazer vários logins.",
+      "id": 6,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", logins, usuarios FROM grafana_indicadores.logins_mensais WHERE $__timeFilter(periodo) ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Usuários distintos e mensagens por período",
+      "description": "Atividade de chat medida por mensagens enviadas por pessoas.",
+      "id": 7,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", usuarios, mensagens FROM grafana_indicadores.atividade_periodica WHERE $__timeFilter(periodo) AND granularidade = ${granularidade:sqlstring} ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "barchart",
+      "title": "Frequência de uso no histórico do chat",
+      "description": "Quantidade de contas em cada faixa de mensagens no histórico disponível.",
+      "id": 8,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT faixa AS mensagens_por_conta, usuarios FROM grafana_indicadores.frequencia_uso\n               ORDER BY CASE faixa WHEN '1' THEN 1 WHEN '2–5' THEN 2 WHEN '6–20' THEN 3 ELSE 4 END",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "text",
+      "title": "Como interpretar",
+      "description": "",
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-sinergia"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Conta habilitada é uma condição do cadastro. Usuário de chat é quem enviou mensagem no período. Os grupos com menos de cinco contas ficam protegidos e, quando necessário, outra contagem também é ocultada para que o total não revele o grupo pequeno."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "granularidade",
+        "type": "custom",
+        "query": "day,week,month",
+        "current": {
+          "text": "month",
+          "value": "month"
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Dashboards SinergIA 2",
+      "type": "dashboards",
+      "tags": [
+        "sinergia2"
+      ],
+      "asDropdown": true
+    }
+  ]
+}

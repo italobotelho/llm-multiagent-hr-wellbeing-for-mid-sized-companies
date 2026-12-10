@@ -4,12 +4,14 @@ CONSULTA_NORMA (→ a2.responder com perfil RH), ACAO (o A0 propõe e só execut
 Regras primeiro (palavras-chave); LLM rápido só se a frase for ambígua. Cada resposta leva um rastro (agentes,
 ação, tempo, modo, status, link para o tráfego). Tabelas: orquestracao.conversa/mensagem, tarefa_agente, caso,
 conversa_humana.
+Observabilidade (opcional): cada pergunta e cada ação confirmada viram uma trace no Langfuse (sem o texto).
 """
 
 from __future__ import annotations
 
 import re
 
+import sinergia_observabilidade as obs
 from sinergia_comum import tempo
 from sinergia_comum.protecao import remover_dados_sensiveis
 
@@ -125,6 +127,7 @@ def _propor_acao(conv: dict, texto: str, rota: dict) -> None:
                        "\"fechar a conversa 12\".", rastro=_rastro(rota))
 
 
+@obs.rastreado("A0 · chat de dados do RH", tipo="chain", metrica="a0.chat_rh", nome_trace="sinergia.chat_rh")
 def responder(u: dict, texto: str) -> dict:
     conv = mensagens.conversa_ativa(u["id_usuario"], "RH")
     texto = remover_dados_sensiveis(texto.strip())[:1000]
@@ -147,6 +150,7 @@ def responder(u: dict, texto: str) -> dict:
     return conv
 
 
+@obs.rastreado("A0 · ação confirmada no chat do RH", metrica="a0.chat_rh_acao", nome_trace="sinergia.chat_rh")
 def executar(u: dict, id_mensagem: int, confirmar: bool) -> str:
     """'Sim, executar' (ou 'Cancelar') de uma ação proposta. Só roda uma vez, e só na conversa do próprio RH."""
     m = bd.linha("""SELECT m.* FROM orquestracao.mensagem m JOIN orquestracao.conversa c USING (id_conversa)

@@ -26,6 +26,9 @@ app = [
   "cryptography",
   "faker",
   "numpy",
+  # Observabilidade (opcional em tempo de execução; ver tools-agent-ops.md)
+  "langfuse==5.3.0",
+  "prometheus-client==0.26.0",
 ]
 # Imagem sinergia2-agente-sim: só o necessário para os agentes simulados.
 agente = [
@@ -33,6 +36,8 @@ agente = [
   "uvicorn[standard]",
   "jinja2",
   "python-multipart",
+  "langfuse==5.3.0",
+  "prometheus-client==0.26.0",
 ]
 
 [dependency-groups]
@@ -46,6 +51,7 @@ build-backend = "hatchling.build"
 packages = [
   "pacotes/sinergia_comum",
   "pacotes/sinergia_contratos",
+  "pacotes/sinergia_observabilidade",
   "servicos/a0",
   "servicos/db_init",
   "servicos/dados_ficticios",

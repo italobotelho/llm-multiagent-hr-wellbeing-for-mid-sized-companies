@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: PostgreSQL Sinergia
+    uid: postgres-sinergia
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: db:5432
+    user: grafana_sinergia
+    editable: false
+    jsonData:
+      database: sinergia
+      sslmode: require
+      maxOpenConns: 4
+      maxIdleConns: 2
+    secureJsonData:
+      password: $GRAFANA_SINERGIA_PG_SENHA

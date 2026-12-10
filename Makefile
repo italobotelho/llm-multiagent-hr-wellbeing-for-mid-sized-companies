@@ -1,6 +1,8 @@
-# SinergIA 2 — atalhos. Veja docs/COMO_RODAR.md.
+# SinergIA 2 — atalhos. Veja docs/COMO_RODAR.md (observabilidade: tools-agent-ops.md).
 NUCLEO  = docker compose
 AGENTES = docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml
+OBS     = docker compose --env-file observabilidade/.env -f observabilidade/docker-compose.yml
+OBS_INSTR = observabilidade/.env.instrumentacao
 # Os testes rodam no computador (fora dos contêineres) e alcançam os serviços por localhost.
 TESTE_ENV = DB_HOST=localhost SMTP_HOST=localhost A0_URL_PUBLICA=http://localhost:8000
 PYTEST = $(TESTE_ENV) uv run --all-extras pytest -q
@@ -27,12 +29,14 @@ a2-console:    ## abre o chat próprio do A2 em 127.0.0.1:8112 no host Linux
 
 tudo: up agentes
 
-down:          ## para tudo, mantém os dados
+down:          ## para tudo, mantém os dados (inclusive a observabilidade, se estiver no ar)
 	-$(AGENTES) --profile retorno-a1 --profile console-a1 --profile retorno-a2 --profile console-a2 down
+	-@if [ -f observabilidade/.env ]; then $(OBS) down; fi
 	$(NUCLEO) down
 
-reset:         ## para tudo e APAGA os volumes (banco, arquivos, histórico dos agentes)
+reset:         ## para tudo e APAGA os volumes (banco, arquivos, histórico dos agentes); os dados da observabilidade ficam
 	-$(AGENTES) --profile retorno-a1 --profile console-a1 --profile retorno-a2 --profile console-a2 down -v
+	-@if [ -f observabilidade/.env ]; then $(OBS) down; fi
 	$(NUCLEO) down -v
 
 status:
@@ -95,3 +99,51 @@ monitor-casos:
 
 monitor-agentes:
 	$(MONITOR) agentes $(ARGS)
+
+# ------------------------------------------------------------------------------------------------
+# Observabilidade (opcional): Langfuse, Prometheus, Grafana e cAdvisor. Guia: tools-agent-ops.md.
+.PHONY: obs-config obs-rede obs-up obs-down obs-status obs-logs obs-reiniciar obs-ligar obs-desligar \
+        obs-dashboards obs-verificar tudo-obs teste-obs
+
+obs-config:    ## gera observabilidade/.env e observabilidade/.env.instrumentacao (segredos locais, fora do Git)
+	bash observabilidade/configurar.sh
+
+obs-rede:      ## garante a rede sinergia2-rede (criada pelo núcleo; criada aqui só se o núcleo nunca subiu)
+	@docker network inspect sinergia2-rede >/dev/null 2>&1 || docker network create \
+	  --label com.docker.compose.project=sinergia2 --label com.docker.compose.network=rede sinergia2-rede
+
+obs-up: obs-config obs-rede ## sobe SÓ a observabilidade (não mexe no núcleo nem nos agentes)
+	$(OBS) up -d
+
+obs-down:      ## para SÓ a observabilidade (mantém os dados)
+	$(OBS) down
+
+obs-status:
+	$(OBS) ps
+
+obs-logs:
+	$(OBS) logs -f --tail=100
+
+obs-reiniciar: ## reinicia os serviços de observabilidade (ex.: make obs-reiniciar S=grafana)
+	$(OBS) restart $(S)
+
+obs-ligar: obs-config ## liga métricas e traces no A0 e nos agentes (recria só os contêineres que mudaram)
+	sed -i 's/^OBS_METRICAS=.*/OBS_METRICAS=1/; s/^OBS_LANGFUSE=.*/OBS_LANGFUSE=1/' $(OBS_INSTR)
+	$(NUCLEO) up -d
+	$(AGENTES) up -d
+
+obs-desligar:  ## desliga a instrumentação no A0 e nos agentes (o sistema segue igual)
+	@if [ -f $(OBS_INSTR) ]; then sed -i 's/^OBS_METRICAS=.*/OBS_METRICAS=0/; s/^OBS_LANGFUSE=.*/OBS_LANGFUSE=0/' $(OBS_INSTR); fi
+	$(NUCLEO) up -d
+	$(AGENTES) up -d
+
+obs-dashboards: ## regenera os JSON dos dashboards do Grafana a partir do gerador
+	python3 observabilidade/grafana/gerar_dashboards.py
+
+obs-verificar: ## confere endpoints: saúde, alvos do Prometheus e métricas internas
+	bash observabilidade/verificar.sh
+
+tudo-obs: up agentes obs-up obs-ligar ## sistema completo com observabilidade
+
+teste-obs:     ## testes da camada (unitários + fumaça ponta a ponta com a telemetria)
+	$(PYTEST) testes/unitarios/test_observabilidade.py testes/observabilidade

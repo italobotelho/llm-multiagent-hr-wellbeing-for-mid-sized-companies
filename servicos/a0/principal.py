@@ -2,6 +2,7 @@
 
 Monta: arquivos estáticos, middleware (sessão + cabeçalhos de segurança), tratamento de erros,
 rotas da API dos agentes e das páginas por perfil, o grafo da conversa (LangGraph) e o agendador.
+Observabilidade opcional (pacote sinergia_observabilidade): métricas na porta interna 9464 e traces no Langfuse.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import logging
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
+import sinergia_observabilidade as obs
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +29,7 @@ from .web import rotas_registradas
 from .web.visual import BASE, pagina
 
 log = configurar("a0")
+obs.configurar("a0")  # observabilidade opcional (OBS_METRICAS / OBS_LANGFUSE); desligada = nada muda
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
@@ -49,6 +52,7 @@ async def ciclo(app: FastAPI):
 
         agenda.parar()
     conversa.encerrar()
+    obs.encerrar()
 
 
 app = FastAPI(title="SinergIA 2 — A0 (orquestrador)", version="0.1.0", lifespan=ciclo,
@@ -73,6 +77,9 @@ class Sessao(BaseHTTPMiddleware):
 
 
 app.add_middleware(Sessao)
+# Métricas HTTP e span nos RESULTADOS assíncronos dos agentes (só quando a observabilidade está ligada).
+obs.instrumentar_app(app, rastrear=("/agentes/resultados",))
+obs.registrar_verificacao("banco", lambda: bd.valor("SELECT 1"))
 
 
 def _eh_api(request: Request) -> bool:

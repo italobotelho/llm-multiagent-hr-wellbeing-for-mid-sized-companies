@@ -3,7 +3,11 @@
 name: sinergia2
 
 x-app-env: &app-env
-  env_file: .env
+  env_file:
+    - .env
+    # Observabilidade opcional (tools-agent-ops.md): sem este arquivo, nada muda.
+    - path: observabilidade/.env.instrumentacao
+      required: false
   environment:
     TZ: America/Sao_Paulo
     DB_HOST: db

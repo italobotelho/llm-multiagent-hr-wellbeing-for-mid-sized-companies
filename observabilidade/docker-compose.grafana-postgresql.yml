@@ -1,0 +1,10 @@
+# Aplicar junto ao Compose base e ao complemento operacional após aprovação.
+services:
+  grafana:
+    networks: [obs, sinergia]
+    environment:
+      GRAFANA_SINERGIA_PG_SENHA: ${GRAFANA_SINERGIA_PG_SENHA:?forneça o segredo do papel exclusivo no ambiente}
+    volumes:
+      - ./grafana/fontes-completas:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisionamento-completo:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/candidatos/negocio:/etc/grafana/sinergia-negocio:ro

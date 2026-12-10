@@ -7,6 +7,8 @@ enfileirar_entrega. Cada mensagem da pessoa é uma execução; o thread_id é o 
 Quando um RESULTADO assíncrono chega (POST /agentes/resultados), `retomar_se_esperando()` retoma o grafo
 com Command(resume=resultado). A resposta do agente vai à pessoa sem ser reescrita, mas passa pelo A0
 (proteção de CPF/senha e registro). Tabelas: orquestracao.conversa, mensagem, caso; langgraph.*.
+Observabilidade (opcional): cada execução do grafo vira uma trace no Langfuse (nós e arestas pelo callback do
+LangChain, estado mascarado); a sessão é um pseudônimo do thread_id.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import logging
 import threading
 from typing import TypedDict
 
+import sinergia_observabilidade as obs
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from sinergia_comum.bd import url_psycopg
@@ -373,6 +376,7 @@ def construir(checkpointer=None):
     g.add_edge("tratar_eventos", "enfileirar_entrega")
     g.add_edge("enfileirar_entrega", END)
     g.add_edge("responder_a0", END)
+    obs.permitir_valores(*g.nodes)  # nomes dos nós podem aparecer nas traces (decisões das arestas)
     return g.compile(checkpointer=checkpointer)
 
 
@@ -414,11 +418,30 @@ def conversar(u: dict, entrada: dict, conversa: dict | None = None) -> dict:
     """Uma mensagem da pessoa (texto, anexo ou botão) passa pelo grafo inteiro."""
     conversa = conversa or mensagens.conversa_ativa(u["id_usuario"])
     nome = bd.valor("SELECT nome FROM cadastro.colaborador WHERE id_colaborador = :c", c=u["id_colaborador"]) or u["nome_exibicao"]
-    with _trava(conversa["thread_id"]):
-        _grafo.invoke({"entrada": entrada, "id_conversa": conversa["id_conversa"], "thread_id": conversa["thread_id"],
-                       "id_usuario": u["id_usuario"], "id_colaborador": u["id_colaborador"], "nome": nome, "perfil": u["perfil"]},
-                      _config(conversa["thread_id"]))
+    with _trava(conversa["thread_id"]), _rastrear("A0 · conversa", conversa["thread_id"], {
+            "tem_anexo": bool(entrada.get("id_arquivo")), "botao": entrada.get("botao"),
+            "caracteres": len(entrada.get("texto") or "")}) as op:
+        final = _grafo.invoke({"entrada": entrada, "id_conversa": conversa["id_conversa"], "thread_id": conversa["thread_id"],
+                               "id_usuario": u["id_usuario"], "id_colaborador": u["id_colaborador"], "nome": nome, "perfil": u["perfil"]},
+                              _config(conversa["thread_id"]))
+        _status_final(op, final)
     return conversa
+
+
+def _rastrear(nome: str, thread_id: str, entrada: dict):
+    return obs.operacao(nome, tipo="chain", entrada=entrada, metrica="a0.grafo_conversa",
+                        sessao=obs.pseudonimo(thread_id), nome_trace="sinergia.conversa")
+
+
+def _status_final(op, final) -> None:
+    """Resumo técnico do fim da execução (rota, ação, despacho, estado do caso) para a trace."""
+    if not isinstance(final, dict):
+        return
+    despacho, resumo = final.get("despacho") or {}, final.get("resumo") or {}
+    op.registrar({"tipo_rota": final.get("tipo_rota"), "acao": final.get("acao"), "status": despacho.get("status"),
+                  "destino": despacho.get("destino"), "estado": resumo.get("estado"),
+                  "interrompido": bool(final.get("__interrupt__"))},
+                 resultado="aguardando" if final.get("__interrupt__") else None)
 
 
 def esperando(thread_id: str) -> str | None:
@@ -435,7 +458,8 @@ def retomar_se_esperando(thread_id: str, id_mensagem: str, resultado: dict) -> b
     with _trava(thread_id):
         if esperando(thread_id) != id_mensagem:
             return False
-        _grafo.invoke(Command(resume=resultado), _config(thread_id))
+        with _rastrear("A0 · retomada do grafo", thread_id, {"expirada": bool(resultado.get("expirada"))}) as op:
+            _status_final(op, _grafo.invoke(Command(resume=resultado), _config(thread_id)))
         return True
 
 

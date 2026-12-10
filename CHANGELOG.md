@@ -1,5 +1,16 @@
 # Changelog
 
+## AgentOps, etapa 1 — Observabilidade e monitoramento (2026-12-07)
+- Pacote `pacotes/sinergia_observabilidade` (opcional, no-op quando desligado): métricas Prometheus em porta interna
+  9464, traces no Langfuse 5.3 (OpenTelemetry, W3C `traceparent`), máscara de privacidade por lista de permissões.
+- A0: span por execução do grafo (nós e decisões das arestas pelo callback do LangChain), por chamada a agente e no chat
+  do RH; métricas por agente/ação/resultado e falhas de comunicação. Sem mudança de lógica, prompts, contratos ou portas.
+- A1, A2 e A3 instrumentados sem editar o código deles (lançador `servir` + adaptadores: OCR, extração, RAG, embeddings).
+  A2 ganhou `Dockerfile.integracao` (contexto na raiz); versões dos pacotes existentes do A1/A2 inalteradas.
+- Pilha separada `observabilidade/` (projeto `sinergia2-obs`): Langfuse 4.94 self-hosted, Prometheus 3.16, Grafana 13.0
+  com 3 dashboards provisionados, cAdvisor 0.61. Portas só em 127.0.0.1 (3000, 3001, 9090).
+- Alvos `make obs-*`, `tudo-obs`, `teste-obs`; testes unitários (10) e fumaça ponta a ponta. Guia: `tools-agent-ops.md`.
+
 ## Fase 9 — Acabamento (2026-11-24)
 - Revisão visual das telas no celular (390 px) e no desktop (1440 px) com capturas do Chrome sem janela; correções
   (item ativo do menu, nomes dos tipos de atestado, total de alertas, rótulo do modo).

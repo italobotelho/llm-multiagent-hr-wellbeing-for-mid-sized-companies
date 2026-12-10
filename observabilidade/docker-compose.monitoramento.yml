@@ -1,0 +1,41 @@
+# Aplicar junto ao Compose principal da observabilidade após aprovação de ativação.
+services:
+  prometheus:
+    volumes:
+      - ./prometheus/candidato/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/candidato/regras.yml:/etc/prometheus/regras.yml:ro
+  cadvisor:
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,perf_event,process,referenced_memory,resctrl,sched,tcp,udp
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks: [obs, sinergia]
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.loadavg
+    pid: host
+    networks: [obs]
+    volumes:
+      - /:/host:ro,rslave
+
+  grafana:
+    volumes:
+      - ./grafana/provisionamento-operacional:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/candidatos/operacional:/etc/grafana/sinergia-operacional:ro

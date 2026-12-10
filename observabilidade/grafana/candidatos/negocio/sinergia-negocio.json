@@ -1,0 +1,745 @@
+{
+  "uid": "sinergia-negocio",
+  "title": "SINERGIA — INDICADORES DE NEGÓCIO",
+  "description": "Agregados do PostgreSQL com supressão de grupos pequenos.",
+  "tags": [
+    "sinergia2",
+    "agentops"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-12M/M",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Colaboradores",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Quadro cadastrado",
+      "description": "",
+      "id": 2,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT total, ativos, desligados FROM grafana_indicadores.colaboradores",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Admissões e quadro estimado no fim do mês",
+      "description": "Usa admissão e desligamento. A data de cadastro do colaborador não é registrada.",
+      "id": 3,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", admissoes, quadro FROM grafana_indicadores.quadro_mensal WHERE $__timeFilter(periodo) AND TRUE ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "table",
+      "title": "Distribuição por área, setor e cargo",
+      "description": "",
+      "id": 4,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT dimensao, categoria, total FROM grafana_indicadores.distribuicao_colaboradores WHERE dimensao = ANY(ARRAY[${dimensao:sqlstring}]::text[]) AND categoria = ANY(ARRAY[${unidade:sqlstring}]::text[]) ORDER BY dimensao, total DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "row",
+      "title": "Utilização",
+      "id": 5,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Utilização acumulada",
+      "description": "Adesão expressa em percentual. Mensagens de pessoas são a unidade de atividade.",
+      "id": 6,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT usuarios, mensagens_por_usuario, adesao_pct FROM grafana_indicadores.utilizacao",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Usuários e mensagens no período",
+      "description": "",
+      "id": 7,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", usuarios, mensagens, novos FROM grafana_indicadores.atividade_periodica WHERE $__timeFilter(periodo) AND granularidade = ${granularidade:sqlstring} ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "table",
+      "title": "Horários, dias da semana e tipo de conversa",
+      "description": "",
+      "id": 8,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT dimensao, faixa, mensagens FROM grafana_indicadores.padroes_uso ORDER BY dimensao, faixa",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "barchart",
+      "title": "Frequência de uso acumulada",
+      "description": "",
+      "id": 9,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT faixa AS mensagens_por_usuario, usuarios FROM grafana_indicadores.frequencia_uso ORDER BY usuarios DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "row",
+      "title": "Atendimentos",
+      "id": 10,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 51
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Distribuição de tarefas publicáveis",
+      "description": "",
+      "id": 11,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 52
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT destino, sum(total) AS tarefas, round(100.0 * sum(total) / NULLIF(sum(sum(total)) OVER (), 0), 1) AS percentual FROM grafana_indicadores.tarefas WHERE $__timeFilter(periodo) AND destino = ANY(ARRAY[${agente:sqlstring}]::text[]) AND acao = ANY(ARRAY[${categoria:sqlstring}]::text[]) GROUP BY destino ORDER BY tarefas DESC",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "timeseries",
+      "title": "Tarefas mensais por agente",
+      "description": "Tarefas vinculadas a casos em grupos publicáveis de cinco ou mais colaboradores.",
+      "id": 12,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 59
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo AS \"time\", destino, sum(total) AS tarefas FROM grafana_indicadores.tarefas WHERE $__timeFilter(periodo) AND destino = ANY(ARRAY[${agente:sqlstring}]::text[]) AND acao = ANY(ARRAY[${categoria:sqlstring}]::text[]) GROUP BY periodo, destino ORDER BY periodo",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "table",
+      "title": "Tarefas por ação e estado",
+      "description": "",
+      "id": 13,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 66
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo, destino, acao, status, total FROM grafana_indicadores.tarefas WHERE $__timeFilter(periodo) AND destino = ANY(ARRAY[${agente:sqlstring}]::text[]) AND acao = ANY(ARRAY[${categoria:sqlstring}]::text[]) ORDER BY periodo",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "table",
+      "title": "Casos do A0 por canal e estado",
+      "description": "",
+      "id": 14,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 73
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo, categoria, estado, total FROM grafana_indicadores.fluxos WHERE $__timeFilter(periodo) AND indicador = 'Casos A0' ORDER BY periodo",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "row",
+      "title": "Processamento documental",
+      "id": 15,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 80
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Anexos e atestados por tipo e situação",
+      "description": "",
+      "id": 16,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 81
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo, indicador, categoria, estado, total FROM grafana_indicadores.fluxos WHERE $__timeFilter(periodo) AND indicador IN ('Atestados', 'Anexos recebidos') ORDER BY periodo",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "text",
+      "title": "Cobertura documental",
+      "description": "",
+      "id": 17,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-sinergia"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 88
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "As situações são as registradas no atestado. O banco não oferece um histórico uniforme de execuções OCR."
+      }
+    },
+    {
+      "type": "row",
+      "title": "Base de conhecimento e RAG",
+      "id": 18,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 91
+      },
+      "panels": []
+    },
+    {
+      "type": "text",
+      "title": "Fonte indisponível",
+      "description": "",
+      "id": 19,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-sinergia"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 92
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "O banco principal não tem schema RAG. Contagem de documentos, fragmentos e consultas depende de uma fonte PostgreSQL confirmada."
+      }
+    },
+    {
+      "type": "row",
+      "title": "RH e bem-estar",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 95
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Férias, benefícios e bem-estar",
+      "description": "",
+      "id": 21,
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres-sinergia"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 96
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres-sinergia"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT periodo, indicador, categoria, estado, total FROM grafana_indicadores.fluxos WHERE $__timeFilter(periodo) AND indicador IN ('Férias registradas','Adesões a benefícios','Lembretes gerados','Recomendações') ORDER BY periodo",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Indisponível"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "type": "text",
+      "title": "Privacidade e cobertura",
+      "description": "",
+      "id": 22,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-sinergia"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 103
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Grupos abaixo de cinco são suprimidos. As férias são registros de programação e gozo. Solicitações administrativas e categorias de dúvidas aguardam uma fonte persistida e validada."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "granularidade",
+        "type": "custom",
+        "query": "day,week,month,year",
+        "current": {
+          "text": "month",
+          "value": "month"
+        }
+      },
+      {
+        "name": "dimensao",
+        "type": "custom",
+        "query": "Área,Setor,Cargo",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "unidade",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "postgres-sinergia"
+        },
+        "query": "SELECT DISTINCT categoria FROM grafana_indicadores.distribuicao_colaboradores ORDER BY 1",
+        "definition": "SELECT DISTINCT categoria FROM grafana_indicadores.distribuicao_colaboradores ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "agente",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "postgres-sinergia"
+        },
+        "query": "SELECT DISTINCT destino FROM grafana_indicadores.tarefas ORDER BY 1",
+        "definition": "SELECT DISTINCT destino FROM grafana_indicadores.tarefas ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "categoria",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "postgres-sinergia"
+        },
+        "query": "SELECT DISTINCT acao FROM grafana_indicadores.tarefas ORDER BY 1",
+        "definition": "SELECT DISTINCT acao FROM grafana_indicadores.tarefas ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Dashboards SinergIA 2",
+      "type": "dashboards",
+      "tags": [
+        "sinergia2"
+      ],
+      "asDropdown": true
+    }
+  ]
+}

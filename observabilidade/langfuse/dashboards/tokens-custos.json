@@ -1,0 +1,258 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "SINERGIA: TOKENS E CUSTOS",
+  "description": "Somente gerações contam para tokens e custo do modelo.",
+  "widgets": [
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens no tempo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "LINE_TIME_SERIES",
+        "chartConfig": {
+          "type": "LINE_TIME_SERIES"
+        }
+      },
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Custo no tempo (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "LINE_TIME_SERIES",
+        "chartConfig": {
+          "type": "LINE_TIME_SERIES"
+        }
+      },
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens por modelo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "providedModelName"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "VERTICAL_BAR",
+        "chartConfig": {
+          "type": "VERTICAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Custo por modelo (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "providedModelName"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "VERTICAL_BAR",
+        "chartConfig": {
+          "type": "VERTICAL_BAR"
+        }
+      },
+      "x": 6,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens médios por geração",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Custo médio por geração (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    }
+  ]
+}

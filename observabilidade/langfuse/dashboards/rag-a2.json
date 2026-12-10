@@ -1,0 +1,259 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "SINERGIA: RAG DO A2",
+  "description": "A saída da observação contém contagens e scores da busca sem texto recuperado.",
+  "widgets": [
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Buscas RAG",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Buscas ao longo do tempo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          }
+        ],
+        "chartType": "LINE_TIME_SERIES",
+        "chartConfig": {
+          "type": "LINE_TIME_SERIES"
+        }
+      },
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência média da busca",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência P95 da busca",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "p95"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Consultas sem resultados",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          },
+          {
+            "column": "metadata",
+            "type": "stringObject",
+            "operator": "=",
+            "value": "true",
+            "key": "sem_resultados"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Erros da busca",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · RAG busca híbrida"
+          },
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência média da montagem de contexto",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "name",
+            "type": "string",
+            "operator": "=",
+            "value": "A2 · montar contexto RAG"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    }
+  ]
+}

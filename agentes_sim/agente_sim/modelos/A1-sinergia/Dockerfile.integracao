@@ -19,5 +19,14 @@ USER 65534:65534
 CMD ["streamlit", "run", "/app/src/sinergia/agentes/a1_recepcao/painel/app.py", "--server.address=0.0.0.0", "--server.port=8101", "--server.headless=true", "--browser.gatherUsageStats=false"]
 
 FROM base AS integracao
+# Observabilidade opcional (tools-agent-ops.md): versões fixas; o "pip freeze" como restrição impede que
+# qualquer pacote já instalado mude de versão.
+RUN pip freeze --exclude-editable > /tmp/instalados.txt \
+ && pip install --no-cache-dir -c /tmp/instalados.txt 'langfuse==5.3.0' 'prometheus-client==0.26.0' \
+ && rm /tmp/instalados.txt
+COPY pacotes/sinergia_observabilidade /app/pacotes/sinergia_observabilidade
 USER 65534:65534
-CMD ["uvicorn", "sinergia.agentes.a1_recepcao.api_a0:app", "--host", "0.0.0.0", "--port", "8101", "--no-access-log"]
+# O lançador instrumenta o app (se OBS_* estiver ligado) e chama o mesmo uvicorn de antes.
+CMD ["python", "-m", "sinergia_observabilidade.servir", "--servico", "a1", "--app", "sinergia.agentes.a1_recepcao.api_a0:app", \
+     "--adaptador", "a1", "--", \
+     "uvicorn", "sinergia.agentes.a1_recepcao.api_a0:app", "--host", "0.0.0.0", "--port", "8101", "--no-access-log"]

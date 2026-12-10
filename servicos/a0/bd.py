@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 from sinergia_comum.bd import criar_engine
+from sinergia_observabilidade import rastreado
 from sqlalchemy import Connection, Engine, text
 
 
@@ -24,6 +25,7 @@ def transacao():
         yield con
 
 
+@rastreado("A0 · PostgreSQL consulta", metrica=None, somente_em_trace=True)
 def linhas(sql: str, con: Connection | None = None, **p) -> list[dict]:
     if con is not None:
         return [dict(r._mapping) for r in con.execute(text(sql), p)]
@@ -42,6 +44,7 @@ def valor(sql: str, con: Connection | None = None, **p):
     return next(iter(r.values())) if r else None
 
 
+@rastreado("A0 · PostgreSQL execução", metrica=None, somente_em_trace=True)
 def executar(sql: str, con: Connection | None = None, **p) -> int:
     if con is not None:
         return con.execute(text(sql), p).rowcount

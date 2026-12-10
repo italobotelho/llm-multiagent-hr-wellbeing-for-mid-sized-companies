@@ -133,6 +133,26 @@ decisões nas exceções ficam também em `orquestracao.decisao` e a classifica�
 com capturas do Chrome sem janela durante a construção. `make teste-tela` só explica isso. Ponto de extensão: um
 `testes/tela/` com Playwright (`channel="chrome"`) cobrindo login, chat e fila do RH.
 
+## AgentOps, etapa 1 (observabilidade)
+
+**D-O.1 Camada opcional e à prova de falhas.** Sem `observabilidade/.env.instrumentacao` (ou com `OBS_*=0`) nada muda;
+com a pilha fora do ar, o envio de spans falha em segundo plano sem afetar a resposta. Detalhes em `tools-agent-ops.md`.
+
+**D-O.2 TracerProvider próprio (não global).** O FastAPI 0.16x liga telemetria OpenTelemetry nativa quando há provider
+global; isso criaria spans não exportados no meio da cadeia. O Langfuse recebe um provider só dele.
+
+**D-O.3 Métricas na porta interna 9464.** `/metrics` na porta da aplicação ficaria publicado (A0 em 0.0.0.0:8000).
+
+**D-O.4 Agentes instrumentados por fora.** Lançador `sinergia_observabilidade.servir` + adaptadores, sem editar o
+código do A1-Sinergia, A2-Sinergia e do A3 simulado; nas imagens do A1/A2 o `pip freeze` vira restrição para nenhum
+pacote existente mudar de versão.
+
+**D-O.5 Privacidade por lista de permissões.** Só valores técnicos saem para o Langfuse; textos, nomes, ids e prompts
+viram `[omitido]`; sessão = pseudônimo do `thread_id`; do baggage W3C só atravessa `langfuse_trace_id`.
+
+**D-O.6 PostgreSQL do SinergIA não é fonte do Grafana nesta etapa.** Exigiria visão agregada nova e papel só-leitura;
+as contagens por agente já vêm do Prometheus.
+
 ## Pontos de extensão (fora desta construção)
 
 - **Agentes reais**: implementar o mesmo contrato `sinergia/1` (`POST /tarefas`, `/saude`, `/cartao`), cadastrar com

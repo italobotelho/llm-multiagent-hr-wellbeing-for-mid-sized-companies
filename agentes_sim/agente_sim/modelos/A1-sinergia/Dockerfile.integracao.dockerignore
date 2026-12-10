@@ -1,5 +1,6 @@
 **
 !pacotes/sinergia_contratos/**
+!pacotes/sinergia_observabilidade/**
 !agentes_sim/agente_sim/modelos/A1-sinergia/src/**
 !agentes_sim/agente_sim/modelos/A1-sinergia/.storage/atestados/atestado_sem_cid_crm.pdf
 **/__pycache__

@@ -1,0 +1,249 @@
+# SinergIA 2 — pilha de observabilidade (OPCIONAL): Langfuse v4 (self-hosted), Prometheus, Grafana e cAdvisor.
+# Projeto Compose separado do núcleo e dos agentes: sobe e desce sozinho (make obs-up / make obs-down) e nunca é
+# dependência do sistema principal. Guia completo: tools-agent-ops.md (raiz do repositório).
+#
+# Baseado no docker-compose oficial do Langfuse (v4), só com o necessário: sem AI gateway, sem exportação em lote,
+# serviços de apoio (Postgres, ClickHouse, Redis, MinIO) apenas na rede interna "sinergia2-obs" e sem portas no host.
+# Publicados no host, só em 127.0.0.1: Langfuse (3000), Grafana (3001) e Prometheus (9090).
+# Segredos: observabilidade/.env (fora do Git), gerado por `make obs-config`.
+name: sinergia2-obs
+
+x-langfuse-env: &langfuse-env
+  NEXTAUTH_URL: http://localhost:${LANGFUSE_PORTA:-3000}
+  DATABASE_URL: postgresql://langfuse:${LANGFUSE_PG_SENHA:?rode make obs-config}@langfuse-postgres:5432/langfuse
+  SALT: ${LANGFUSE_SALT:?rode make obs-config}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?rode make obs-config}
+  TELEMETRY_ENABLED: "false"
+  LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_SENHA:?rode make obs-config}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_SENHA:?rode make obs-config}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_SENHA:?rode make obs-config}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_S3_BATCH_EXPORT_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${REDIS_SENHA:?rode make obs-config}
+
+services:
+  # ------------------------------------------------------------------ Langfuse (traces de LLM e agentes)
+  langfuse-web:
+    image: langfuse/langfuse:${LANGFUSE_VERSAO:-4.94.0}
+    restart: unless-stopped
+    depends_on: &langfuse-deps
+      langfuse-postgres: { condition: service_healthy }
+      langfuse-clickhouse: { condition: service_healthy }
+      langfuse-redis: { condition: service_healthy }
+      langfuse-minio: { condition: service_healthy }
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?rode make obs-config}
+      AUTH_DISABLE_SIGNUP: "true"
+      # O Next.js escuta no endereço de HOSTNAME; por padrão é o IP da primeira rede só. 0.0.0.0 = todas as redes
+      # do contêiner (obs e sinergia2-rede). No host a porta continua presa em 127.0.0.1.
+      HOSTNAME: 0.0.0.0
+      # Criação automática (headless) da organização, do projeto, das chaves e do usuário administrador.
+      LANGFUSE_INIT_ORG_ID: sinergia2
+      LANGFUSE_INIT_ORG_NAME: SinergIA 2
+      LANGFUSE_INIT_PROJECT_ID: sinergia2
+      LANGFUSE_INIT_PROJECT_NAME: SinergIA 2
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?rode make obs-config}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?rode make obs-config}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_ADMIN_EMAIL:-admin@sinergia2.local}
+      LANGFUSE_INIT_USER_NAME: Administrador SinergIA
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_ADMIN_SENHA:?rode make obs-config}
+    ports: ["127.0.0.1:${LANGFUSE_PORTA:-3000}:3000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/public/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    deploy: { resources: { limits: { memory: 1536m } } }
+    networks:
+      obs: {}
+      sinergia: {}   # recebe os spans (OTLP/HTTP) do A0 e dos agentes em http://langfuse-web:3000
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:${LANGFUSE_VERSAO:-4.94.0}
+    restart: unless-stopped
+    depends_on: *langfuse-deps
+    environment: *langfuse-env
+    deploy: { resources: { limits: { memory: 1536m } } }
+    networks: [obs]
+
+  langfuse-postgres:
+    image: postgres:17.12
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: ${LANGFUSE_PG_SENHA:?rode make obs-config}
+      POSTGRES_DB: langfuse
+      TZ: UTC
+      PGTZ: UTC
+    volumes: [langfuse_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    deploy: { resources: { limits: { memory: 512m } } }
+    networks: [obs]
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_SENHA:?rode make obs-config}
+    volumes:
+      - langfuse_clickhouse:/var/lib/clickhouse
+      - langfuse_clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    deploy: { resources: { limits: { memory: 3g } } }
+    networks: [obs]
+
+  langfuse-redis:
+    image: redis:7.4.12
+    restart: unless-stopped
+    command: ["--requirepass", "${REDIS_SENHA:?rode make obs-config}", "--maxmemory-policy", "noeviction"]
+    volumes: [langfuse_redis:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_SENHA\" --no-auth-warning ping | grep -q PONG"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_SENHA: ${REDIS_SENHA:?rode make obs-config}
+    deploy: { resources: { limits: { memory: 512m } } }
+    networks: [obs]
+
+  langfuse-minio:
+    # A Chainguard só publica a tag "latest" gratuitamente: fixamos pelo digest (versão exata e verificável).
+    image: cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
+    restart: unless-stopped
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${MINIO_SENHA:?rode make obs-config}
+    volumes: [langfuse_minio:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    deploy: { resources: { limits: { memory: 512m } } }
+    networks: [obs]
+
+  # ------------------------------------------------------------------ métricas operacionais
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENCAO:-15d}
+      - --storage.tsdb.retention.size=2GB
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_dados:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORTA:-9090}:9090"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { memory: 1g } } }
+    networks:
+      obs: {}
+      sinergia: {}   # coleta /metrics (porta interna 9464) do A0, A1, A2 e A3 pela rede do SinergIA
+
+  grafana:
+    image: grafana/grafana:13.0.14
+    restart: unless-stopped
+    depends_on:
+      prometheus: { condition: service_healthy }
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_SENHA:?rode make obs-config}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORTA:-3001}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/sinergia-visao-geral.json
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_dados:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORTA:-3001}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { memory: 512m } } }
+    networks: [obs]
+
+  cadvisor:
+    # Métricas de CPU, memória e rede por contêiner. Só leitura do host; sem porta publicada.
+    image: ghcr.io/google/cadvisor:v0.61.1
+    restart: unless-stopped
+    privileged: true
+    devices: ["/dev/kmsg"]
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=advtcp,cpu_topology,cpuset,disk,diskIO,hugetlb,memory_numa,percpu,perf_event,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    deploy: { resources: { limits: { cpus: "0.5", memory: 256m } } }
+    networks: [obs]
+
+volumes:
+  langfuse_postgres:
+  langfuse_clickhouse:
+  langfuse_clickhouse_logs:
+  langfuse_redis:
+  langfuse_minio:
+  prometheus_dados:
+  grafana_dados:
+
+networks:
+  obs:
+    name: sinergia2-obs
+  sinergia:
+    name: sinergia2-rede
+    external: true

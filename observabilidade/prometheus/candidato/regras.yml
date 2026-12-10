@@ -1,0 +1,46 @@
+groups:
+  - name: sinergia-operacional
+    rules:
+      - alert: SinergiaAgenteIndisponivel
+        expr: probe_success{job="sinergia-saude"} == 0
+        for: 2m
+        annotations:
+          summary: "A verificação HTTP de {{ $labels.componente }} está falhando."
+      - alert: SinergiaColetaSaudeIndisponivel
+        expr: up{job="sinergia-saude"} == 0
+        for: 2m
+        annotations:
+          summary: "O Prometheus não conseguiu executar a verificação de {{ $labels.componente }}."
+      - alert: SinergiaCPUHostElevada
+        expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.85
+        for: 15m
+        annotations:
+          summary: "Uso sustentado de CPU acima de 85% no host."
+      - alert: SinergiaMemoriaHostElevada
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 15m
+        annotations:
+          summary: "Memória disponível do host abaixo de 10%."
+      - alert: SinergiaDiscoInsuficiente
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 15m
+        annotations:
+          summary: "Menos de 15% de espaço disponível no disco raiz."
+      - alert: SinergiaErrosHTTP
+        expr: |
+          (
+            sum by (componente) (rate(sinergia_http_requisicoes_total{status=~"5..",rota!="/saude"}[5m]))
+            / sum by (componente) (rate(sinergia_http_requisicoes_total{rota!="/saude"}[5m])) > 0.05
+          ) and on (componente)
+          sum by (componente) (increase(sinergia_http_requisicoes_total{rota!="/saude"}[5m])) >= 30
+        for: 10m
+        annotations:
+          summary: "Mais de 5% de respostas HTTP 5xx em {{ $labels.componente }}."
+      - alert: SinergiaLatenciaHTTP
+        expr: |
+          histogram_quantile(0.95, sum by (componente, le) (rate(sinergia_http_duracao_segundos_bucket{rota!="/saude"}[5m]))) > 10
+          and on (componente)
+          sum by (componente) (increase(sinergia_http_duracao_segundos_count{rota!="/saude"}[5m])) >= 30
+        for: 10m
+        annotations:
+          summary: "P95 HTTP acima de 10 segundos em {{ $labels.componente }}."

@@ -14,12 +14,15 @@ Termos técnicos consagrados podem ficar em inglês.
 - `servicos/dados_ficticios` — gerador do banco fictício (SEED=42)
 - `servicos/a0` — orquestrador: FastAPI + Jinja2/HTMX/Tailwind + LangGraph + APScheduler
 - `agentes_sim/agente_sim` — agente simulado (A1/A2/A3 pelo `AGENTE`), sem acesso ao banco
+- `pacotes/sinergia_observabilidade` — métricas Prometheus (porta interna 9464), traces Langfuse/OTel, máscara de
+  privacidade, lançador `servir` dos agentes (opcional; desligado = no-op). Pilha em `observabilidade/`; guia `tools-agent-ops.md`
 - `testes/{unitarios,banco,dados,agentes,integracao,e2e}`
 
 Um único projeto `uv` (pyproject na raiz) com extras: `app` (imagem sinergia2-app) e `agente` (imagem do simulado).
 
 ## Comandos
 - `make up` / `make agentes` / `make down` / `make reset` / `make status`
+- Observabilidade: `make obs-up` / `obs-down` / `obs-ligar` / `obs-desligar` / `obs-verificar` / `teste-obs`
 - `make teste` (tudo), `make teste-unit`, `make teste-banco`, `make teste-dados`, `make teste-agentes`,
   `make teste-integracao`, `make teste-e2e`, `make lint`
 - Testes rodam no host com `uv run` e alcançam os serviços por `localhost` (banco em 127.0.0.1:5432).
