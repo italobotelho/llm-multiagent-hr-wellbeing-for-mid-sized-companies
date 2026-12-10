@@ -149,14 +149,28 @@ pacote existente mudar de versão.
 **D-O.5 Privacidade por lista de permissões.** Só valores técnicos saem para o Langfuse; textos, nomes, ids e prompts
 viram `[omitido]`; sessão = pseudônimo do `thread_id`; do baggage W3C só atravessa `langfuse_trace_id`.
 
-**D-O.6 PostgreSQL do SinergIA não é fonte do Grafana nesta etapa.** Exigiria visão agregada nova e papel só-leitura;
-as contagens por agente já vêm do Prometheus.
+**D-O.6 PostgreSQL do SinergIA na observabilidade.** O Prometheus coleta contagens em runtime na porta `:9464`; adicionalmente, [`observabilidade/postgresql/indicadores.sql`](../observabilidade/postgresql/indicadores.sql) expõe visões analíticas agregadas com grupo mínimo $k \ge 5$ (incluindo `a2.orientar_epi` e `a2.acompanhar_afastamento` em `grafana_indicadores.tarefas`).
 
-## Pontos de extensão (fora desta construção)
+## Integração v4.2 e Decisões de Negócio/Operação
 
-- **Agentes reais**: implementar o mesmo contrato `sinergia/1` (`POST /tarefas`, `/saude`, `/cartao`), cadastrar com
-  código e aprovar; o A0 não muda. Os papéis `a1_recepcao`, `a2_bem_estar`, `a3_apoio` já existem e estão testados.
-- **Leitura de documentos (OCR/visão), RAG, redes neurais**: dentro dos agentes reais.
-- **Judge**: tabela `orquestracao.avaliacao_judge` pronta.
-- **Canais reais (WhatsApp, Teams)**: novo canal em `entrega/servico.py` (hoje PAINEL e EMAIL).
-- **A2A, multiempresa, autenticação externa, HTTPS obrigatório**: não implementados.
+**D-10.1 Exposição de `a2.acompanhar_afastamento` (F7) na API REST do A2 (Decisão 1).**
+`A2/api_a0.py` (`ACOES_A0` e `/cartao`) passa a expor `a2.acompanhar_afastamento` (restrita a `marco="retorno"`), alinhada ao núcleo `AgenteA2` e ao catálogo `sinergia/1`. *Limitação conhecida:* o agendador/casos do `servicos/a0` ainda não dispara F6 nem F7 automaticamente; ficam disponíveis via chamada direta ou extensão do A0.
+
+**D-10.2 Padrão seguro `RAG_EXIGIR_APROVACAO=1` com fluxo de homologação formal (Decisão 2).**
+Mantido `RAG_EXIGIR_APROVACAO=1` no Compose padrão, evitando respostas sem base homologada. Como os PDFs originais trazem `"Aprovação": "PENDENTE"`, disponibilizou-se o script idempotente [`scripts/homologar_bases_a2.py`](../scripts/homologar_bases_a2.py) (`--confirmar`) para homologar formalmente as 4 bases em `indice.json` ou `pgvector` sem desligar a trava de segurança.
+
+**D-10.3 Documentação canônica v4.1+v4.2 e arquivamento da v3.5 (Decisão 3).**
+Os fontes LaTeX v4.1 (atualizados com Langfuse, Prometheus, Grafana, migração `0011`, warm-up do A2 e lacunas dos entregáveis) foram promovidos para `docs/documentacao_v4.1/`; os documentos v3.5 foram movidos para `docs/historico/documentacao_v3.5/` e os arquivos `.zip` preservados intactos.
+
+**D-10.4 Limitações conhecidas de regras trabalhistas e profissionais (Decisão 4 — comportamento atual mantido para deliberação).**
+- **Jornada, turno noturno, feriados e escalas 6x1/12x36 (`servicos/a0/entrega/servico.py:87-94`):** o controle de envio verifica apenas `jornada_inicio..jornada_fim` em dias úteis (com suporte a turno noturno de segunda a sábado `weekday 1..5`). Não há calendário específico de bloqueio em feriados nacionais/municipais (embora `cadastro.feriado` exista no banco e CLT art. 70 / Lei 10.101/2000 tratem o tema) nem regra dedicada para escalas `6x1` (arts. 67 e 307 CLT) ou `12x36` (art. 59-A CLT).
+- **Profissional de saúde no atestado (`A1/validador.py:888`):** `exigir_profissional=False` é mantido por padrão no fluxo automático (acompanhando o limiar `0,8` do Guia A1 para não bloquear fotos em baixa confiança e o campo `id_profissional` anulável em `db/migracoes/0003_agentes.sql:14`), em contraste com o DDL teórico v0.7 (`Sinergia_Arquitetura_e_Especificacao.pdf`) que previa `id_profissional BIGINT NOT NULL`.
+
+**D-10.5 Pré-carregamento do A2 no startup e saúde condicionada.**
+Para evitar *ReadTimeout* no primeiro `POST /tarefas` durante download/carga de `paraphrase-multilingual-MiniLM-L12-v2` (~470 MB), `A2/api_a0.py` inicializa o agente no startup (`ciclo`) sob `self.trava_init` (nunca sob `self.trava`), responde HTTP `503` em `/saude` enquanto `pronto == False` e `Dockerfile`/`Dockerfile.integracao` incluem `ARG A2_PRECARREGAR_EMBEDDINGS=1` (adicionando ~0,93 GB à imagem para cache frio instantâneo).
+
+## Pontos de extensão e lacunas dos entregáveis (fora desta entrega)
+
+- **Agente A2 proativo e Rede Neural 1:** `a2.gerar_lembretes` e `a2.recomendar_beneficios` seguem declarados em `PENDENTES` no `A2-sinergia` (`agente.py:45-47`).
+- **Agente A3 real e Rede Neural 2:** `agente-a3` segue determinístico/simulado; papéis `a3_apoio` já existem no banco.
+- **Judge em runtime e testes pós-MVP com usuários:** `orquestracao.avaliacao_judge` pronta sem worker ativo; coleta SUS/NASA-TLX pós-MVP pendente (ver `docs/MATRIZ_REQUISITOS_ENTREGAVEIS.md`).

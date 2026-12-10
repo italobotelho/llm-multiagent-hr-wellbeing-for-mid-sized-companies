@@ -42,7 +42,7 @@ flowchart LR
 | | `mailpit` | axllent/mailpit | `8025`, `1025` (publicadas) | e-mail de teste |
 | | `adminer` | adminer | `8080` (publicada) | ver o banco |
 | `sinergia2-agentes` | `a1-sinergia` | `sinergia2-a1` | `8101` (`expose`) | recepção e validação de atestados (`A1_MODO_LLM=mock`, `POLITICA_CID=nao_extrair`) |
-| | `a2-sinergia` | `sinergia2-a2` | `8102` (`expose`) | orientação via RAG (190 Q&As, `DATABASE_URL` via `a2_bem_estar`, `RAG_EXIGIR_APROVACAO=1` padrão) |
+| | `a2-sinergia` | `sinergia2-a2` | `8102` (`expose`) | orientação via RAG (190 Q&As, pré-carregamento MiniLM no startup, `/saude` 503 até pronto, `DATABASE_URL` via `a2_bem_estar`, `RAG_EXIGIR_APROVACAO=1`, F6/F7 expostas em `/cartao`) |
 | | `agente-a3` | `sinergia2-agente-sim` | `8103` (publicada) | simulador JSON determinístico de acompanhamento e chat RH |
 | | Perfis opcionais | `console-a1` / `console-a2` / `retorno-a1` / `retorno-a2` | `127.0.0.1:8101` / `8112` (`network_mode: host` Linux) / `8101` / `8102` | consoles locais de depuração e simuladores de retorno |
 | `sinergia2-obs` *(opcional)* | `langfuse-*`, `prometheus`, `grafana`, `cadvisor` | `observabilidade/docker-compose.yml` | `127.0.0.1:3000`, `3001`, `9090` | traces OTel/Langfuse, métricas `/metrics` (`:9464`) e dashboards |
@@ -55,6 +55,7 @@ Rede `sinergia2-rede` criada pelo núcleo; os agentes (e opcionalmente `langfuse
 - **Regras primeiro, LLM só para critério** (classificar assunto, pergunta do RH, exceções).
 - **Regras como dados**: máquina de estados (`casos/estados.py`) e evento → ações (`casos/eventos.py`).
 - **Cada serviço com o seu papel de banco** (matriz em `BANCO.md`): `a1_recepcao` (A1) e `a2_bem_estar` (A2); o simulador `agente-a3` não acessa o banco.
+- **Limitação conhecida de despacho (A0 → A2):** `a2.orientar_epi` (F6) e `a2.acompanhar_afastamento` (F7, restrita a `marco="retorno"`) estão expostas na API REST do `A2-sinergia`, mas o agendador/eventos do A0 ainda não cria tarefas automáticas para elas por padrão.
 - **Contrato único** `sinergia/1` (`PROTOCOLO.md`), validado nos dois lados.
 
 ## Segurança e LGPD

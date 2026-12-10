@@ -11,9 +11,9 @@ inteiro a cada execução do db-init (revoga tudo e concede de novo: o arquivo �
 |---|---|---|
 | `cadastro` | carga; A0 só em `usuario`, `usuario_setor`, `profissional_saude`, `clinica`, `parametro_sistema` e nas colunas de contato de `colaborador` | Empresa, pessoas, ponto, férias, SST, benefícios, feriados, parâmetros, listas de referência |
 | `afastamento` | A1 (`a1-sinergia` via `a1_recepcao`) | Atestados, arquivos, campos, divergências, baixa física, `resultado_a1` (sem CID no núcleo) |
-| `bem_estar` | A2 (`a2_bem_estar` provisionado; sem `DATABASE_URL` no Compose atual) | Pausas, preferências, lembretes, `recomendacao_beneficio` (reservada) |
-| `apoio` | A3 (`a3_apoio`, simulador atual não grava); A2 só insere em `solicitacao_epi` (pendente de `DATABASE_URL` e alinhamento DDL) | Alertas, histórico, avisos, EPIs, indicadores |
-| `orquestracao` | A0 | Casos, transições, conversas, tráfego (`tarefa_agente`), entregas, caixa do RH, sessões, auditoria |
+| `bem_estar` | A2 (`a2_bem_estar` ativo via `DATABASE_URL` no Compose) | Pausas, preferências, lembretes, `recomendacao_beneficio` (reservada) |
+| `apoio` | A3 (`a3_apoio`, simulador atual não grava); A2 insere em `solicitacao_epi` (alinhada na migração `0010`) | Alertas, histórico, avisos, EPIs, indicadores |
+| `orquestracao` | A0 | Casos, transições, conversas, tráfego (`tarefa_agente`), `chamada_llm` (migração `0010`), entregas, caixa do RH, sessões, auditoria |
 | `configuracao` | A0 | Assuntos, agentes, códigos de registro, integrações, modelos de mensagem, jobs, histórico |
 | `relatorio` | ninguém (visões) | Agregados com grupo mínimo |
 | `langgraph` | A0 | Checkpoints do LangGraph (criados pelo próprio A0 no primeiro start) |
@@ -54,9 +54,9 @@ S = SELECT, I/U/D = INSERT/UPDATE/DELETE, T = TRUNCATE. Testada em `testes/banco
 
 | Papel | cadastro | afastamento | bem_estar | apoio | orquestracao | configuracao | relatorio | langgraph |
 |---|---|---|---|---|---|---|---|---|
-| `a0_orquestrador` | S; IUD em usuario, usuario_setor, profissional_saude, clinica, parametro_sistema; U só em `colaborador(email, email_confirmado_em, telefone, preferencia_aviso)` | S (exceto `resultado_a1`) | S | S | SIUD (só I em caso_transicao, log_acesso) | SIUD (só I em historico) | S | dono (CREATE) |
+| `a0_orquestrador` | S; IUD em usuario, usuario_setor, profissional_saude, clinica, parametro_sistema; U só em `colaborador(email, email_confirmado_em, telefone, preferencia_aviso)` | S (exceto `resultado_a1`, comentada na migração `0011`) | S | S | SIUD (só I em caso_transicao, log_acesso, chamada_llm) | SIUD (só I em historico) | S | dono (CREATE) |
 | `a1_recepcao` | S | SIUD | — | — | — | — | — | — |
-| `a2_bem_estar` | S | — | SIUD | S+I só em solicitacao_epi | — | — | — | — |
+| `a2_bem_estar` | S | S (`id_atestado`, `id_colaborador`, `inicio`, `fim`, `situacao_validacao` de `atestado`) | SIUD | S+I só em solicitacao_epi | — | — | — | — |
 | `a3_apoio` | S | S | S | SIUD (só I em alerta_historico) | — | — | S | — |
 | `rh_consulta` | — | — | — | — | — | — | S (`statement_timeout` 5 s) | — |
 | `carga_dados` | SIUD | SIUD | SIUD | SIUD | SIUD | SIUD | — | — |
@@ -67,7 +67,7 @@ pelo db-init (papéis, schemas, permissões) e pelo Adminer.
 
 ## Tabelas só inserção
 
-`orquestracao.caso_transicao`, `orquestracao.log_acesso`, `configuracao.historico`, `apoio.alerta_historico`:
+`orquestracao.caso_transicao`, `orquestracao.log_acesso`, `orquestracao.chamada_llm`, `configuracao.historico`, `apoio.alerta_historico`:
 o trigger `public.somente_insercao()` recusa UPDATE e DELETE (até do superusuário). `TRUNCATE` (restauração da demo)
 não dispara o trigger.
 

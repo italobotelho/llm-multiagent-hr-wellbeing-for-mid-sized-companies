@@ -29,7 +29,7 @@ Modelos Pydantic em `pacotes/sinergia_contratos` (A0 e agentes usam os mesmos). 
 | Quem expõe | Rota | Uso |
 |---|---|---|
 | Agente | `POST /tarefas` | 200 + RESULTADO (síncrono) ou 202 `{aceita, id_mensagem}` (assíncrono). 401 sem token; 422 envelope inválido (com `detalhes`) |
-| Agente | `GET /saude` | `{ok, agente, versao, modo, tarefas_pendentes}` |
+| Agente | `GET /saude` | `{ok, agente, versao, modo, tarefas_pendentes}` (no `A2-sinergia`, inclui `pronto` e retorna HTTP `503` até concluir o pré-carregamento de *embeddings* no startup) |
 | Agente | `GET /cartao` | `{agente, nome, versao, protocolo, transporte, acoes[]}` |
 | A0 | `POST /agentes/registrar` | `{codigo_registro, cartao, endereco{esquema,host,porta}}` → `{id_agente, situacao, token}` |
 | A0 | `POST /agentes/{agente}/sinal` | sinal de vida (Bearer); responde `{situacao}` |
@@ -46,6 +46,7 @@ em base64. Datas ISO 8601 com fuso.
 ## Catálogo de ações
 
 Ver `pacotes/sinergia_contratos/catalogo.py` (ou `docs/contratos/catalogo.json`) e a seção 8.3 da especificação.
+Inclui todas as ações ativas e planejadas: `a1.*`, `a2.responder`, `a2.orientar_epi` (F6), `a2.acompanhar_afastamento` (F7, restrita a `marco="retorno"`), `a2.gerar_lembretes`, `a2.recomendar_beneficios` e `a3.*`.
 Uma TAREFA de exemplo por ação em `testes/tarefas_exemplo/`.
 
 ## Eventos
