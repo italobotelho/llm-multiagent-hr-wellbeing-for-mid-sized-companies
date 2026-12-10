@@ -218,3 +218,44 @@ def test_warmup_startup_saude_503_e_trava_livre_durante_io(monkeypatch, tmp_path
         )
         assert r_ok.status_code == 200
         assert criacoes_startup == 1  # primeiro POST /tarefas não re-inicializou o modelo
+
+
+def test_store_exige_aprovacao_antes_e_libera_apos_homologacao(tmp_path):
+    import sys
+    from datetime import date
+    from pathlib import Path
+
+    from agente_a2.rag.stores import StoreMemoria
+
+    scripts_dir = Path(__file__).resolve().parents[5] / "scripts"
+    sys.path.insert(0, str(scripts_dir))
+    from homologar_bases_a2 import homologar_indice_local
+
+    indice = tmp_path / "indice.json"
+    trecho = {
+        "id_trecho": "EPI-Q001#1",
+        "id_pergunta": "EPI-Q001",
+        "parte": 1,
+        "base": "epi",
+        "documento_titulo": "EPI Demo",
+        "documento_versao": "1.0",
+        "documento_sha256": "abc123",
+        "vigencia_inicio": "2026-01-01",
+        "aprovacao": "PENDENTE",
+        "secao": "1. Uso",
+        "titulo": "Troca de luva",
+        "variacoes": ["luva rasgada"],
+        "resposta": "Solicite reposição ao TST.",
+        "fonte": "NR-6 (OFICIAL)",
+        "tipos_fonte": ["OFICIAL"],
+        "ordem": 1,
+        "texto_indexado": "Troca de luva",
+        "variacoes_extras": [],
+        "embedding": [0.1, 0.2],
+    }
+    indice.write_text(json.dumps({"versao_indice": 1, "bases": {"epi": [trecho]}}), encoding="utf-8")
+    hoje = date(2026, 12, 10)
+    assert StoreMemoria(tmp_path, exigir_aprovacao=True).trechos_vigentes(hoje) == []
+    homologar_indice_local(indice, responsavel="RH Teste", confirmar=True)
+    vigentes = StoreMemoria(tmp_path, exigir_aprovacao=True).trechos_vigentes(hoje)
+    assert len(vigentes) == 1 and vigentes[0].aprovacao == "APROVADA"
