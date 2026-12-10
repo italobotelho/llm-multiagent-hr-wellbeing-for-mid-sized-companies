@@ -78,10 +78,14 @@ ACOES: dict[str, tuple[str, str, dict]] = {
     ),
     "a2.gerar_lembretes": (
         "A2",
-        "Gera lembretes de pausa para a janela",
+        "Gera lembretes de pausa para a janela (fora do escopo do MVP, próxima fase)",
         {"janela": {"de": "...", "ate": "..."}},
     ),
-    "a2.recomendar_beneficios": ("A2", "Recomendação mensal de benefícios", {"competencia": "2026-11-01"}),
+    "a2.recomendar_beneficios": (
+        "A2",
+        "Recomendação mensal de benefícios (fora do escopo do MVP, próxima fase)",
+        {"competencia": "2026-11-01"},
+    ),
     "a3.abrir_acompanhamento": (
         "A3",
         "Abre o acompanhamento do atestado registrado (e-mail de confirmação e prazos)",
