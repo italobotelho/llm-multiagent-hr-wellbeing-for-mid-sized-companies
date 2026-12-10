@@ -60,7 +60,11 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
         while cliente.get("/saude").json()["situacao_cadastro"] != "APROVADO":
             assert time.monotonic() < prazo
             time.sleep(0.01)
-        assert cliente.get("/cartao").json()["acoes"] == ["a2.responder", "a2.orientar_epi"]
+        assert cliente.get("/cartao").json()["acoes"] == [
+            "a2.responder",
+            "a2.orientar_epi",
+            "a2.acompanhar_afastamento",
+        ]
         assert cliente.post("/tarefas", json=tarefa).status_code == 401
         assert cliente.post("/tarefas", json={**tarefa, "destino": "A3"}, headers=bearer).status_code == 422
         resposta = cliente.post("/tarefas", json=tarefa, headers=bearer)
@@ -87,6 +91,46 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
         resp_epi = cliente.post("/tarefas", json=tarefa_epi, headers=bearer)
         assert resp_epi.status_code == 200
         assert resp_epi.json()["payload"]["base"] == "epi"
+
+        id_afast = str(uuid4())
+        tarefa_afast = {
+            **tarefa,
+            "id_mensagem": id_afast,
+            "acao": "a2.acompanhar_afastamento",
+            "correlacao": {"id_caso": 99, "thread_id": "afast-99", "id_tarefa": id_afast},
+            "registro_inicial": {"id_colaborador": 42, "nome": "Carla Souza"},
+            "payload": {
+                "id_caso": 99,
+                "marco": "retorno",
+                "dias": 30,
+                "prazos_legais": ["exame_retorno"],
+            },
+        }
+        resp_afast = cliente.post("/tarefas", json=tarefa_afast, headers=bearer)
+        assert resp_afast.status_code == 200
+        res_afast = resp_afast.json()
+        assert res_afast["status"] == "OK"
+        assert res_afast["estado_proposto"] is None
+        assert res_afast["em_resposta_a"] == id_afast
+        assert res_afast["payload"]["marco"] == "retorno"
+        assert res_afast["saidas"][0]["fontes"]
+        assert "exame de retorno" in res_afast["saidas"][0]["texto"]
+        assert cliente.post("/tarefas", json=tarefa_afast, headers=bearer).json() == res_afast
+
+        id_marco_inv = str(uuid4())
+        resp_marco_inv = cliente.post(
+            "/tarefas",
+            json={
+                **tarefa_afast,
+                "id_mensagem": id_marco_inv,
+                "correlacao": {"id_caso": 99, "thread_id": "afast-99", "id_tarefa": id_marco_inv},
+                "payload": {"id_caso": 99, "marco": "meio", "dias": 10},
+            },
+            headers=bearer,
+        )
+        assert resp_marco_inv.status_code == 200
+        assert resp_marco_inv.json()["status"] == "ERRO"
+        assert resp_marco_inv.json()["erro"]["codigo"] == "PAYLOAD_INVALIDO"
 
     assert chamadas == ["/agentes/registrar", "/agentes/A2/sinal"]
     with TestClient(api_a0.app) as cliente:

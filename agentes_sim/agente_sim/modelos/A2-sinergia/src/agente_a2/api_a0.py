@@ -30,7 +30,7 @@ from .agente import PENDENTES, criar_agente_a2
 from .config import RAIZ
 
 log = logging.getLogger(__name__)
-ACOES_A0 = {"a2.responder", "a2.orientar_epi"} | PENDENTES
+ACOES_A0 = {"a2.responder", "a2.orientar_epi", "a2.acompanhar_afastamento"} | PENDENTES
 
 
 class ContextoA0(BaseModel):
@@ -67,7 +67,7 @@ def cartao() -> dict:
         "transporte": "REST",
         "simulado": False,
         "modo": "automatico",
-        "acoes": ["a2.responder", "a2.orientar_epi"],
+        "acoes": ["a2.responder", "a2.orientar_epi", "a2.acompanhar_afastamento"],
     }
 
 
