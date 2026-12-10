@@ -1,6 +1,7 @@
 """Verifica o cadastro, a chamada REST direta e o reenvio após reinício."""
 
 import json
+import threading
 import time
 from uuid import uuid4
 
@@ -136,3 +137,84 @@ def test_cadastro_e_resposta_direta(monkeypatch, tmp_path, agente):
     with TestClient(api_a0.app) as cliente:
         assert cliente.post("/tarefas", json=tarefa, headers=bearer).json() == resultado
         assert chamadas.count("/agentes/registrar") == 1
+
+
+def test_warmup_startup_saude_503_e_trava_livre_durante_io(monkeypatch, tmp_path, agente):
+    for nome, valor in {
+        "A2_ESTADO_API": str(tmp_path / "api_warmup.sqlite3"),
+    }.items():
+        monkeypatch.setenv(nome, valor)
+    monkeypatch.delenv("A0_URL", raising=False)
+
+    estado_frio = api_a0.Estado(tmp_path / "estado_frio.sqlite3")
+    real = agente()
+    entrou_io = threading.Event()
+    liberar_io = threading.Event()
+    chamadas_criacao = 0
+
+    def criar_lento():
+        nonlocal chamadas_criacao
+        chamadas_criacao += 1
+        entrou_io.set()
+        assert liberar_io.wait(timeout=2)
+        return real
+
+    monkeypatch.setattr(api_a0, "criar_agente_a2", criar_lento)
+
+    # Enquanto carregar_agente executa I/O de download, self.trava permanece livre (não bloqueia SQLite).
+    t = threading.Thread(target=estado_frio.carregar_agente, daemon=True)
+    t.start()
+    assert entrou_io.wait(timeout=1)
+    assert estado_frio.pronto is False
+    adquiriu_trava = estado_frio.trava.acquire(timeout=0.1)
+    assert adquiriu_trava is True
+    estado_frio.trava.release()
+    liberar_io.set()
+    t.join(timeout=2)
+    assert estado_frio.pronto is True
+    assert chamadas_criacao == 1
+
+    # Lifespan pré-carrega o agente no startup e /saude reflete estado.pronto (503 se falso, 200 se verdadeiro).
+    criacoes_startup = 0
+
+    def criar_startup():
+        nonlocal criacoes_startup
+        criacoes_startup += 1
+        return real
+
+    monkeypatch.setattr(api_a0, "criar_agente_a2", criar_startup)
+    with TestClient(api_a0.app) as cliente:
+        assert criacoes_startup == 1
+        assert cliente.get("/saude").status_code == 200
+        assert cliente.get("/saude").json()["pronto"] is True
+
+        estado_app = api_a0.app.state.protocolo
+        estado_app.pronto = False
+        r_503 = cliente.get("/saude")
+        assert r_503.status_code == 503
+        assert r_503.json()["ok"] is False and r_503.json()["pronto"] is False
+        estado_app.pronto = True
+
+        estado_app.salvar_token("tok-warm")
+        r_ok = cliente.post(
+            "/tarefas",
+            json={
+                "protocolo": "sinergia/1",
+                "tipo": "TAREFA",
+                "id_mensagem": str(uuid4()),
+                "origem": "A0",
+                "destino": "A2",
+                "acao": "a2.responder",
+                "correlacao": {"thread_id": "portal-warm"},
+                "contexto": {
+                    "perfil": "COLABORADOR",
+                    "id_colaborador": 42,
+                    "canal": "portal",
+                    "data_hora": "2026-11-25T09:00:00-03:00",
+                },
+                "payload": {"pergunta": "posso dividir minhas férias?", "intencao": "F2"},
+            },
+            headers={"Authorization": "Bearer tok-warm"},
+        )
+        assert r_ok.status_code == 200
+        assert criacoes_startup == 1  # primeiro POST /tarefas não re-inicializou o modelo

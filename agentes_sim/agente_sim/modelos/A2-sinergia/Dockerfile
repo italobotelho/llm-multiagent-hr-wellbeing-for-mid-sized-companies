@@ -10,6 +10,12 @@ COPY bases_pdf/ bases_pdf/
 COPY fixtures/ fixtures/
 COPY web/dist/ web/dist/
 
+ARG A2_PRECARREGAR_EMBEDDINGS=1
+ENV HF_HOME=/app/cache_embeddings
+RUN if [ "$A2_PRECARREGAR_EMBEDDINGS" = "1" ]; then \
+      python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')"; \
+    fi
+
 ENV A2_HOST_API=0.0.0.0
 EXPOSE 8102
 CMD ["python", "-m", "agente_a2.api_a0"]

@@ -20,6 +20,7 @@ from uuid import UUID
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sinergia_contratos import Tarefa
 from sinergia_contratos.modelos import Correlacao
@@ -77,8 +78,11 @@ class Estado:
         os.close(os.open(caminho, os.O_CREAT | os.O_WRONLY, 0o600))
         self.caminho = caminho
         self.trava = Lock()
+        self.trava_init = Lock()
         self.agente = None
         self.agente_teste = None
+        self.pronto = False
+        self.erro_carga: str | None = None
         with closing(sqlite3.connect(caminho)) as bd:
             bd.executescript("""
                 CREATE TABLE IF NOT EXISTS cadastro (id INTEGER PRIMARY KEY CHECK (id = 1), token TEXT);
@@ -90,8 +94,41 @@ class Estado:
         self.token = linha[0] if linha else None
         self.situacao = "sem_contato" if self.token else "sem_cadastro"
 
+    def carregar_agente(self) -> None:
+        """Pré-carrega o agente (e embeddings locais) fora de self.trava."""
+        with self.trava_init:
+            try:
+                if self.agente is None:
+                    self.agente = criar_agente_a2()
+                self.pronto = True
+                self.erro_carga = None
+            except Exception as exc:
+                self.pronto = False
+                self.erro_carga = type(exc).__name__
+                raise
+
+    def _obter_agente(self, teste: bool):
+        with self.trava_init:
+            if self.agente is None:
+                self.agente = criar_agente_a2()
+            self.pronto = True
+            if not teste:
+                return self.agente
+            if self.agente_teste is None:
+                from .config import ConfigA2
+                from .demo import repositorio_demo
+
+                config = ConfigA2()
+                embedder = getattr(
+                    getattr(getattr(self.agente, "dep", None), "recuperador", None), "embedder", None
+                )
+                self.agente_teste = criar_agente_a2(
+                    config, embedder=embedder, registro=None, repositorio=repositorio_demo(config.fuso)
+                )
+            return self.agente_teste
+
     def salvar_token(self, token: str | None) -> None:
-        with closing(sqlite3.connect(self.caminho)) as bd, bd:
+        with self.trava, closing(sqlite3.connect(self.caminho)) as bd, bd:
             bd.execute("INSERT OR REPLACE INTO cadastro VALUES (1, ?)", (token,))
         self.token = token
 
@@ -110,35 +147,22 @@ class Estado:
                     raise HTTPException(409, "UUID já utilizado por outra tarefa")
                 return json.loads(anterior[1])
 
-            if teste:
-                if self.agente_teste is None:
-                    from .config import ConfigA2
-                    from .demo import repositorio_demo
-
-                    config = ConfigA2()
-                    self.agente_teste = criar_agente_a2(
-                        config, registro=None, repositorio=repositorio_demo(config.fuso)
-                    )
-                agente = self.agente_teste
-            else:
-                if self.agente is None:
-                    self.agente = criar_agente_a2()
-                agente = self.agente
-            resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
-            for saida in resultado["saidas"]:
-                saida["titulo"] = "Bem-estar e orientação"
-                saida["fontes"] = [f"{fonte['titulo']} ({fonte['versao']})" for fonte in saida["fontes"]]
-                if saida["para"]["perfil"] == "colaborador":
-                    saida["para"]["perfil"] = entrada.contexto.perfil
-            if resultado["payload"].get("encaminhar_para") == "RH":
-                resultado["payload"]["encaminhar_rh"] = True
-            if not (resultado["erro"] or {}).get("reprocessavel"):
-                with bd:
-                    bd.execute(
-                        "INSERT INTO respostas VALUES (?, ?, ?, ?)",
-                        (chave, assinatura, json.dumps(resultado), time.time()),
-                    )
-            return resultado
+        agente = self._obter_agente(teste)
+        resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
+        for saida in resultado["saidas"]:
+            saida["titulo"] = "Bem-estar e orientação"
+            saida["fontes"] = [f"{fonte['titulo']} ({fonte['versao']})" for fonte in saida["fontes"]]
+            if saida["para"]["perfil"] == "colaborador":
+                saida["para"]["perfil"] = entrada.contexto.perfil
+        if resultado["payload"].get("encaminhar_para") == "RH":
+            resultado["payload"]["encaminhar_rh"] = True
+        if not (resultado["erro"] or {}).get("reprocessavel"):
+            with self.trava, closing(sqlite3.connect(self.caminho)) as bd, bd:
+                bd.execute(
+                    "INSERT OR IGNORE INTO respostas VALUES (?, ?, ?, ?)",
+                    (chave, assinatura, json.dumps(resultado), time.time()),
+                )
+        return resultado
 
 
 async def manter_cadastro(estado: Estado, url: str, endereco: dict, codigo: str | None) -> None:
@@ -184,6 +208,7 @@ async def ciclo(app: FastAPI):
     load_dotenv(RAIZ / ".env")
     estado = Estado(Path(os.getenv("A2_ESTADO_API", str(RAIZ / "dados" / "api_a0.sqlite3"))))
     app.state.protocolo = estado
+    await run_in_threadpool(estado.carregar_agente)
     url = os.getenv("A0_URL")
     tarefa = None
     if url:
@@ -208,15 +233,22 @@ app.get("/cartao")(cartao)
 
 
 @app.get("/saude")
-def saude(request: Request) -> dict:
-    return {
-        "ok": True,
+def saude(request: Request):
+    estado: Estado = request.app.state.protocolo
+    corpo = {
+        "ok": estado.pronto,
+        "pronto": estado.pronto,
         "agente": "A2",
         "versao": __version__,
         "modo": "automatico",
         "tarefas_pendentes": 0,
-        "situacao_cadastro": request.app.state.protocolo.situacao,
+        "situacao_cadastro": estado.situacao,
     }
+    if not estado.pronto:
+        if estado.erro_carga:
+            corpo["erro"] = estado.erro_carga
+        return JSONResponse(corpo, status_code=503)
+    return corpo
 
 
 @app.post("/tarefas")
