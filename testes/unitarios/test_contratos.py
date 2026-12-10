@@ -8,7 +8,9 @@ from pydantic import ValidationError
 from sinergia_comum.json_html import json_colorido
 from sinergia_contratos import Contexto, Resultado, Tarefa, nova_tarefa, resultado_para
 
-CTX = Contexto(id_colaborador=2, perfil="COLABORADOR", canal="portal", data_hora=datetime(2026, 11, 24, 10, 0))
+CTX = Contexto(
+    id_colaborador=2, perfil="COLABORADOR", canal="portal", data_hora=datetime(2026, 11, 24, 10, 0)
+)
 
 
 def test_nova_tarefa_preenche_destino_e_correlacao():
@@ -53,4 +55,9 @@ def test_estado_invalido_recusado():
 def test_json_colorido_escapa_html():
     html = json_colorido({"a": "<script>", "n": 1, "b": True, "z": None})
     assert "<script>" not in html and "&lt;script&gt;" in html
-    assert 'class="chave"' in html and 'class="numero">1' in html and 'class="bool">true' in html and 'class="nulo"' in html
+    assert (
+        'class="chave"' in html
+        and 'class="numero">1' in html
+        and 'class="bool">true' in html
+        and 'class="nulo"' in html
+    )

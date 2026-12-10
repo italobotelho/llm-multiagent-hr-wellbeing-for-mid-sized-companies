@@ -22,13 +22,13 @@ class Colaborador:
     nome: str
     id_cargo: int | None = None
     cargo: str | None = None
-    jornada_inicio: str | None = None   # "07:00"
+    jornada_inicio: str | None = None  # "07:00"
     jornada_fim: str | None = None
 
 
 @dataclass
 class Situacao:
-    estado: str                          # "ativo" | "afastado" | "ferias"
+    estado: str  # "ativo" | "afastado" | "ferias"
     retorno: date | None = None
 
 
@@ -48,7 +48,13 @@ class Repositorio(Protocol):
     def epis_do_cargo(self, id_cargo: int) -> list[EPI]: ...
 
     def abrir_solicitacao_epi(
-        self, *, id_colaborador: int, id_epi: int | None, situacao: str, descricao: str, origem_id_mensagem: str
+        self,
+        *,
+        id_colaborador: int,
+        id_epi: int | None,
+        situacao: str,
+        descricao: str,
+        origem_id_mensagem: str,
     ) -> int: ...
 
     def solicitacao_aberta(self, id_colaborador: int, id_epi: int | None) -> int | None:
@@ -63,7 +69,7 @@ class RepositorioMemoria:
     cargo_epis: dict[int, list[int]] = field(default_factory=dict)
     # (id_colaborador, inicio, fim, estado)
     periodos: list[tuple[int, date, date, str]] = field(default_factory=list)
-    solicitacoes: dict[str, dict] = field(default_factory=dict)   # origem_id_mensagem -> registro
+    solicitacoes: dict[str, dict] = field(default_factory=dict)  # origem_id_mensagem -> registro
     _proximo_id: int = 58
 
     def colaborador(self, id_colaborador):
@@ -83,20 +89,44 @@ class RepositorioMemoria:
 
     def solicitacao_aberta(self, id_colaborador, id_epi):
         for reg in self.solicitacoes.values():
-            if reg["id_colaborador"] == id_colaborador and reg["id_epi"] == id_epi and reg["status"] == "ABERTA":
+            if (
+                reg["id_colaborador"] == id_colaborador
+                and reg["id_epi"] == id_epi
+                and reg["status"] == "ABERTA"
+            ):
                 return reg["id"]
         return None
 
     def abrir_solicitacao_epi(self, *, id_colaborador, id_epi, situacao, descricao, origem_id_mensagem):
-        if origem_id_mensagem in self.solicitacoes:          # idempotência
+        if origem_id_mensagem in self.solicitacoes:  # idempotência
             return self.solicitacoes[origem_id_mensagem]["id"]
         sid = self._proximo_id
         self._proximo_id += 1
         self.solicitacoes[origem_id_mensagem] = {
-            "id": sid, "id_colaborador": id_colaborador, "id_epi": id_epi,
-            "situacao": situacao, "descricao": descricao, "status": "ABERTA",
+            "id": sid,
+            "id_colaborador": id_colaborador,
+            "id_epi": id_epi,
+            "situacao": situacao,
+            "descricao": descricao,
+            "status": "ABERTA",
         }
         return sid
+
+
+MOTIVO_POR_SITUACAO = {
+    "avariado": "AVARIA",
+    "avaria": "AVARIA",
+    "perdido": "PERDA",
+    "perda": "PERDA",
+    "tamanho_inadequado": "TAMANHO",
+    "tamanho": "TAMANHO",
+    "nao_recebido": "OUTRO",
+    "outro": "OUTRO",
+}
+
+
+def normalizar_motivo_epi(situacao: str) -> str:
+    return MOTIVO_POR_SITUACAO.get(str(situacao or "").strip().lower(), "OUTRO")
 
 
 class RepositorioSQL:
@@ -109,10 +139,13 @@ class RepositorioSQL:
         WHERE c.id_colaborador = :id"""
     SQL_AFASTADO = """
         SELECT fim FROM afastamento.atestado
-        WHERE id_colaborador = :id AND situacao IN ('VALIDADO', 'REGISTRADO') AND :dia BETWEEN inicio AND fim
+        WHERE id_colaborador = :id
+          AND situacao_validacao IN ('VALIDADO_AUTOMATICO', 'EM_VALIDACAO_RH', 'VALIDADO_RH')
+          AND :dia BETWEEN inicio AND fim
         ORDER BY fim DESC LIMIT 1"""
     SQL_FERIAS = """
-        SELECT fim FROM cadastro.ferias WHERE id_colaborador = :id AND :dia BETWEEN inicio AND fim
+        SELECT fim FROM cadastro.ferias
+        WHERE id_colaborador = :id AND situacao <> 'CANCELADA' AND :dia BETWEEN inicio AND fim
         ORDER BY fim DESC LIMIT 1"""
     SQL_EPI = "SELECT id_epi, nome FROM cadastro.epi WHERE id_epi = :id"
     SQL_EPIS_CARGO = """
@@ -122,11 +155,13 @@ class RepositorioSQL:
         SELECT id_solicitacao FROM apoio.solicitacao_epi
         WHERE id_colaborador = :c AND id_epi IS NOT DISTINCT FROM :e AND status = 'ABERTA'
         ORDER BY id_solicitacao DESC LIMIT 1"""
-    SQL_SOLICITACAO_EXISTENTE = "SELECT id_solicitacao FROM apoio.solicitacao_epi WHERE origem_id_mensagem = :m"
+    SQL_SOLICITACAO_EXISTENTE = (
+        "SELECT id_solicitacao FROM apoio.solicitacao_epi WHERE origem_id_mensagem = :m"
+    )
     SQL_ABRIR_SOLICITACAO = """
         INSERT INTO apoio.solicitacao_epi
-            (id_colaborador, id_epi, situacao, descricao, status, origem, origem_id_mensagem)
-        VALUES (:c, :e, :s, :d, 'ABERTA', 'A2', :m)
+            (id_colaborador, id_epi, motivo, descricao, status, origem_id_mensagem)
+        VALUES (:c, :e, :s, :d, 'ABERTA', :m)
         ON CONFLICT (origem_id_mensagem) DO NOTHING
         RETURNING id_solicitacao"""
 
@@ -160,7 +195,9 @@ class RepositorioSQL:
         from sqlalchemy import text
 
         with self.engine.connect() as cx:
-            return [EPI(**dict(r)) for r in cx.execute(text(self.SQL_EPIS_CARGO), {"id": id_cargo}).mappings()]
+            return [
+                EPI(**dict(r)) for r in cx.execute(text(self.SQL_EPIS_CARGO), {"id": id_cargo}).mappings()
+            ]
 
     def solicitacao_aberta(self, id_colaborador, id_epi):
         r = self._um(self.SQL_SOLICITACAO_ABERTA, c=id_colaborador, e=id_epi)
@@ -170,9 +207,18 @@ class RepositorioSQL:
         from sqlalchemy import text
 
         with self.engine.begin() as cx:
-            novo = cx.execute(text(self.SQL_ABRIR_SOLICITACAO), {
-                "c": id_colaborador, "e": id_epi, "s": situacao, "d": descricao[:500], "m": origem_id_mensagem,
-            }).scalar()
+            novo = cx.execute(
+                text(self.SQL_ABRIR_SOLICITACAO),
+                {
+                    "c": id_colaborador,
+                    "e": id_epi,
+                    "s": normalizar_motivo_epi(situacao),
+                    "d": descricao[:500],
+                    "m": origem_id_mensagem,
+                },
+            ).scalar()
             if novo is not None:
                 return int(novo)
-            return int(cx.execute(text(self.SQL_SOLICITACAO_EXISTENTE), {"m": origem_id_mensagem}).scalar_one())
+            return int(
+                cx.execute(text(self.SQL_SOLICITACAO_EXISTENTE), {"m": origem_id_mensagem}).scalar_one()
+            )

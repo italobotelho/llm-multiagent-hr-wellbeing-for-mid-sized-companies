@@ -240,9 +240,7 @@ def executar_roteiro_carla(
         _imprimir_bloco_json("1) RESULTADO a1.conversar", r1)
 
         # 2. a1.processar_documento
-        t2 = copy.deepcopy(
-            _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-        )
+        t2 = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
         if sufixo:
             t2["id_mensagem"] = f"demo-doc-{sufixo}"
         _imprimir_bloco_json("2) TAREFA a1.processar_documento", t2)
@@ -267,9 +265,7 @@ def executar_roteiro_carla(
         id_atestado_criado = id_atestado_confirmado
 
         # 4. a1.registrar_baixa_fisica
-        t4 = copy.deepcopy(
-            _carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json")
-        )
+        t4 = copy.deepcopy(_carregar_fixture("a1.registrar_baixa_fisica/baixa_no_prazo.tarefa.json"))
         if sufixo:
             t4["id_mensagem"] = f"demo-baixa-{sufixo}"
         t4["payload"]["id_atestado"] = id_atestado_confirmado
@@ -291,9 +287,7 @@ def executar_roteiro_carla(
         return 0
     finally:
         if nome_repo == "postgres" and not persistir:
-            _limpar_demo_postgres(
-                cfg_demo.database_url, id_atestado_criado, id_prof_criado
-            )
+            _limpar_demo_postgres(cfg_demo.database_url, id_atestado_criado, id_prof_criado)
 
 
 def _extracao_bate_gabarito(
@@ -314,13 +308,9 @@ def _extracao_bate_gabarito(
     if obtido.data_emissao != esperado.data_emissao:
         diferencas.append(f"data_emissao: {obtido.data_emissao} != {esperado.data_emissao}")
     if obtido.profissional.conselho != esperado.profissional.conselho:
-        diferencas.append(
-            f"conselho: {obtido.profissional.conselho!r} != {esperado.profissional.conselho!r}"
-        )
+        diferencas.append(f"conselho: {obtido.profissional.conselho!r} != {esperado.profissional.conselho!r}")
     if obtido.profissional.numero != esperado.profissional.numero:
-        diferencas.append(
-            f"numero: {obtido.profissional.numero!r} != {esperado.profissional.numero!r}"
-        )
+        diferencas.append(f"numero: {obtido.profissional.numero!r} != {esperado.profissional.numero!r}")
     if obtido.profissional.uf != esperado.profissional.uf:
         diferencas.append(f"uf: {obtido.profissional.uf!r} != {esperado.profissional.uf!r}")
     if obtido.cid != esperado.cid:
@@ -346,12 +336,8 @@ def avaliar_metricas_secao10(
         prazo_entrega_fisica_dias_uteis=cfg_base.prazo_entrega_fisica_dias_uteis,
         atestados_storage_dir=cfg_base.atestados_storage_dir,
     )
-    _, llm, _, nome_llm = _selecionar_backends(
-        cfg_eval, modo_repo="memoria", modo_llm=modo_llm
-    )
-    amostras: list[GabaritoAtestadoSintetico] = garantir_atestados_sinteticos(
-        cfg_eval.atestados_storage_dir
-    )
+    _, llm, _, nome_llm = _selecionar_backends(cfg_eval, modo_repo="memoria", modo_llm=modo_llm)
+    amostras: list[GabaritoAtestadoSintetico] = garantir_atestados_sinteticos(cfg_eval.atestados_storage_dir)
 
     schemas_json = exportar_json_schemas_a1()
     legiveis_total = 0
@@ -368,11 +354,7 @@ def avaliar_metricas_secao10(
         caso_id = 500 + idx
         inicio_esp = amostra.esperado.periodo.inicio
         fim_esp = amostra.esperado.periodo.fim
-        dias_esp = (
-            (fim_esp - inicio_esp).days + 1
-            if inicio_esp is not None and fim_esp is not None
-            else 1
-        )
+        dias_esp = (fim_esp - inicio_esp).days + 1 if inicio_esp is not None and fim_esp is not None else 1
 
         tarefa_doc = {
             "protocolo": "sinergia/1",
@@ -410,10 +392,7 @@ def avaliar_metricas_secao10(
 
         if amostra.esperado.legibilidade == "ilegivel":
             ilegiveis_total += 1
-            rejeitou = (
-                extraido.legibilidade == "ilegivel"
-                and res_doc["estado_proposto"] == "NOVO"
-            )
+            rejeitou = extraido.legibilidade == "ilegivel" and res_doc["estado_proposto"] == "NOVO"
             if rejeitou:
                 ilegiveis_rejeitados += 1
             print(
@@ -426,10 +405,7 @@ def avaliar_metricas_secao10(
         exato, diffs = _extracao_bate_gabarito(extraido, amostra.esperado)
         if exato:
             legiveis_exatos += 1
-        print(
-            f"  - {amostra.id_amostra}: extracao_exata={exato}"
-            + (f" diffs={diffs}" if diffs else "")
-        )
+        print(f"  - {amostra.id_amostra}: extracao_exata={exato}" + (f" diffs={diffs}" if diffs else ""))
 
         # Simula confirmação e baixa física dentro do prazo (1 dia após o fim)
         tarefa_conf = {
@@ -452,9 +428,7 @@ def avaliar_metricas_secao10(
         if res_conf["status"] == "OK" and res_conf["estado_proposto"] == "VALIDADO":
             confirmados_total += 1
             id_atestado = int(res_conf["payload"]["id_atestado"])
-            prazo_limite = datetime.fromisoformat(
-                res_conf["payload"]["prazo_entrega_fisica"]
-            ).date()
+            prazo_limite = datetime.fromisoformat(res_conf["payload"]["prazo_entrega_fisica"]).date()
             data_recebimento = datetime.combine(
                 min(prazo_limite, (fim_esp or prazo_limite) + timedelta(days=1)),
                 datetime.min.time(),
@@ -512,9 +486,7 @@ def avaliar_metricas_secao10(
         f"  * Extraídos sem correção manual: {legiveis_exatos}/{legiveis_total} "
         f"({taxa_extracao:.1f}% | meta >= 80%)"
     )
-    print(
-        f"  * Ilegíveis rejeitados: {ilegiveis_rejeitados}/{ilegiveis_total}"
-    )
+    print(f"  * Ilegíveis rejeitados: {ilegiveis_rejeitados}/{ilegiveis_total}")
     print(
         f"  * Físicos baixados no prazo: {baixados_no_prazo}/{confirmados_total} "
         f"({taxa_baixa:.1f}% | meta >= 90%)"
@@ -583,9 +555,7 @@ def executar_menu_interativo(
             break
         if opcao == "1":
             texto = (
-                input_fn(
-                    "Mensagem do colaborador [Preciso enviar um atestado médico de 5 dias.]: "
-                ).strip()
+                input_fn("Mensagem do colaborador [Preciso enviar um atestado médico de 5 dias.]: ").strip()
                 or "Preciso enviar um atestado médico de 5 dias."
             )
             tarefa = {
@@ -614,9 +584,7 @@ def executar_menu_interativo(
             _imprimir_bloco_json("RESULTADO a1.conversar", res)
         elif opcao == "2":
             arquivo = (
-                input_fn(
-                    "Caminho do arquivo [.storage/atestados/atestado_carla_105.png]: "
-                ).strip()
+                input_fn("Caminho do arquivo [.storage/atestados/atestado_carla_105.png]: ").strip()
                 or ".storage/atestados/atestado_carla_105.png"
             )
             tarefa = {
@@ -648,9 +616,7 @@ def executar_menu_interativo(
             fim_str = input_fn("Data fim [2026-11-11]: ").strip() or "2026-11-11"
             corrigidos_str = input_fn("Campos corrigidos (csv, vazio=IA) []: ").strip()
             campos_corr = (
-                [c.strip() for c in corrigidos_str.split(",") if c.strip()]
-                if corrigidos_str
-                else []
+                [c.strip() for c in corrigidos_str.split(",") if c.strip()] if corrigidos_str else []
             )
             tarefa = {
                 "protocolo": "sinergia/1",
@@ -717,9 +683,7 @@ def executar_menu_interativo(
             _validar_resultado_contrato(res, schemas_json)
             _imprimir_bloco_json("RESULTADO a1.registrar_baixa_fisica", res)
         elif opcao == "5":
-            executar_roteiro_carla(
-                cfg=cfg_base, modo_repo=modo_repo, modo_llm=modo_llm
-            )
+            executar_roteiro_carla(cfg=cfg_base, modo_repo=modo_repo, modo_llm=modo_llm)
         elif opcao == "6":
             avaliar_metricas_secao10(cfg=cfg_base, modo_llm=modo_llm)
         elif opcao == "7":
@@ -733,9 +697,7 @@ def executar_menu_interativo(
 
 
 def _construir_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Simulador CLI do Agente 1 (A1 — Recepção e Processamento)."
-    )
+    parser = argparse.ArgumentParser(description="Simulador CLI do Agente 1 (A1 — Recepção e Processamento).")
     parser.add_argument(
         "--roteiro",
         choices=["carla"],
@@ -827,9 +789,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.gerar_atestados:
-        amostras = garantir_atestados_sinteticos(
-            cfg.atestados_storage_dir, sobrescrever=args.sobrescrever
-        )
+        amostras = garantir_atestados_sinteticos(cfg.atestados_storage_dir, sobrescrever=args.sobrescrever)
         print(
             json.dumps(
                 {
@@ -862,9 +822,7 @@ def main(argv: list[str] | None = None) -> int:
             modo_llm=args.modo_llm,
         )
 
-    return executar_menu_interativo(
-        cfg=cfg, modo_repo=args.modo_repo, modo_llm=args.modo_llm
-    )
+    return executar_menu_interativo(cfg=cfg, modo_repo=args.modo_repo, modo_llm=args.modo_llm)
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 """Linha de comando do A2.
 
-    python -m agente_a2 ingerir                 # PDFs de bases_pdf/ -> índice (memória ou pgvector)
-    python -m agente_a2 exportar saida.json     # o que o parser entendeu de cada PDF (revisão)
-    python -m agente_a2 perguntar "minha luva rasgou" [--intencao F5] [--colaborador 42]
-    python -m agente_a2 rodar fixtures/a2/responder/f5_relato_luva.tarefa.json
-    python -m agente_a2 avaliar                 # recall@1/@3 e acerto de base usando as variações
-    python -m agente_a2 calibrar                # sugere RAG_LIMIAR_COSSENO para o modelo de embeddings
-    python -m agente_a2 extrair [--dias 30]     # planilha de análise + dataset das interações gravadas
+python -m agente_a2 ingerir                 # PDFs de bases_pdf/ -> índice (memória ou pgvector)
+python -m agente_a2 exportar saida.json     # o que o parser entendeu de cada PDF (revisão)
+python -m agente_a2 perguntar "minha luva rasgou" [--intencao F5] [--colaborador 42]
+python -m agente_a2 rodar fixtures/a2/responder/f5_relato_luva.tarefa.json
+python -m agente_a2 avaliar                 # recall@1/@3 e acerto de base usando as variações
+python -m agente_a2 calibrar                # sugere RAG_LIMIAR_COSSENO para o modelo de embeddings
+python -m agente_a2 extrair [--dias 30]     # planilha de análise + dataset das interações gravadas
 """
 
 from __future__ import annotations
@@ -54,7 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--pasta", type=Path, default=Path("exportacoes"))
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
-    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s"
+    )
 
     cfg = ConfigA2()
     if args.cmd == "exportar":
@@ -88,8 +90,13 @@ def main(argv: list[str] | None = None) -> int:
             print("Registro de interações desligado (A2_REGISTRAR_INTERACOES=0).")
             return 1
         print(f"Banco: {agente.registro.descricao}")
-        res = extrair(agente.registro, args.pasta, dias=args.dias, fuso=cfg.fuso,
-                      perguntas_bases=perguntas_do_indice(rec.store, hoje))
+        res = extrair(
+            agente.registro,
+            args.pasta,
+            dias=args.dias,
+            fuso=cfg.fuso,
+            perguntas_bases=perguntas_do_indice(rec.store, hoje),
+        )
         for k, v in res.items():
             print(f"  {k:18} {v}")
         return 0
@@ -102,11 +109,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "perguntar":
         id_t = f"t-cli-{uuid.uuid4().hex[:8]}"
         tarefa = {
-            "protocolo": "sinergia/1", "id_mensagem": id_t, "tipo": "TAREFA", "acao": "a2.responder",
-            "origem": "A0", "destino": "A2",
+            "protocolo": "sinergia/1",
+            "id_mensagem": id_t,
+            "tipo": "TAREFA",
+            "acao": "a2.responder",
+            "origem": "A0",
+            "destino": "A2",
             "correlacao": {"id_caso": None, "thread_id": f"cli-{args.colaborador}", "id_tarefa": id_t},
-            "contexto": {"id_colaborador": args.colaborador, "id_empresa": 1, "perfil": "colaborador",
-                         "canal": "chat", "data_hora": datetime.now(ZoneInfo(cfg.fuso)).isoformat(timespec="seconds")},
+            "contexto": {
+                "id_colaborador": args.colaborador,
+                "id_empresa": 1,
+                "perfil": "colaborador",
+                "canal": "chat",
+                "data_hora": datetime.now(ZoneInfo(cfg.fuso)).isoformat(timespec="seconds"),
+            },
             "payload": {"pergunta": args.pergunta, "intencao": args.intencao},
         }
     else:

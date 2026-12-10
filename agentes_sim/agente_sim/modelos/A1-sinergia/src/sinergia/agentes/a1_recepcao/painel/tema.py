@@ -310,10 +310,7 @@ def aplicar_estilo_painel() -> None:
 
 def renderizar_badge_status(texto: str, variante: VarianteBadge = "neutro") -> str:
     """Gera HTML seguro de badge de status."""
-    return (
-        f'<span class="sinergia-badge sinergia-badge--{variante}">'
-        f"{html.escape(texto)}</span>"
-    )
+    return f'<span class="sinergia-badge sinergia-badge--{variante}">{html.escape(texto)}</span>'
 
 
 def _descrever_origem_cid(diag: dict[str, Any]) -> tuple[str, VarianteBadge]:
@@ -370,22 +367,16 @@ def renderizar_card_origem_cid(diag: dict[str, Any] | None) -> str:
         var_status: VarianteBadge = "ok" if diag.get("valido") is True else "erro"
         partes.append(renderizar_badge_status(status_validacao, var_status))
     if nome_doenca:
-        partes.append(
-            f"<span>— <strong>Nome da doença:</strong> {html.escape(nome_doenca)}</span>"
-        )
+        partes.append(f"<span>— <strong>Nome da doença:</strong> {html.escape(nome_doenca)}</span>")
     descricao = str(diag.get("descricao") or "").strip()
     if descricao and descricao != nome_doenca:
         partes.append(
             f'<span style="color:#52525B;">· <strong>Descrição:</strong> {html.escape(descricao)}</span>'
         )
     if capitulo:
-        partes.append(
-            f'<span style="color:#71717A;">(Cap. {html.escape(capitulo)})</span>'
-        )
+        partes.append(f'<span style="color:#71717A;">(Cap. {html.escape(capitulo)})</span>')
     if origem in {"CONTAINER_WHO_LOCAL_CACHE_ASIDE", "API_WHO_EXTERNA_CACHE_ASIDE"}:
-        partes.append(
-            '<span style="color:#1D4ED8;font-weight:600;">· Salvo em afastamento.cid</span>'
-        )
+        partes.append('<span style="color:#1D4ED8;font-weight:600;">· Salvo em afastamento.cid</span>')
     if bloqueia_aprov:
         partes.append(
             '<span style="color:#991B1B;font-weight:600;">· Aprovação automática bloqueada (revisão humana)</span>'
@@ -404,7 +395,7 @@ def renderizar_card_origem_cid(diag: dict[str, Any] | None) -> str:
     if auditoria_itens:
         partes.append(
             '<div style="width:100%;font-size:0.74rem;color:#52525B;margin-top:0.15rem;">'
-            f'<strong>Auditoria:</strong> {" · ".join(auditoria_itens)}'
+            f"<strong>Auditoria:</strong> {' · '.join(auditoria_itens)}"
             "</div>"
         )
 
@@ -414,11 +405,7 @@ def renderizar_card_origem_cid(diag: dict[str, Any] | None) -> str:
 
 def renderizar_card_kpi(rotulo: str, valor: str, subtitulo: str = "") -> str:
     """Gera HTML seguro de cartão de métrica/KPI."""
-    sub_html = (
-        f'<div class="sinergia-kpi-sub">{html.escape(subtitulo)}</div>'
-        if subtitulo
-        else ""
-    )
+    sub_html = f'<div class="sinergia-kpi-sub">{html.escape(subtitulo)}</div>' if subtitulo else ""
     return (
         '<div class="sinergia-kpi">'
         f'<div class="sinergia-kpi-rotulo">{html.escape(rotulo)}</div>'
@@ -446,7 +433,11 @@ def renderizar_stepper_estados(
         if chave == "BAIXA" and baixa_registrada:
             classe += " sinergia-step--ativo"
         elif chave == estado_atual:
-            classe += " sinergia-step--hitl" if (chave == "RECEBIDO" and aguardando_hitl) else " sinergia-step--ativo"
+            classe += (
+                " sinergia-step--hitl"
+                if (chave == "RECEBIDO" and aguardando_hitl)
+                else " sinergia-step--ativo"
+            )
         itens_html.append(f'<span class="{classe}">{html.escape(rotulo)}</span>')
     return f'<div class="sinergia-stepper">{"".join(itens_html)}</div>'
 
@@ -477,13 +468,9 @@ def renderizar_detalhes_doenca_cid(diag_cid: dict[str, Any] | None) -> str:
 
     linhas: list[str] = []
     if nome_doenca:
-        linhas.append(
-            f"<div><strong>Nome da doença:</strong> {html.escape(nome_doenca)}</div>"
-        )
+        linhas.append(f"<div><strong>Nome da doença:</strong> {html.escape(nome_doenca)}</div>")
     if descricao and descricao != nome_doenca:
-        linhas.append(
-            f"<div><strong>Descrição:</strong> {html.escape(descricao)}</div>"
-        )
+        linhas.append(f"<div><strong>Descrição:</strong> {html.escape(descricao)}</div>")
     return f'<div class="sinergia-campo-doenca">{"".join(linhas)}</div>'
 
 
@@ -525,9 +512,7 @@ def renderizar_card_campo_revisao(
     antes_html = ""
     if status == "divergente" and antes is not None:
         antes_html = (
-            f'<div class="sinergia-campo-antes">'
-            f"Informado antes: <code>{html.escape(str(antes))}</code>"
-            "</div>"
+            f'<div class="sinergia-campo-antes">Informado antes: <code>{html.escape(str(antes))}</code></div>'
         )
 
     return (

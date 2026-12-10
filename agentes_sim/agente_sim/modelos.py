@@ -62,7 +62,9 @@ def escolher_variante(agente: str, tarefa: dict, escolhida: str | None) -> str:
     v = escolhida or padroes(agente).get(tarefa["acao"]) or variantes(agente, tarefa["acao"])[0]
     p = tarefa.get("payload") or {}
     if v == "conforme_decisao":
-        return {"validar": "validado", "rejeitar": "rejeitado", "pedir_correcao": "correcao"}.get(p.get("decisao"), "validado")
+        return {"validar": "validado", "rejeitar": "rejeitado", "pedir_correcao": "correcao"}.get(
+            p.get("decisao"), "validado"
+        )
     if v == "conforme_intencao":
         return "relato_epi" if p.get("subtipo") == "avaria" else "com_fonte"
     return v
@@ -86,7 +88,9 @@ def variaveis(tarefa: dict) -> dict:
     prof = form.get("profissional") or {}
     nome_completo = ri.get("nome") or p.get("nome") or "Colaborador"
     id_caso = corr.get("id_caso")
-    id_atestado = p.get("id_atestado") or (90000 + int(id_caso) if id_caso else 90000 + uuid.uuid4().int % 9999)
+    id_atestado = p.get("id_atestado") or (
+        90000 + int(id_caso) if id_caso else 90000 + uuid.uuid4().int % 9999
+    )
     try:
         prazo = _mais_uteis(date.fromisoformat(emissao), 2)
     except ValueError:
@@ -95,23 +99,42 @@ def variaveis(tarefa: dict) -> dict:
     resposta, fonte = RESPOSTAS_A2.get(intencao[:2], RESPOSTA_PADRAO)
     tipo_ev = p.get("tipo") or ""
     v = {
-        "id_caso": id_caso, "thread_id": corr.get("thread_id"), "id_colaborador": ctx.get("id_colaborador"),
+        "id_caso": id_caso,
+        "thread_id": corr.get("thread_id"),
+        "id_colaborador": ctx.get("id_colaborador"),
         "perfil": p.get("perfil") or ctx.get("perfil") or "COLABORADOR",
-        "nome": nome_completo.split()[0], "nome_completo": nome_completo,
-        "inicio": d_inicio.isoformat(), "fim": fim.isoformat(), "dias": dias, "dias_mais_um": dias + 1,
-        "inicio_br": d_inicio.strftime("%d/%m/%Y"), "fim_antes_br": (d_inicio - timedelta(days=1)).strftime("%d/%m/%Y"),
-        "data_emissao": emissao, "tipo_atestado": form.get("tipo") or ri.get("tipo_informado") or "ATESTADO_MEDICO",
-        "profissional_nome": prof.get("nome") or "Dra. Helena Prado", "profissional_conselho": prof.get("conselho") or "CRM",
-        "profissional_numero": str(prof.get("numero") or "123456"), "profissional_uf": prof.get("uf") or "SP",
+        "nome": nome_completo.split()[0],
+        "nome_completo": nome_completo,
+        "inicio": d_inicio.isoformat(),
+        "fim": fim.isoformat(),
+        "dias": dias,
+        "dias_mais_um": dias + 1,
+        "inicio_br": d_inicio.strftime("%d/%m/%Y"),
+        "fim_antes_br": (d_inicio - timedelta(days=1)).strftime("%d/%m/%Y"),
+        "data_emissao": emissao,
+        "tipo_atestado": form.get("tipo") or ri.get("tipo_informado") or "ATESTADO_MEDICO",
+        "profissional_nome": prof.get("nome") or "Dra. Helena Prado",
+        "profissional_conselho": prof.get("conselho") or "CRM",
+        "profissional_numero": str(prof.get("numero") or "123456"),
+        "profissional_uf": prof.get("uf") or "SP",
         "clinica": form.get("clinica") or "Clínica Saúde Integrada Campinas",
-        "id_atestado": int(id_atestado), "prazo": prazo.isoformat(), "prazo_br": prazo.strftime("%d/%m/%Y"),
-        "pergunta": p.get("pergunta") or p.get("texto") or "", "intencao": intencao,
-        "resposta_intencao": resposta, "fonte_intencao": fonte, "motivo": p.get("motivo"),
-        "recebido_por": p.get("recebido_por") or "rh", "competencia": p.get("competencia") or hoje.replace(day=1).isoformat(),
-        "id_solicitacao_epi": 5000 + uuid.uuid4().int % 4000, "data_referencia": p.get("data_referencia") or hoje.isoformat(),
+        "id_atestado": int(id_atestado),
+        "prazo": prazo.isoformat(),
+        "prazo_br": prazo.strftime("%d/%m/%Y"),
+        "pergunta": p.get("pergunta") or p.get("texto") or "",
+        "intencao": intencao,
+        "resposta_intencao": resposta,
+        "fonte_intencao": fonte,
+        "motivo": p.get("motivo"),
+        "recebido_por": p.get("recebido_por") or "rh",
+        "competencia": p.get("competencia") or hoje.replace(day=1).isoformat(),
+        "id_solicitacao_epi": 5000 + uuid.uuid4().int % 4000,
+        "data_referencia": p.get("data_referencia") or hoje.isoformat(),
         "assunto": p.get("assunto") or "sua conversa",
     }
-    v["profissional_texto"] = f"{v['profissional_nome']} {v['profissional_conselho']}-{v['profissional_uf']} {v['profissional_numero']}"
+    v["profissional_texto"] = (
+        f"{v['profissional_nome']} {v['profissional_conselho']}-{v['profissional_uf']} {v['profissional_numero']}"
+    )
     titulo, texto = AVISOS_A3.get(tipo_ev, AVISO_PADRAO)
     fmt = {**v, "motivo": v["motivo"] or "não informado"}
     v["titulo_evento"], v["texto_evento"] = titulo.format(**fmt), texto.format(**fmt)
@@ -131,14 +154,26 @@ def _preencher(obj, v: dict):
     return obj
 
 
-def montar_resultado(agente: str, tarefa: dict, variante: str | None = None, corpo: dict | None = None) -> dict:
+def montar_resultado(
+    agente: str, tarefa: dict, variante: str | None = None, corpo: dict | None = None
+) -> dict:
     """Monta o RESULTADO (envelope completo) para a TAREFA; `corpo` substitui o modelo (edição manual)."""
     nome_var = escolher_variante(agente, tarefa, variante)
-    corpo = corpo if corpo is not None else _preencher(carregar(agente, tarefa["acao"], nome_var), variaveis(tarefa))
+    corpo = (
+        corpo
+        if corpo is not None
+        else _preencher(carregar(agente, tarefa["acao"], nome_var), variaveis(tarefa))
+    )
     envelope = {
-        "protocolo": "sinergia/1", "id_mensagem": str(uuid.uuid4()), "tipo": "RESULTADO", "acao": tarefa["acao"],
-        "origem": agente, "destino": "A0", "correlacao": tarefa.get("correlacao") or {},
-        "em_resposta_a": tarefa["id_mensagem"], **{k: x for k, x in corpo.items() if k not in ("protocolo", "tipo")},
+        "protocolo": "sinergia/1",
+        "id_mensagem": str(uuid.uuid4()),
+        "tipo": "RESULTADO",
+        "acao": tarefa["acao"],
+        "origem": agente,
+        "destino": "A0",
+        "correlacao": tarefa.get("correlacao") or {},
+        "em_resposta_a": tarefa["id_mensagem"],
+        **{k: x for k, x in corpo.items() if k not in ("protocolo", "tipo")},
     }
     return json.loads(Resultado.model_validate(envelope).model_dump_json())
 

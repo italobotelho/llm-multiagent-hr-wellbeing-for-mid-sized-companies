@@ -108,8 +108,23 @@ def somar_anos(d: date, anos: int) -> date:
 def somar_meses(d: date, meses: int) -> date:
     m = d.month - 1 + meses
     ano, mes = d.year + m // 12, m % 12 + 1
-    dia = min(d.day, [31, 29 if ano % 4 == 0 and (ano % 100 != 0 or ano % 400 == 0) else 28,
-                      31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1])
+    dia = min(
+        d.day,
+        [
+            31,
+            29 if ano % 4 == 0 and (ano % 100 != 0 or ano % 400 == 0) else 28,
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31,
+        ][mes - 1],
+    )
     return date(ano, mes, dia)
 
 

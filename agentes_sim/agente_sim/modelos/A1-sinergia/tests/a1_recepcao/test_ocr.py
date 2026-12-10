@@ -9,7 +9,6 @@ from pathlib import Path
 import pymupdf
 import pytest
 from PIL import Image
-
 from sinergia.agentes.a1_recepcao import (
     construir_mensagens_extracao,
     gerar_atestados_golden,
@@ -34,9 +33,7 @@ def test_processa_png_calcula_hash_e_confere_sha256(tmp_path, monkeypatch) -> No
     )
 
     sha256 = hashlib.sha256(imagem.read_bytes()).hexdigest()
-    resultado = processar_arquivo_atestado(
-        str(imagem), mime="image/png", sha256_esperado=sha256.upper()
-    )
+    resultado = processar_arquivo_atestado(str(imagem), mime="image/png", sha256_esperado=sha256.upper())
 
     assert resultado.sha256 == sha256
     assert resultado.mime == "image/png"
@@ -100,9 +97,7 @@ def test_pdf_em_branco_retorna_ilegivel(tmp_path) -> None:
 
 def test_resolver_arquivo_nao_duplica_storage_e_aceita_file_uri(tmp_path) -> None:
     caminho_fixture = ocr._resolver_arquivo(".storage/atestados/atestado_carla_105.png")
-    esperado = (Path(".storage/atestados") / "atestado_carla_105.png").resolve(
-        strict=False
-    )
+    esperado = (Path(".storage/atestados") / "atestado_carla_105.png").resolve(strict=False)
     assert caminho_fixture == esperado
 
     arquivo = tmp_path / "atestado teste.png"

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import os
+import secrets
 from typing import Any
-from urllib.parse import quote
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Header, HTTPException
 
 from sinergia.agentes.a1_recepcao.config import obter_config_a1
 from sinergia.agentes.a1_recepcao.extrator_llm import MockLLM
@@ -29,19 +29,19 @@ _MODOS_LLM_VALIDOS = {"", "mock", "groq"}
 def _ler_modos_ambiente() -> tuple[str, str]:
     modo_repo = os.getenv("A1_MODO_REPO", "").strip().lower()
     if modo_repo not in _MODOS_REPO_VALIDOS:
-        raise ValueError(
-            f"A1_MODO_REPO inválido: {modo_repo!r}. Valores aceitos: 'memoria' ou 'postgres'."
-        )
+        raise ValueError(f"A1_MODO_REPO inválido: {modo_repo!r}. Valores aceitos: 'memoria' ou 'postgres'.")
 
     modo_llm = os.getenv("A1_MODO_LLM", "").strip().lower()
     if modo_llm not in _MODOS_LLM_VALIDOS:
-        raise ValueError(
-            f"A1_MODO_LLM inválido: {modo_llm!r}. Valores aceitos: 'mock' ou 'groq'."
-        )
+        raise ValueError(f"A1_MODO_LLM inválido: {modo_llm!r}. Valores aceitos: 'mock' ou 'groq'.")
     return modo_repo, modo_llm
 
 
-def criar_app_a1(agente: ServicoA1 | None = None) -> FastAPI:
+def criar_app_a1(
+    agente: ServicoA1 | None = None,
+    *,
+    api_token: str | None = None,
+) -> FastAPI:
     """Cria a aplicação FastAPI isolada do Agente 1 no protocolo `sinergia/1`."""
     app_a1 = FastAPI(
         title="SinergIA — Agente A1 (Recepção e Processamento)",
@@ -49,6 +49,25 @@ def criar_app_a1(agente: ServicoA1 | None = None) -> FastAPI:
         description="Endpoint isolado POST /executar do protocolo sinergia/1.",
     )
     instancia: dict[str, ServicoA1 | None] = {"agente": agente}
+    token_configurado = api_token.strip() if api_token is not None else os.getenv("A1_API_TOKEN", "").strip()
+
+    def _exigir_autenticacao(authorization: str | None) -> None:
+        if not token_configurado:
+            raise HTTPException(
+                status_code=401,
+                detail="Token de API do A1 não configurado (A1_API_TOKEN).",
+            )
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(
+                status_code=401,
+                detail="Autenticação Bearer obrigatória.",
+            )
+        enviado = authorization[7:].strip()
+        if not enviado or not secrets.compare_digest(enviado, token_configurado):
+            raise HTTPException(
+                status_code=401,
+                detail="Token Bearer inválido.",
+            )
 
     def _obter_agente() -> ServicoA1:
         if instancia["agente"] is None:
@@ -91,67 +110,20 @@ def criar_app_a1(agente: ServicoA1 | None = None) -> FastAPI:
             "status": "ok",
             "agente": "A1",
             "protocolo": PROTOCOLO_SINERGIA,
-            "modo_repositorio": modo_repo
-            or ("postgres" if cfg.database_url.strip() else "memoria"),
+            "modo_repositorio": modo_repo or ("postgres" if cfg.database_url.strip() else "memoria"),
             "modo_llm": modo_llm or ("groq" if cfg.groq_api_key.strip() else "nao_configurado"),
             "who_icd_api": "ativa" if (who_local_ativo or who_externa_ativo) else "somente_banco",
             "who_icd_fallback": who_fallback,
         }
 
     @app_a1.post("/executar", response_model=ResultadoA1)
-    def executar_endpoint(tarefa: TarefaA1, response: Response) -> dict[str, Any]:
+    def executar_endpoint(
+        tarefa: TarefaA1,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        _exigir_autenticacao(authorization)
         agente_ativo = _obter_agente()
-        resultado = agente_ativo.executar(tarefa)
-        diag_cid = getattr(agente_ativo, "ultimo_diagnostico_cid", None)
-        if isinstance(diag_cid, dict):
-            if diag_cid.get("origem"):
-                response.headers["X-Sinergia-Cid-Origem"] = str(diag_cid["origem"])
-            if diag_cid.get("codigo_cid"):
-                response.headers["X-Sinergia-Cid-Codigo"] = str(diag_cid["codigo_cid"])
-            nome_doenca = diag_cid.get("nome_doenca") or diag_cid.get("descricao")
-            if nome_doenca:
-                response.headers["X-Sinergia-Cid-Nome-Doenca"] = quote(
-                    str(nome_doenca), safe=""
-                )
-            if diag_cid.get("descricao"):
-                response.headers["X-Sinergia-Cid-Descricao"] = quote(
-                    str(diag_cid["descricao"]), safe=""
-                )
-            if diag_cid.get("capitulo"):
-                response.headers["X-Sinergia-Cid-Capitulo"] = quote(
-                    str(diag_cid["capitulo"]), safe=""
-                )
-            if diag_cid.get("versao_cid"):
-                response.headers["X-Sinergia-Cid-Versao"] = str(diag_cid["versao_cid"])
-            if diag_cid.get("valido") is not None:
-                response.headers["X-Sinergia-Cid-Valido"] = str(
-                    bool(diag_cid["valido"])
-                ).lower()
-            if diag_cid.get("detalhe"):
-                response.headers["X-Sinergia-Cid-Detalhe"] = quote(
-                    str(diag_cid["detalhe"])[:200], safe=""
-                )
-            if diag_cid.get("status_validacao_cid"):
-                response.headers["X-Sinergia-Cid-Status"] = quote(
-                    str(diag_cid["status_validacao_cid"]), safe=""
-                )
-            if diag_cid.get("origem_preenchimento"):
-                response.headers["X-Sinergia-Cid-Origem-Preenchimento"] = str(
-                    diag_cid["origem_preenchimento"]
-                )
-            if diag_cid.get("validado_em"):
-                response.headers["X-Sinergia-Cid-Validado-Em"] = str(
-                    diag_cid["validado_em"]
-                )
-            if diag_cid.get("versao_tabela_cid"):
-                response.headers["X-Sinergia-Cid-Versao-Tabela"] = quote(
-                    str(diag_cid["versao_tabela_cid"]), safe=""
-                )
-            if diag_cid.get("bloqueia_aprovacao_automatica") is not None:
-                response.headers["X-Sinergia-Cid-Bloqueia-Aprovacao"] = str(
-                    bool(diag_cid["bloqueia_aprovacao_automatica"])
-                ).lower()
-        return resultado
+        return agente_ativo.executar(tarefa)
 
     return app_a1
 

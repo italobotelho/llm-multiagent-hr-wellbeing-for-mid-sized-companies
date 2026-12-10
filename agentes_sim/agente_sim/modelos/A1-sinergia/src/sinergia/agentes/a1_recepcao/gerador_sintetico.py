@@ -33,9 +33,7 @@ from sinergia.agentes.a1_recepcao.schemas import (
     ProfissionalExtraido,
 )
 
-SHA256_CANONICO_CARLA_105_PNG = (
-    "b5e6b4363c1e2377824c6af62171176c4f0b78b88f789f4425cbf8b7620ed47f"
-)
+SHA256_CANONICO_CARLA_105_PNG = "b5e6b4363c1e2377824c6af62171176c4f0b78b88f789f4425cbf8b7620ed47f"
 
 
 class _EspecificacaoAmostra(BaseModel):
@@ -96,13 +94,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 9), fim=date(2026, 11, 11)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 9), fim=date(2026, 11, 11)),
             data_emissao=date(2026, 11, 9),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="123456", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="123456", uf="SP"),
             cid="J06.9",
             municipio="Campinas",
         ),
@@ -125,13 +119,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 16), fim=date(2026, 11, 20)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 16), fim=date(2026, 11, 20)),
             data_emissao=date(2026, 11, 16),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="654321", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="654321", uf="SP"),
             cid="M54.5",
             municipio="Campinas",
         ),
@@ -154,13 +144,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 23), fim=date(2026, 11, 24)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 23), fim=date(2026, 11, 24)),
             data_emissao=date(2026, 11, 23),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="334455", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="334455", uf="SP"),
             cid=None,
             municipio="Campinas",
         ),
@@ -183,13 +169,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 25), fim=date(2026, 11, 25)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 25), fim=date(2026, 11, 25)),
             data_emissao=date(2026, 11, 25),
-            profissional=ProfissionalExtraido(
-                conselho="CRO", numero="98765", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRO", numero="98765", uf="SP"),
             cid="Z00.0",
             municipio="São Paulo",
         ),
@@ -212,13 +194,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 12, 1), fim=date(2026, 12, 7)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 12, 1), fim=date(2026, 12, 7)),
             data_emissao=date(2026, 12, 1),
-            profissional=ProfissionalExtraido(
-                conselho="CRP", numero="54321", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRP", numero="54321", uf="SP"),
             cid="F41.1",
             municipio="Campinas",
         ),
@@ -240,13 +218,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 12, 10), fim=date(2026, 12, 10)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 12, 10), fim=date(2026, 12, 10)),
             data_emissao=date(2026, 12, 10),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="778899", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="778899", uf="SP"),
             cid="Z00.0",
             municipio="São Paulo",
         ),
@@ -270,13 +244,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 12, 14), fim=date(2026, 12, 17)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 12, 14), fim=date(2026, 12, 17)),
             data_emissao=date(2026, 12, 14),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="112233", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="112233", uf="SP"),
             cid=None,
             municipio="Campinas",
         ),
@@ -300,13 +270,9 @@ _ESPECIFICACOES_ATESTADOS: tuple[_EspecificacaoAmostra, ...] = (
         esperado=AtestadoExtraido(
             legibilidade="ok",
             nome_no_documento="Carla Souza",
-            periodo=PeriodoAfastamento(
-                inicio=date(2026, 11, 1), fim=date(2026, 11, 30)
-            ),
+            periodo=PeriodoAfastamento(inicio=date(2026, 11, 1), fim=date(2026, 11, 30)),
             data_emissao=date(2026, 11, 1),
-            profissional=ProfissionalExtraido(
-                conselho="CRM", numero="445566", uf="SP"
-            ),
+            profissional=ProfissionalExtraido(conselho="CRM", numero="445566", uf="SP"),
             cid="M54.5",
             municipio="Campinas",
         ),
@@ -625,7 +591,12 @@ def _renderizar_atestado_golden(
     y += 80
     corpo_x = 70 if layout % 2 == 0 else 420
     if spec.esperado.legibilidade == "ilegivel":
-        draw.text((corpo_x, y), "DOCUMENTO TESTE - TEXTO ILEGIVEL OU INCOMPLETO", fill=(90, 90, 90), font=fonte_corpo)
+        draw.text(
+            (corpo_x, y),
+            "DOCUMENTO TESTE - TEXTO ILEGIVEL OU INCOMPLETO",
+            fill=(90, 90, 90),
+            font=fonte_corpo,
+        )
         y += 70
         draw.text((corpo_x, y), spec.corpo, fill=(100, 100, 100), font=fonte_corpo)
     else:
@@ -740,11 +711,7 @@ def gerar_atestados_golden(
         clinica, municipio = clinicas[(indice - 1) % len(clinicas)]
         conselho, numero, profissional = profissionais[(indice - 1) % len(profissionais)]
         cid = cids[(indice - 1) % len(cids)]
-        qualidade = (
-            rng.choice(qualidades)
-            if legivel
-            else rng.choice(qualidades_ilegiveis)
-        )
+        qualidade = rng.choice(qualidades) if legivel else rng.choice(qualidades_ilegiveis)
         layout = (indice - 1) % 4
         uf = "SP"
         cabecalho = "ATESTADO MEDICO FICTICIO" if legivel else "DOCUMENTO TESTE"

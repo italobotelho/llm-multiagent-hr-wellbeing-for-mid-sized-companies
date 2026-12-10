@@ -76,7 +76,12 @@ WHERE p.checkpoint_ns = ''
 """
 # SQL, ordenação da janela, identificador e filtros permitidos, todos fixos no código.
 CONSULTAS = {
-    "trafego": (TRAFEGO, "id_tarefa_agente DESC", "id_tarefa_agente", ("agente", "acao", "estado", "status", "id_caso", "id_mensagem")),
+    "trafego": (
+        TRAFEGO,
+        "id_tarefa_agente DESC",
+        "id_tarefa_agente",
+        ("agente", "acao", "estado", "status", "id_caso", "id_mensagem"),
+    ),
     "casos": (CASOS, "id_transicao DESC", "id_transicao", ("agente", "estado", "id_caso")),
     "agentes": (AGENTES, "agente", "agente", ("agente", "status")),
     "conversas": (CONVERSAS, "id_mensagem DESC", "id_mensagem", ("id_conversa", "id_caso")),
@@ -94,7 +99,9 @@ LLM = re.compile(
 
 def conectar():
     con = psycopg.connect(
-        autocommit=True, connect_timeout=5, row_factory=dict_row,
+        autocommit=True,
+        connect_timeout=5,
+        row_factory=dict_row,
         options="-c default_transaction_read_only=on -c statement_timeout=5000",
     )
     try:
@@ -124,16 +131,21 @@ def consultar(con, fonte, filtros, limite):
     janela = " LIMIT %s" if limite is not None else ""
     if janela:
         valores.append(limite)
-    return con.execute(f"SELECT * FROM ({sql}) AS dados{predicado} ORDER BY {ordem}{janela}", valores).fetchall()
+    return con.execute(
+        f"SELECT * FROM ({sql}) AS dados{predicado} ORDER BY {ordem}{janela}", valores
+    ).fetchall()
 
 
 def historico(con, caso):
     with con.transaction():
         con.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        dados = con.execute("""
+        dados = con.execute(
+            """
             SELECT id_caso, id_atestado, id_conversa, origem, estado, situacao_validacao,
                    aberto_em, atualizado_em, encerrado_em FROM orquestracao.caso WHERE id_caso = %s
-        """, (caso,)).fetchone()
+        """,
+            (caso,),
+        ).fetchone()
         if not dados:
             raise ValueError("caso não encontrado")
         registro = {"caso": dados}
@@ -155,7 +167,14 @@ def historico(con, caso):
             for linha in registro[fonte]:
                 for instante in instantes:
                     if linha[instante]:
-                        cronologia.append({"quando": linha[instante], "fonte": fonte, "evento": instante, "id": linha[id_campo]})
+                        cronologia.append(
+                            {
+                                "quando": linha[instante],
+                                "fonte": fonte,
+                                "evento": instante,
+                                "id": linha[id_campo],
+                            }
+                        )
         registro["linha_do_tempo"] = sorted(cronologia, key=lambda linha: linha["quando"])
         return registro
 
@@ -170,7 +189,12 @@ def emitir(linhas, formato):
         writer = csv.DictWriter(sys.stdout, fieldnames=list(linhas[0]))
         writer.writeheader()
         for linha in linhas:
-            writer.writerow({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v for k, v in linha.items()})
+            writer.writerow(
+                {
+                    k: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v
+                    for k, v in linha.items()
+                }
+            )
 
 
 def observar(con, args, filtros):
@@ -188,7 +212,16 @@ def observar(con, args, filtros):
 
 
 def ler_llm(args):
-    cmd = ["docker", "compose", "logs", "--no-color", "--no-log-prefix", "--timestamps", "--tail", str(args.limite)]
+    cmd = [
+        "docker",
+        "compose",
+        "logs",
+        "--no-color",
+        "--no-log-prefix",
+        "--timestamps",
+        "--tail",
+        str(args.limite),
+    ]
     if args.seguir:
         cmd.append("--follow")
     with subprocess.Popen([*cmd, "a0"], stdout=subprocess.PIPE, text=True) as processo:
@@ -227,7 +260,9 @@ def argumentos():
         cmd.add_argument("--formato", choices=["json", "jsonl", "csv"])
         campos = CONSULTAS[fonte][3] if fonte in CONSULTAS else ()
         for campo in campos:
-            nome = {"id_caso": "caso", "id_conversa": "conversa", "id_mensagem": "mensagem"}.get(campo, campo.replace("_", "-"))
+            nome = {"id_caso": "caso", "id_conversa": "conversa", "id_mensagem": "mensagem"}.get(
+                campo, campo.replace("_", "-")
+            )
             tipo = UUID if campo == "id_mensagem" else int if campo.startswith("id_") else str
             cmd.add_argument(f"--{nome}", dest=campo, type=tipo)
     rastrear = sub.add_parser("historico")
@@ -256,7 +291,11 @@ def main():
     except KeyboardInterrupt:
         pass
     except (psycopg.Error, OSError, ValueError) as erro:
-        detalhe = str(erro) if isinstance(erro, ValueError) else (getattr(erro, "sqlstate", None) or type(erro).__name__)
+        detalhe = (
+            str(erro)
+            if isinstance(erro, ValueError)
+            else (getattr(erro, "sqlstate", None) or type(erro).__name__)
+        )
         raise SystemExit(f"Monitor: {detalhe}") from None
 
 

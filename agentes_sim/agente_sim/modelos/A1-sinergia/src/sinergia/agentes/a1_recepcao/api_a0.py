@@ -22,6 +22,7 @@ from sinergia_contratos import Resultado, Tarefa, acoes_do_agente, resultado_par
 
 from .config import obter_config_a1
 from .extrator_llm import MockLLM
+from .ocr import permitir_diretorio_temporario
 from .registro_a0 import ACOES_REGISTRO, DadosAtestado, RegistroA0, erro, resposta
 from .repositorio import RepositorioA1Memoria
 from .servico import ServicoA1
@@ -298,17 +299,18 @@ def criar_app(agente=None, agente_teste=None) -> FastAPI:
             mensagem["contexto"] = dados["contexto"]
             mensagem["correlacao"]["id_tarefa"] = str(entrada.id_mensagem)
             with TemporaryDirectory(prefix="sinergia-a1-") as pasta:
-                arquivo = entrada.payload.get("arquivo")
-                if teste and isinstance(arquivo, dict) and arquivo.get("sha256") == "...":
-                    amostra = Path(os.environ["A1_AMOSTRA_TESTE"])
-                    mensagem["payload"] = {"arquivo_uri": str(amostra), "mime": "application/pdf"}
-                elif isinstance(arquivo, dict):
-                    mensagem["payload"] = baixar_anexo(
-                        arquivo, estado.url, Path(pasta), servico.config.max_arquivo_bytes
-                    )
-                else:
-                    raise ValueError("A tarefa precisa informar o anexo.")
-                return adaptar_resultado(entrada, servico.executar(mensagem))
+                with permitir_diretorio_temporario(Path(pasta)):
+                    arquivo = entrada.payload.get("arquivo")
+                    if teste and isinstance(arquivo, dict) and arquivo.get("sha256") == "...":
+                        amostra = Path(os.environ["A1_AMOSTRA_TESTE"])
+                        mensagem["payload"] = {"arquivo_uri": str(amostra), "mime": "application/pdf"}
+                    elif isinstance(arquivo, dict):
+                        mensagem["payload"] = baixar_anexo(
+                            arquivo, estado.url, Path(pasta), servico.config.max_arquivo_bytes
+                        )
+                    else:
+                        raise ValueError("A tarefa precisa informar o anexo.")
+                    return adaptar_resultado(entrada, servico.executar(mensagem))
 
         def avaliar_anexo() -> dict:
             avaliacao = Tarefa.model_validate(

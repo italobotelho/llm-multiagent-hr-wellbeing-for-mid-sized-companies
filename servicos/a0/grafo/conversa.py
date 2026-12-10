@@ -66,9 +66,19 @@ class Estado(TypedDict, total=False):
 def receber(s: Estado) -> dict:
     """Zera os campos de uma execução (pendente_rh e assunto_escolhido continuam de uma mensagem para a outra)."""
     e = s.get("entrada") or {}
-    return {"texto": (e.get("texto") or "").strip(), "tipo_rota": None, "rota": None, "id_caso": None, "acao": None,
-            "payload": {}, "registro_inicial": None, "despacho": None, "resultado": None, "resumo": None,
-            "rastro": {"agentes": [], "rota": None}}
+    return {
+        "texto": (e.get("texto") or "").strip(),
+        "tipo_rota": None,
+        "rota": None,
+        "id_caso": None,
+        "acao": None,
+        "payload": {},
+        "registro_inicial": None,
+        "despacho": None,
+        "resultado": None,
+        "resumo": None,
+        "rastro": {"agentes": [], "rota": None},
+    }
 
 
 def proteger(s: Estado) -> dict:
@@ -76,8 +86,13 @@ def proteger(s: Estado) -> dict:
     e = s["entrada"]
     texto = remover_dados_sensiveis(s["texto"])
     if e.get("id_arquivo"):
-        mensagens.publicar(s["id_conversa"], "PESSOA", e.get("nome_arquivo") or "anexo", "ANEXO",
-                           {"id_arquivo": e["id_arquivo"], "mime": e.get("mime")})
+        mensagens.publicar(
+            s["id_conversa"],
+            "PESSOA",
+            e.get("nome_arquivo") or "anexo",
+            "ANEXO",
+            {"id_arquivo": e["id_arquivo"], "mime": e.get("mime")},
+        )
         if texto:
             mensagens.publicar(s["id_conversa"], "PESSOA", texto)
     else:
@@ -85,7 +100,12 @@ def proteger(s: Estado) -> dict:
     return {"texto": texto}
 
 
-INTENCAO_PARA_ROTA = {"SENSIVEL": "SENSIVEL", "ATESTADO": "ATESTADO", "RH": "RH", "FORA_ESCOPO": "FORA_ESCOPO"}
+INTENCAO_PARA_ROTA = {
+    "SENSIVEL": "SENSIVEL",
+    "ATESTADO": "ATESTADO",
+    "RH": "RH",
+    "FORA_ESCOPO": "FORA_ESCOPO",
+}
 
 
 def _tipo(rota: classificar.Rota) -> str:
@@ -122,13 +142,26 @@ def no_classificar(s: Estado) -> dict:
 
 
 def _menu(s: Estado, texto: str = "Posso ajudar em mais alguma coisa?") -> None:
-    mensagens.publicar(s["id_conversa"], "A0", texto, "BOTOES", {"menu": True}, rastro={"rota": s.get("rota")})
+    mensagens.publicar(
+        s["id_conversa"], "A0", texto, "BOTOES", {"menu": True}, rastro={"rota": s.get("rota")}
+    )
 
 
-CUMPRIMENTOS = frozenset({
-    "oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "como vai",
-    "oi tudo bem", "ola tudo bem", "oi como vai", "ola como vai",
-})
+CUMPRIMENTOS = frozenset(
+    {
+        "oi",
+        "ola",
+        "bom dia",
+        "boa tarde",
+        "boa noite",
+        "tudo bem",
+        "como vai",
+        "oi tudo bem",
+        "ola tudo bem",
+        "oi como vai",
+        "ola como vai",
+    }
+)
 
 
 def responder_a0(s: Estado) -> dict:
@@ -137,8 +170,12 @@ def responder_a0(s: Estado) -> dict:
     rastro = {"rota": s.get("rota"), "agentes": []}
     entrada = s.get("entrada") or {}
     texto = s.get("texto") or ""
-    if (tipo in ("MENU", "FORA_ESCOPO") and not entrada.get("botao")
-            and not entrada.get("id_arquivo") and assuntos.normalizar(texto) in CUMPRIMENTOS):
+    if (
+        tipo in ("MENU", "FORA_ESCOPO")
+        and not entrada.get("botao")
+        and not entrada.get("id_arquivo")
+        and assuntos.normalizar(texto) in CUMPRIMENTOS
+    ):
         try:
             resposta = llm.responder_cumprimento(texto)
         except llm.LLMIndisponivel:
@@ -146,40 +183,86 @@ def responder_a0(s: Estado) -> dict:
         if resposta is not None:
             conteudo, modelo = resposta
             if conteudo.texto.strip():
-                mensagens.publicar(conv, "A0", conteudo.texto.strip(),
-                                   rastro=rastro | {"resposta_llm": {"modelo": modelo}})
+                mensagens.publicar(
+                    conv, "A0", conteudo.texto.strip(), rastro=rastro | {"resposta_llm": {"modelo": modelo}}
+                )
                 return {}
     if tipo == "SENSIVEL":
         _, texto = modelos_mensagem.texto("acolhimento_sensivel", nome=s["nome"])
         with bd.transacao() as con:
-            idch = bd.valor("""INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, prioridade, origem, lida_rh)
+            idch = bd.valor(
+                """INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, prioridade, origem, lida_rh)
                                VALUES (:u, 'Mensagem sensível no chat', 'ALTA', 'SENSIVEL', false) RETURNING id_conversa_humana""",
-                            con, u=s["id_usuario"])
-            bd.executar("""INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
-                           VALUES (:i, NULL, false, :t)""", con, i=idch,
-                        t=f"Mensagem recebida no chat do SinergIA: \"{s['texto']}\". O SinergIA respondeu com o acolhimento e abriu esta conversa.")
-            entrega.avisar_perfil("RH", "Mensagem sensível — prioridade alta", f"Conversa nº {idch} aberta automaticamente. Responda o quanto antes.",
-                                  origem=f"sensivel:{idch}", con=con)
-            em_acomp = bd.linhas("""SELECT id_caso FROM orquestracao.caso WHERE id_colaborador = :c AND estado = 'EM_ACOMPANHAMENTO'""",
-                                 con, c=s["id_colaborador"])
+                con,
+                u=s["id_usuario"],
+            )
+            bd.executar(
+                """INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
+                           VALUES (:i, NULL, false, :t)""",
+                con,
+                i=idch,
+                t=f'Mensagem recebida no chat do SinergIA: "{s["texto"]}". O SinergIA respondeu com o acolhimento e abriu esta conversa.',
+            )
+            entrega.avisar_perfil(
+                "RH",
+                "Mensagem sensível — prioridade alta",
+                f"Conversa nº {idch} aberta automaticamente. Responda o quanto antes.",
+                origem=f"sensivel:{idch}",
+                con=con,
+            )
+            em_acomp = bd.linhas(
+                """SELECT id_caso FROM orquestracao.caso WHERE id_colaborador = :c AND estado = 'EM_ACOMPANHAMENTO'""",
+                con,
+                c=s["id_colaborador"],
+            )
             for k in em_acomp:
                 estados.mover(con, k["id_caso"], "ESCALADO", "A0", "Mensagem sensível no chat")
-        mensagens.publicar(conv, "A0", texto, rastro=rastro | {"conversa_rh": idch, "casos_escalados": [k["id_caso"] for k in em_acomp]})
+        mensagens.publicar(
+            conv,
+            "A0",
+            texto,
+            rastro=rastro | {"conversa_rh": idch, "casos_escalados": [k["id_caso"] for k in em_acomp]},
+        )
     elif tipo == "RH":
-        mensagens.publicar(conv, "A0", "Esse assunto é com o RH. Quer que eu abra uma conversa com o RH?", "BOTOES",
-                           {"botoes": [{"botao": "rh_sim", "rotulo": "Sim, abrir conversa"}, {"botao": "rh_nao", "rotulo": "Agora não"}]},
-                           rastro=rastro)
+        mensagens.publicar(
+            conv,
+            "A0",
+            "Esse assunto é com o RH. Quer que eu abra uma conversa com o RH?",
+            "BOTOES",
+            {
+                "botoes": [
+                    {"botao": "rh_sim", "rotulo": "Sim, abrir conversa"},
+                    {"botao": "rh_nao", "rotulo": "Agora não"},
+                ]
+            },
+            rastro=rastro,
+        )
         return {"pendente_rh": s["texto"] or "Quero falar com o RH"}
     elif tipo == "RH_SIM":
         pergunta = s.get("pendente_rh") or "Quero falar com o RH"
         with bd.transacao() as con:
-            idch = bd.valor("""INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, origem, lida_rh)
-                               VALUES (:u, :a, 'PESSOA', false) RETURNING id_conversa_humana""", con,
-                            u=s["id_usuario"], a=pergunta[:80])
-            bd.executar("""INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
-                           VALUES (:i, :u, false, :t)""", con, i=idch, u=s["id_usuario"], t=pergunta)
-        mensagens.publicar(conv, "A0", f"Pronto! Abri a conversa nº {idch} com o RH. Você acompanha a resposta em Mensagens.",
-                           dados={"link": "/mensagens"}, rastro=rastro | {"conversa_rh": idch})
+            idch = bd.valor(
+                """INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, origem, lida_rh)
+                               VALUES (:u, :a, 'PESSOA', false) RETURNING id_conversa_humana""",
+                con,
+                u=s["id_usuario"],
+                a=pergunta[:80],
+            )
+            bd.executar(
+                """INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
+                           VALUES (:i, :u, false, :t)""",
+                con,
+                i=idch,
+                u=s["id_usuario"],
+                t=pergunta,
+            )
+        mensagens.publicar(
+            conv,
+            "A0",
+            f"Pronto! Abri a conversa nº {idch} com o RH. Você acompanha a resposta em Mensagens.",
+            dados={"link": "/mensagens"},
+            rastro=rastro | {"conversa_rh": idch},
+        )
         return {"pendente_rh": None}
     elif tipo == "RH_NAO":
         _menu(s, "Tudo bem! Posso ajudar em mais alguma coisa?")
@@ -192,9 +275,11 @@ def responder_a0(s: Estado) -> dict:
         a = assuntos.por_id(s["assunto_escolhido"])
         mensagens.publicar(conv, "A0", f"Certo: {a['nome'].lower()}. Qual é a sua dúvida?", rastro=rastro)
     elif tipo == "LLM_INDISPONIVEL":
-        _menu(s, "O assistente está indisponível agora; use o menu ou o formulário \"Registrar ausência\".")
+        _menu(s, 'O assistente está indisponível agora; use o menu ou o formulário "Registrar ausência".')
     elif tipo == "CONFIRMAR":
-        mensagens.publicar(conv, "A0", "Não encontrei um atestado esperando a sua conferência nesta conversa.", rastro=rastro)
+        mensagens.publicar(
+            conv, "A0", "Não encontrei um atestado esperando a sua conferência nesta conversa.", rastro=rastro
+        )
     else:
         _menu(s, "Não entendi bem. Escolha um assunto ou fale com o RH:")
     return {}
@@ -203,20 +288,50 @@ def responder_a0(s: Estado) -> dict:
 def abrir_ou_carregar_caso(s: Estado) -> dict:
     """Atestado pelo chat: usa o caso aberto desta conversa (NOVO/RECEBIDO) ou abre um novo."""
     e = s["entrada"]
-    aberto = bd.linha("""SELECT * FROM orquestracao.caso WHERE id_colaborador = :c AND id_conversa = :v AND origem = 'CHAT'
-                         AND estado IN ('NOVO', 'RECEBIDO') ORDER BY id_caso DESC LIMIT 1""", c=s["id_colaborador"], v=s["id_conversa"])
+    aberto = bd.linha(
+        """SELECT * FROM orquestracao.caso WHERE id_colaborador = :c AND id_conversa = :v AND origem = 'CHAT'
+                         AND estado IN ('NOVO', 'RECEBIDO') ORDER BY id_caso DESC LIMIT 1""",
+        c=s["id_colaborador"],
+        v=s["id_conversa"],
+    )
     if s["tipo_rota"] == "CONFIRMAR":
         if not aberto or aberto["estado"] != "RECEBIDO":
             return {"acao": None, "tipo_rota": "CONFIRMAR"}
         lidos = aberto["dados_atestado"] or {}
         corrigidos = {k: v for k, v in (e.get("campos") or {}).items() if v not in (None, "")}
-        confirmado = {**{k: lidos.get(k) for k in ("tipo", "inicio", "dias", "fim", "data_emissao", "profissional", "clinica",
-                                                   "nome_no_documento")}, **corrigidos}
-        if "profissional" in corrigidos and isinstance(lidos.get("profissional"), dict) and isinstance(corrigidos["profissional"], dict):
+        confirmado = {
+            **{
+                k: lidos.get(k)
+                for k in (
+                    "tipo",
+                    "inicio",
+                    "dias",
+                    "fim",
+                    "data_emissao",
+                    "profissional",
+                    "clinica",
+                    "nome_no_documento",
+                )
+            },
+            **corrigidos,
+        }
+        if (
+            "profissional" in corrigidos
+            and isinstance(lidos.get("profissional"), dict)
+            and isinstance(corrigidos["profissional"], dict)
+        ):
             confirmado["profissional"] = {**lidos["profissional"], **corrigidos["profissional"]}
         mudou = [k for k, v in corrigidos.items() if lidos.get(k) != v]
-        return {"id_caso": aberto["id_caso"], "acao": "a1.confirmar", "registro_inicial": aberto["registro_inicial"],
-                "payload": {"atestado_confirmado": confirmado, "campos_corrigidos": mudou, "atestado_extraido": lidos}}
+        return {
+            "id_caso": aberto["id_caso"],
+            "acao": "a1.confirmar",
+            "registro_inicial": aberto["registro_inicial"],
+            "payload": {
+                "atestado_confirmado": confirmado,
+                "campos_corrigidos": mudou,
+                "atestado_extraido": lidos,
+            },
+        }
     if aberto:
         caso = aberto
     else:
@@ -228,42 +343,109 @@ def abrir_ou_carregar_caso(s: Estado) -> dict:
         from ..api.agentes import link_arquivo
 
         arq = bd.linha("SELECT * FROM orquestracao.arquivo WHERE id_arquivo = :i", i=e["id_arquivo"])
-        bd.executar("UPDATE orquestracao.caso SET id_arquivo = :a WHERE id_caso = :c", a=arq["id_arquivo"], c=caso["id_caso"])
-        return {"id_caso": caso["id_caso"], "acao": "a1.processar_documento", "registro_inicial": caso["registro_inicial"],
-                "payload": {"arquivo": {"url": link_arquivo(arq["id_arquivo"]), "mime": arq["mime"], "sha256": arq["sha256"],
-                                        "nome": arq["nome_original"]}}}
+        bd.executar(
+            "UPDATE orquestracao.caso SET id_arquivo = :a WHERE id_caso = :c",
+            a=arq["id_arquivo"],
+            c=caso["id_caso"],
+        )
+        return {
+            "id_caso": caso["id_caso"],
+            "acao": "a1.processar_documento",
+            "registro_inicial": caso["registro_inicial"],
+            "payload": {
+                "arquivo": {
+                    "url": link_arquivo(arq["id_arquivo"]),
+                    "mime": arq["mime"],
+                    "sha256": arq["sha256"],
+                    "nome": arq["nome_original"],
+                }
+            },
+        }
     historico = [m["conteudo"] for m in mensagens.ultimas(s["id_conversa"])[-6:] if m["autor"] == "PESSOA"]
-    return {"id_caso": caso["id_caso"], "acao": "a1.conversar", "registro_inicial": caso["registro_inicial"],
-            "payload": {"texto": s["texto"], "historico_resumo": " | ".join(historico)[-500:]}}
+    return {
+        "id_caso": caso["id_caso"],
+        "acao": "a1.conversar",
+        "registro_inicial": caso["registro_inicial"],
+        "payload": {"texto": s["texto"], "historico_resumo": " | ".join(historico)[-500:]},
+    }
 
 
 def preparar_a2(s: Estado) -> dict:
     a = assuntos.por_id(s["rota"]["assunto"]["id_assunto"])
     intencao, _, subtipo = (a["intencao"] or "F2").partition(":")
-    return {"acao": "a2.responder", "registro_inicial": {"nome": s["nome"]},
-            "payload": {"pergunta": s["texto"], "intencao": intencao, "subtipo": subtipo or None, "perfil": s["perfil"],
-                        "historico_resumo": "", "nome": s["nome"], "assunto": a["nome"]}}
+    return {
+        "acao": "a2.responder",
+        "registro_inicial": {"nome": s["nome"]},
+        "payload": {
+            "pergunta": s["texto"],
+            "intencao": intencao,
+            "subtipo": subtipo or None,
+            "perfil": s["perfil"],
+            "historico_resumo": "",
+            "nome": s["nome"],
+            "assunto": a["nome"],
+        },
+    }
 
 
 def despachar(s: Estado) -> dict:
     if not s.get("acao"):
         return {"despacho": None}
-    d = cliente.despachar(s["acao"], contexto={"id_colaborador": s["id_colaborador"], "perfil": s["perfil"], "canal": "portal"},
-                          payload=s["payload"], id_caso=s.get("id_caso"), thread_id=s["thread_id"],
-                          registro_inicial=s.get("registro_inicial"))
-    rastro = s["rastro"] | {"rota": s.get("rota"), "agentes": s["rastro"]["agentes"] + [
-        {"agente": d.destino, "acao": d.acao, "modo": d.modo, "status": d.status, "duracao_ms": d.duracao_ms, "id_tarefa": d.id_mensagem}]}
+    d = cliente.despachar(
+        s["acao"],
+        contexto={"id_colaborador": s["id_colaborador"], "perfil": s["perfil"], "canal": "portal"},
+        payload=s["payload"],
+        id_caso=s.get("id_caso"),
+        thread_id=s["thread_id"],
+        registro_inicial=s.get("registro_inicial"),
+    )
+    rastro = s["rastro"] | {
+        "rota": s.get("rota"),
+        "agentes": s["rastro"]["agentes"]
+        + [
+            {
+                "agente": d.destino,
+                "acao": d.acao,
+                "modo": d.modo,
+                "status": d.status,
+                "duracao_ms": d.duracao_ms,
+                "id_tarefa": d.id_mensagem,
+            }
+        ],
+    }
     nome = NOME_AGENTE.get(d.destino, d.destino)
     if d.status == "AGUARDANDO":
-        mensagens.publicar(s["id_conversa"], "A0", f"Aguardando o {nome}…", "AGUARDANDO",
-                           {"id_tarefa": d.id_mensagem, "agente": d.destino, "manual": d.manual}, id_caso=s.get("id_caso"))
+        mensagens.publicar(
+            s["id_conversa"],
+            "A0",
+            f"Aguardando o {nome}…",
+            "AGUARDANDO",
+            {"id_tarefa": d.id_mensagem, "agente": d.destino, "manual": d.manual},
+            id_caso=s.get("id_caso"),
+        )
     elif d.status == "ERRO":
-        dica = " Use o formulário \"Registrar ausência\" ou tente de novo em alguns minutos." if d.destino == "A1" else \
-            " Tente de novo em alguns minutos ou fale com o RH."
-        mensagens.publicar(s["id_conversa"], "A0", f"O {nome} está indisponível agora.{dica}", id_caso=s.get("id_caso"),
-                           rastro=rastro | {"erro": d.erro})
-    return {"despacho": {"id_mensagem": d.id_mensagem, "status": d.status, "destino": d.destino, "manual": d.manual},
-            "resultado": d.resultado, "rastro": rastro}
+        dica = (
+            ' Use o formulário "Registrar ausência" ou tente de novo em alguns minutos.'
+            if d.destino == "A1"
+            else " Tente de novo em alguns minutos ou fale com o RH."
+        )
+        mensagens.publicar(
+            s["id_conversa"],
+            "A0",
+            f"O {nome} está indisponível agora.{dica}",
+            id_caso=s.get("id_caso"),
+            rastro=rastro | {"erro": d.erro},
+        )
+    return {
+        "despacho": {
+            "id_mensagem": d.id_mensagem,
+            "status": d.status,
+            "destino": d.destino,
+            "manual": d.manual,
+        },
+        "resultado": d.resultado,
+        "rastro": rastro,
+    }
 
 
 def aguardar_resultado(s: Estado) -> dict:
@@ -271,40 +453,75 @@ def aguardar_resultado(s: Estado) -> dict:
     r = interrupt({"id_tarefa": s["despacho"]["id_mensagem"], "agente": s["despacho"]["destino"]})
     nome = NOME_AGENTE.get(s["despacho"]["destino"], s["despacho"]["destino"])
     if not r or r.get("expirada"):
-        mensagens.concluir_espera(s["id_conversa"], s["despacho"]["id_mensagem"], f"O {nome} não respondeu a tempo.")
-        mensagens.publicar(s["id_conversa"], "A0", f"O {nome} não respondeu a tempo. Tente de novo mais tarde"
-                           + (" ou use o formulário \"Registrar ausência\"." if s["despacho"]["destino"] == "A1" else "."),
-                           id_caso=s.get("id_caso"))
+        mensagens.concluir_espera(
+            s["id_conversa"], s["despacho"]["id_mensagem"], f"O {nome} não respondeu a tempo."
+        )
+        mensagens.publicar(
+            s["id_conversa"],
+            "A0",
+            f"O {nome} não respondeu a tempo. Tente de novo mais tarde"
+            + (' ou use o formulário "Registrar ausência".' if s["despacho"]["destino"] == "A1" else "."),
+            id_caso=s.get("id_caso"),
+        )
         return {"resultado": None}
     mensagens.concluir_espera(s["id_conversa"], s["despacho"]["id_mensagem"], f"Resposta do {nome} recebida.")
     return {"resultado": r}
 
 
-def publicar_resultado(id_conversa: int, acao: str, resultado: dict, resumo: dict, id_caso: int | None, rastro: dict) -> None:
+def publicar_resultado(
+    id_conversa: int, acao: str, resultado: dict, resumo: dict, id_caso: int | None, rastro: dict
+) -> None:
     """Mostra na conversa o que o agente devolveu para a pessoa (sem reescrever)."""
     autor = resultado.get("origem", "A0")
     if resultado.get("status") == "ERRO":
         erro = resultado.get("erro") or {}
-        mensagens.publicar(id_conversa, "A0", f"O {NOME_AGENTE.get(autor, autor)} não conseguiu concluir: {erro.get('mensagem', 'erro')}"
-                           + (" Tente de novo daqui a pouco." if erro.get("reprocessavel") else ""), id_caso=id_caso, rastro=rastro)
+        mensagens.publicar(
+            id_conversa,
+            "A0",
+            f"O {NOME_AGENTE.get(autor, autor)} não conseguiu concluir: {erro.get('mensagem', 'erro')}"
+            + (" Tente de novo daqui a pouco." if erro.get("reprocessavel") else ""),
+            id_caso=id_caso,
+            rastro=rastro,
+        )
         return
     for sd in resumo.get("saidas_chat") or []:
-        mensagens.publicar(id_conversa, autor, sd.get("texto") or sd.get("titulo") or "", "TEXTO",
-                           {"titulo": sd.get("titulo"), "fontes": sd.get("fontes") or []}, id_caso=id_caso, rastro=rastro)
+        mensagens.publicar(
+            id_conversa,
+            autor,
+            sd.get("texto") or sd.get("titulo") or "",
+            "TEXTO",
+            {"titulo": sd.get("titulo"), "fontes": sd.get("fontes") or []},
+            id_caso=id_caso,
+            rastro=rastro,
+        )
     extraido = (resultado.get("payload") or {}).get("atestado_extraido")
     if acao == "a1.processar_documento" and extraido and resumo.get("estado") == "RECEBIDO":
-        mensagens.publicar(id_conversa, "A0", "Confira os dados lidos do documento:", "CAMPOS", {"campos": extraido, "id_caso": id_caso},
-                           id_caso=id_caso)
+        mensagens.publicar(
+            id_conversa,
+            "A0",
+            "Confira os dados lidos do documento:",
+            "CAMPOS",
+            {"campos": extraido, "id_caso": id_caso},
+            id_caso=id_caso,
+        )
     if not resumo.get("estado_aceito", True):
-        mensagens.publicar(id_conversa, "A0", f"O A0 recusou o estado proposto ({resultado.get('estado_proposto')}); o caso ficou como estava.",
-                           "SISTEMA", id_caso=id_caso)
+        mensagens.publicar(
+            id_conversa,
+            "A0",
+            f"O A0 recusou o estado proposto ({resultado.get('estado_proposto')}); o caso ficou como estava.",
+            "SISTEMA",
+            id_caso=id_caso,
+        )
 
 
 def aplicar_resultado(s: Estado) -> dict:
     resultado = s["resultado"]
     t = processador.tarefa(s["despacho"]["id_mensagem"])
-    resumo = processador.aplicar(t, resultado, chat={"id_conversa": s["id_conversa"], "id_colaborador": s["id_colaborador"],
-                                                     "perfil": s["perfil"]})
+    resumo = processador.aplicar(
+        t,
+        resultado,
+        chat={"id_conversa": s["id_conversa"], "id_colaborador": s["id_colaborador"], "perfil": s["perfil"]},
+    )
     publicar_resultado(s["id_conversa"], s["acao"], resultado, resumo, s.get("id_caso"), s["rastro"])
     return {"resumo": {k: resumo.get(k) for k in ("estado", "estado_aceito", "seguintes")}}
 
@@ -315,8 +532,18 @@ def tratar_eventos(s: Estado) -> dict:
     if s["acao"] in ("a1.confirmar",) and resumo.get("estado") not in (None, "NOVO", "RECEBIDO"):
         _menu(s)
     if s["acao"] == "a2.responder" and (resultado.get("payload") or {}).get("encaminhar_rh"):
-        mensagens.publicar(s["id_conversa"], "A0", "Quer que eu abra uma conversa com o RH sobre isso?", "BOTOES",
-                           {"botoes": [{"botao": "rh_sim", "rotulo": "Sim, abrir conversa"}, {"botao": "rh_nao", "rotulo": "Agora não"}]})
+        mensagens.publicar(
+            s["id_conversa"],
+            "A0",
+            "Quer que eu abra uma conversa com o RH sobre isso?",
+            "BOTOES",
+            {
+                "botoes": [
+                    {"botao": "rh_sim", "rotulo": "Sim, abrir conversa"},
+                    {"botao": "rh_nao", "rotulo": "Agora não"},
+                ]
+            },
+        )
         return {"pendente_rh": s["texto"]}
     return {}
 
@@ -325,9 +552,12 @@ def enfileirar_entrega(s: Estado) -> dict:
     """As entregas (painel/e-mail) foram gravadas junto com o resultado; aqui fecha o rastro da última resposta."""
     rastro = s.get("rastro") or {}
     rastro["seguintes"] = (s.get("resumo") or {}).get("seguintes")
-    bd.executar("""UPDATE orquestracao.mensagem SET rastro = COALESCE(rastro, '{}'::jsonb) || CAST(:r AS jsonb)
+    bd.executar(
+        """UPDATE orquestracao.mensagem SET rastro = COALESCE(rastro, '{}'::jsonb) || CAST(:r AS jsonb)
                    WHERE id_mensagem = (SELECT max(id_mensagem) FROM orquestracao.mensagem WHERE id_conversa = :c AND autor <> 'PESSOA')""",
-                r=json.dumps(rastro, default=str), c=s["id_conversa"])
+        r=json.dumps(rastro, default=str),
+        c=s["id_conversa"],
+    )
     return {}
 
 
@@ -359,18 +589,31 @@ def depois_de_aguardar(s: Estado) -> str:
 
 def construir(checkpointer=None):
     g = StateGraph(Estado)
-    for nome, fn in [("receber", receber), ("proteger", proteger), ("classificar", no_classificar), ("responder_a0", responder_a0),
-                     ("abrir_ou_carregar_caso", abrir_ou_carregar_caso), ("preparar_a2", preparar_a2), ("despachar", despachar),
-                     ("aguardar_resultado", aguardar_resultado), ("aplicar_resultado", aplicar_resultado),
-                     ("tratar_eventos", tratar_eventos), ("enfileirar_entrega", enfileirar_entrega)]:
+    for nome, fn in [
+        ("receber", receber),
+        ("proteger", proteger),
+        ("classificar", no_classificar),
+        ("responder_a0", responder_a0),
+        ("abrir_ou_carregar_caso", abrir_ou_carregar_caso),
+        ("preparar_a2", preparar_a2),
+        ("despachar", despachar),
+        ("aguardar_resultado", aguardar_resultado),
+        ("aplicar_resultado", aplicar_resultado),
+        ("tratar_eventos", tratar_eventos),
+        ("enfileirar_entrega", enfileirar_entrega),
+    ]:
         g.add_node(nome, fn)
     g.add_edge(START, "receber")
     g.add_edge("receber", "proteger")
     g.add_edge("proteger", "classificar")
-    g.add_conditional_edges("classificar", depois_de_classificar, ["abrir_ou_carregar_caso", "preparar_a2", "responder_a0"])
+    g.add_conditional_edges(
+        "classificar", depois_de_classificar, ["abrir_ou_carregar_caso", "preparar_a2", "responder_a0"]
+    )
     g.add_conditional_edges("abrir_ou_carregar_caso", depois_de_abrir, ["despachar", "responder_a0"])
     g.add_edge("preparar_a2", "despachar")
-    g.add_conditional_edges("despachar", depois_de_despachar, ["aplicar_resultado", "aguardar_resultado", END])
+    g.add_conditional_edges(
+        "despachar", depois_de_despachar, ["aplicar_resultado", "aguardar_resultado", END]
+    )
     g.add_conditional_edges("aguardar_resultado", depois_de_aguardar, ["aplicar_resultado", END])
     g.add_edge("aplicar_resultado", "tratar_eventos")
     g.add_edge("tratar_eventos", "enfileirar_entrega")
@@ -387,9 +630,18 @@ def iniciar() -> None:
     from psycopg.rows import dict_row
     from psycopg_pool import ConnectionPool
 
-    _pool = ConnectionPool(conninfo=url_psycopg("a0_orquestrador"), min_size=1, max_size=8, open=True,
-                           kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row,
-                                   "options": "-c search_path=langgraph"})
+    _pool = ConnectionPool(
+        conninfo=url_psycopg("a0_orquestrador"),
+        min_size=1,
+        max_size=8,
+        open=True,
+        kwargs={
+            "autocommit": True,
+            "prepare_threshold": 0,
+            "row_factory": dict_row,
+            "options": "-c search_path=langgraph",
+        },
+    )
     saver = PostgresSaver(_pool)
     saver.setup()
     _grafo = construir(saver)
@@ -417,13 +669,34 @@ def _config(thread_id: str) -> dict:
 def conversar(u: dict, entrada: dict, conversa: dict | None = None) -> dict:
     """Uma mensagem da pessoa (texto, anexo ou botão) passa pelo grafo inteiro."""
     conversa = conversa or mensagens.conversa_ativa(u["id_usuario"])
-    nome = bd.valor("SELECT nome FROM cadastro.colaborador WHERE id_colaborador = :c", c=u["id_colaborador"]) or u["nome_exibicao"]
-    with _trava(conversa["thread_id"]), _rastrear("A0 · conversa", conversa["thread_id"], {
-            "tem_anexo": bool(entrada.get("id_arquivo")), "botao": entrada.get("botao"),
-            "caracteres": len(entrada.get("texto") or "")}) as op:
-        final = _grafo.invoke({"entrada": entrada, "id_conversa": conversa["id_conversa"], "thread_id": conversa["thread_id"],
-                               "id_usuario": u["id_usuario"], "id_colaborador": u["id_colaborador"], "nome": nome, "perfil": u["perfil"]},
-                              _config(conversa["thread_id"]))
+    nome = (
+        bd.valor("SELECT nome FROM cadastro.colaborador WHERE id_colaborador = :c", c=u["id_colaborador"])
+        or u["nome_exibicao"]
+    )
+    with (
+        _trava(conversa["thread_id"]),
+        _rastrear(
+            "A0 · conversa",
+            conversa["thread_id"],
+            {
+                "tem_anexo": bool(entrada.get("id_arquivo")),
+                "botao": entrada.get("botao"),
+                "caracteres": len(entrada.get("texto") or ""),
+            },
+        ) as op,
+    ):
+        final = _grafo.invoke(
+            {
+                "entrada": entrada,
+                "id_conversa": conversa["id_conversa"],
+                "thread_id": conversa["thread_id"],
+                "id_usuario": u["id_usuario"],
+                "id_colaborador": u["id_colaborador"],
+                "nome": nome,
+                "perfil": u["perfil"],
+            },
+            _config(conversa["thread_id"]),
+        )
         _status_final(op, final)
     return conversa
 
@@ -473,22 +746,69 @@ def aplicar_fora_do_grafo(t: dict, resultado: dict) -> None:
         from ..chat_rh import servico as chat_rh
 
         processador.aplicar(t, resultado, chat={"id_conversa": conv["id_conversa"], "perfil": "RH"})
-        mensagens.concluir_espera(conv["id_conversa"], str(t["id_mensagem"]), f"Resposta do {t['destino']} recebida.")
-        chat_rh.publicar_resultado(conv["id_conversa"], t["acao"], resultado, {"agentes": [
-            {"agente": t["destino"], "acao": t["acao"], "modo": "ASSINCRONO", "status": "RESPONDIDA", "id_tarefa": str(t["id_mensagem"])}]})
+        mensagens.concluir_espera(
+            conv["id_conversa"], str(t["id_mensagem"]), f"Resposta do {t['destino']} recebida."
+        )
+        chat_rh.publicar_resultado(
+            conv["id_conversa"],
+            t["acao"],
+            resultado,
+            {
+                "agentes": [
+                    {
+                        "agente": t["destino"],
+                        "acao": t["acao"],
+                        "modo": "ASSINCRONO",
+                        "status": "RESPONDIDA",
+                        "id_tarefa": str(t["id_mensagem"]),
+                    }
+                ]
+            },
+        )
         return
     ctx = (t.get("tarefa") or {}).get("contexto") or {}
-    resumo = processador.aplicar(t, resultado, chat={"id_conversa": conv["id_conversa"], "id_colaborador": ctx.get("id_colaborador"),
-                                                     "perfil": ctx.get("perfil")})
-    mensagens.concluir_espera(conv["id_conversa"], str(t["id_mensagem"]), f"Resposta do {t['destino']} recebida.")
-    publicar_resultado(conv["id_conversa"], t["acao"], resultado, resumo, t.get("id_caso"), {"agentes": [
-        {"agente": t["destino"], "acao": t["acao"], "modo": "ASSINCRONO", "status": "RESPONDIDA", "id_tarefa": str(t["id_mensagem"])}]})
+    resumo = processador.aplicar(
+        t,
+        resultado,
+        chat={
+            "id_conversa": conv["id_conversa"],
+            "id_colaborador": ctx.get("id_colaborador"),
+            "perfil": ctx.get("perfil"),
+        },
+    )
+    mensagens.concluir_espera(
+        conv["id_conversa"], str(t["id_mensagem"]), f"Resposta do {t['destino']} recebida."
+    )
+    publicar_resultado(
+        conv["id_conversa"],
+        t["acao"],
+        resultado,
+        resumo,
+        t.get("id_caso"),
+        {
+            "agentes": [
+                {
+                    "agente": t["destino"],
+                    "acao": t["acao"],
+                    "modo": "ASSINCRONO",
+                    "status": "RESPONDIDA",
+                    "id_tarefa": str(t["id_mensagem"]),
+                }
+            ]
+        },
+    )
 
 
 def avisar_expirada(t: dict) -> None:
     if not retomar_se_esperando(t["thread_id"], str(t["id_mensagem"]), {"expirada": True}):
         conv = mensagens.por_thread(t["thread_id"])
         if conv:
-            mensagens.concluir_espera(conv["id_conversa"], str(t["id_mensagem"]), f"O {t['destino']} não respondeu a tempo.")
-            mensagens.publicar(conv["id_conversa"], "A0", f"O {t['destino']} não respondeu a tempo. Tente de novo mais tarde.",
-                               id_caso=t.get("id_caso"))
+            mensagens.concluir_espera(
+                conv["id_conversa"], str(t["id_mensagem"]), f"O {t['destino']} não respondeu a tempo."
+            )
+            mensagens.publicar(
+                conv["id_conversa"],
+                "A0",
+                f"O {t['destino']} não respondeu a tempo. Tente de novo mais tarde.",
+                id_caso=t.get("id_caso"),
+            )

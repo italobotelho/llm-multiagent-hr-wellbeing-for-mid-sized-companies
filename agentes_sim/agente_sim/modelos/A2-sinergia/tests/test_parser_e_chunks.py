@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from agente_a2.rag.catalogo import BASES, base_do_id
 from agente_a2.rag.chunking import gerar_trechos
 from agente_a2.rag.parser_pdf import ler_pdf
@@ -34,7 +33,7 @@ def test_documento_completo(slug):
 def test_simbolos_preservados():
     doc = ler_pdf(PASTA / "direitos_beneficios.pdf", "direitos_beneficios")
     q2 = next(p for p in doc.perguntas if p.id_pergunta == "RH-BEN-Q002")
-    assert "13º" in q2.titulo and "1ª parcela" in q2.resposta   # sem virar "13o"/"1a"
+    assert "13º" in q2.titulo and "1ª parcela" in q2.resposta  # sem virar "13o"/"1a"
 
 
 def test_lista_numerada_e_secao_quebrada():

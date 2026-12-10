@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 10 — Revalidação P0/P1, Groq real e CI/CD (2026-12-09)
+- **Segurança A1/A0:** autenticação Bearer obrigatória em `POST /executar` e remoção dos cabeçalhos `X-Sinergia-Cid-*` (`api.py`); contenção estrita de storage via `ContextVar` em `ocr.py`/`api_a0.py` (bloqueando `cwd` e `tempdir` global em produção); mascaramento ampliado de PII/CID em `pacotes/sinergia_comum/protecao.py` e `A1/prompts.py`; pós-filtro LGPD em `decidir_excecao` e *grounding* de CRM, CID e ano em `A1/extrator_llm.py`.
+- **Telemetria, Regras e Banco:** migração `0010_metricas_llm_e_a2.sql` (idempotente) criando `orquestracao.chamada_llm` (`somente_insercao`) e alinhando `apoio.solicitacao_epi.origem_id_mensagem`; tarifas/custo US$/R$ em `servicos/a0/llm.py` e totais em `/admin/saude` e `/admin/integracoes`; ajuste de turno noturno sexta→sábado e remoção de colisão `"13º"`.
+- **A2, Contratos e Benchmarks:** `A2/repositorio.py` alinhado ao DDL (`situacao_validacao`, `motivo`, `CANCELADA`), `DATABASE_URL` (`@db:5432`) e `RAG_EXIGIR_APROVACAO=1` no Compose, `a2.orientar_epi` (F6) e `a2.acompanhar_afastamento` (F7 restrita a `retorno`) no catálogo `sinergia/1`, `holdout_rag_28.json`, testes contrafactuais PT-BR e relatórios de benchmark Groq/MiniLM.
+- **CI/CD e Qualidade:** `.github/workflows/ci.yml` com `ruff check .`, `ruff format --check .` e suítes offline A0/A1/A2.
+
 ## AgentOps, etapa 1 — Observabilidade e monitoramento (2026-12-07)
 - Pacote `pacotes/sinergia_observabilidade` (opcional, no-op quando desligado): métricas Prometheus em porta interna
   9464, traces no Langfuse 5.3 (OpenTelemetry, W3C `traceparent`), máscara de privacidade por lista de permissões.

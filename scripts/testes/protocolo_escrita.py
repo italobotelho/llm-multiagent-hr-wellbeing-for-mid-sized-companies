@@ -19,18 +19,28 @@ def enviar(args, token):
         raise ValueError("informe id_mensagem explicitamente")
     rota = "/tarefas" if args.tipo == "tarefa" else "/agentes/resultados"
     with httpx.Client(base_url=args.url, timeout=args.timeout, follow_redirects=False) as cli:
-        resposta = cli.post(rota, headers={"Authorization": f"Bearer {token}"}, json=envelope.model_dump(mode="json"))
+        resposta = cli.post(
+            rota, headers={"Authorization": f"Bearer {token}"}, json=envelope.model_dump(mode="json")
+        )
     resposta.raise_for_status()
     saida = {"http": resposta.status_code, "tipo": envelope.tipo, "id_mensagem": str(envelope.id_mensagem)}
     if args.tipo == "tarefa":
         if resposta.status_code == 200:
             resultado = Resultado.model_validate_json(resposta.content)
-            if (resultado.em_resposta_a, resultado.origem, resultado.acao) != (envelope.id_mensagem, envelope.destino, envelope.acao):
+            if (resultado.em_resposta_a, resultado.origem, resultado.acao) != (
+                envelope.id_mensagem,
+                envelope.destino,
+                envelope.acao,
+            ):
                 raise ValueError("RESULTADO incompatível com a TAREFA enviada")
             saida.update(status=resultado.status, id_resultado=str(resultado.id_mensagem))
         elif resposta.status_code == 202:
             aceite = resposta.json()
-            if not isinstance(aceite, dict) or aceite.get("aceita") is not True or aceite.get("id_mensagem") != str(envelope.id_mensagem):
+            if (
+                not isinstance(aceite, dict)
+                or aceite.get("aceita") is not True
+                or aceite.get("id_mensagem") != str(envelope.id_mensagem)
+            ):
                 raise ValueError("aceite não confirma o UUID da TAREFA enviada")
         else:
             raise ValueError("resposta diferente de HTTP 200/202")
@@ -51,7 +61,9 @@ def main():
     parser.add_argument("arquivo", type=Path)
     parser.add_argument("--timeout", type=float, default=30)
     parser.add_argument("--esperar", type=int, choices=[200, 202], help="status esperado para TAREFA")
-    parser.add_argument("--ambiente-isolado", action="store_true", help="confirma que a URL é de uma instância descartável")
+    parser.add_argument(
+        "--ambiente-isolado", action="store_true", help="confirma que a URL é de uma instância descartável"
+    )
     args = parser.parse_args()
     if not args.ambiente_isolado:
         parser.error("confirme --ambiente-isolado antes de enviar mensagens que podem gravar dados")

@@ -1,0 +1,34 @@
+[
+  {"id": "H01", "pergunta": "Consigo parcelar meu descanso anual em mais de um período?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q012", "RH-BEN-Q001"]},
+  {"id": "H02", "pergunta": "Em que meses costuma cair a primeira e a segunda parcela da gratificação natalina?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q002"]},
+  {"id": "H03", "pergunta": "Tenho interesse em converter um terço das férias em dinheiro, como solicito?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q008"]},
+  {"id": "H04", "pergunta": "Qual o percentual descontado do salário para quem opta pelo vale-transporte?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q009", "RH-BEN-Q028"]},
+  {"id": "H05", "pergunta": "Trabalhar no turno da madrugada dá direito a acréscimo salarial?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q019"]},
+  {"id": "H06", "pergunta": "Se houver erro no valor depositado no contracheque, quem devo acionar?", "base_esperada": "direitos_beneficios", "ids_esperados": ["RH-BEN-Q029", "RH-BEN-Q011"]},
+
+  {"id": "H07", "pergunta": "A biqueira da minha botina de aço soltou no meio do expediente, devo continuar operando?", "base_esperada": "epi", "ids_esperados": ["EPI-Q025", "EPI-Q029", "EPI-Q044", "EPI-Q045"]},
+  {"id": "H08", "pergunta": "O filtro do meu respirador PFF2 ficou úmido e difícil de puxar o ar, preciso trocar?", "base_esperada": "epi", "ids_esperados": ["EPI-Q050", "EPI-Q051", "EPI-Q025"]},
+  {"id": "H09", "pergunta": "Por que o fabricante informa duas datas diferentes entre CA e durabilidade da luva?", "base_esperada": "epi", "ids_esperados": ["EPI-Q006", "EPI-Q004", "EPI-Q034"]},
+  {"id": "H10", "pergunta": "Usar cavanhaque ou barba cheia compromete a vedação da máscara respiratória?", "base_esperada": "epi", "ids_esperados": ["EPI-Q063", "EPI-Q050"]},
+  {"id": "H11", "pergunta": "Um equipamento de proteção estragado sem culpa minha pode ser cobrado no salário?", "base_esperada": "epi", "ids_esperados": ["EPI-Q013", "EPI-Q012"]},
+  {"id": "H12", "pergunta": "De quem é a responsabilidade por custear óculos de segurança e protetor auditivo?", "base_esperada": "epi", "ids_esperados": ["EPI-Q012", "EPI-Q010"]},
+
+  {"id": "H13", "pergunta": "Quem trabalha em frente ao computador pode descansar os olhos olhando para longe por alguns segundos?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q003", "RH-ERG-Q013"]},
+  {"id": "H14", "pergunta": "Quantas horas mínimas preciso descansar entre o fim de um turno e o início do dia seguinte?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q011"]},
+  {"id": "H15", "pergunta": "Quem atua dentro da câmara fria tem direito a parada térmica específica durante a jornada?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q012", "SO-Q038"]},
+  {"id": "H16", "pergunta": "Posso deixar de fazer as micropausas durante o serviço para ir embora mais cedo?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q018", "RH-ERG-Q007"]},
+  {"id": "H17", "pergunta": "Que sinais físicos no punho ou nos ombros mostram que devo buscar atendimento por desconforto ergonômico?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q026", "RH-ERG-Q008", "RH-ERG-Q023"]},
+  {"id": "H18", "pergunta": "Qual a altura recomendada do monitor e da cadeira para evitar dor na cervical?", "base_esperada": "pausas_ergonomia", "ids_esperados": ["RH-ERG-Q021", "RH-ERG-Q020"]},
+
+  {"id": "H19", "pergunta": "Quando volto após mais de um mês de licença médica, preciso passar pelo médico antes de reassumir?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q010", "SO-Q056"]},
+  {"id": "H20", "pergunta": "Qual documento médico comprova se estou apto ou inapto após a avaliação clínica na empresa?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q017", "SO-Q018"]},
+  {"id": "H21", "pergunta": "Em caso de acidente típico no chão de fábrica, qual é o prazo legal para emitir o comunicado oficial?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q061", "SO-Q050", "SO-Q049"]},
+  {"id": "H22", "pergunta": "As queixas médicas informadas ao ambulatório podem ser divulgadas para a liderança do setor?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q006"]},
+  {"id": "H23", "pergunta": "Quais cuidados com ruído elevado evitam perda auditiva ao longo dos anos na oficina?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q040", "SO-Q014"]},
+  {"id": "H24", "pergunta": "Mesmo quando ninguém se machuca por pouco no trabalho, devo notificar o ocorrido?", "base_esperada": "saude_ocupacional", "ids_esperados": ["SO-Q062", "SO-Q052"]},
+
+  {"id": "H25", "pergunta": "Qual é a cotação do dólar comercial no fechamento de hoje?", "base_esperada": null, "ids_esperados": []},
+  {"id": "H26", "pergunta": "Pode me passar a receita de pão de queijo mineiro tradicional?", "base_esperada": null, "ids_esperados": []},
+  {"id": "H27", "pergunta": "Qual o placar da seleção brasileira no último amistoso?", "base_esperada": null, "ids_esperados": []},
+  {"id": "H28", "pergunta": "Como configuro uma impressora Wi-Fi doméstica no notebook?", "base_esperada": null, "ids_esperados": []}
+]

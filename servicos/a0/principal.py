@@ -31,8 +31,10 @@ from .web.visual import BASE, pagina
 log = configurar("a0")
 obs.configurar("a0")  # observabilidade opcional (OBS_METRICAS / OBS_LANGFUSE); desligada = nada muda
 
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+)
 
 
 @asynccontextmanager
@@ -55,8 +57,12 @@ async def ciclo(app: FastAPI):
     obs.encerrar()
 
 
-app = FastAPI(title="SinergIA 2 — A0 (orquestrador)", version="0.1.0", lifespan=ciclo,
-              description="API do orquestrador. As páginas do frontend estão em /; a API dos agentes em /agentes/*.")
+app = FastAPI(
+    title="SinergIA 2 — A0 (orquestrador)",
+    version="0.1.0",
+    lifespan=ciclo,
+    description="API do orquestrador. As páginas do frontend estão em /; a API dos agentes em /agentes/*.",
+)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 
@@ -83,7 +89,9 @@ obs.registrar_verificacao("banco", lambda: bd.valor("SELECT 1"))
 
 
 def _eh_api(request: Request) -> bool:
-    return request.url.path.startswith(("/agentes/", "/arquivos/", "/api/")) or "application/json" in request.headers.get("accept", "")
+    return request.url.path.startswith(
+        ("/agentes/", "/arquivos/", "/api/")
+    ) or "application/json" in request.headers.get("accept", "")
 
 
 @app.exception_handler(PrecisaEntrar)
@@ -108,12 +116,22 @@ async def _http(request: Request, exc: HTTPException):
     if _eh_api(request):
         return JSONResponse({"erro": exc.detail}, status_code=exc.status_code)
     if request.headers.get("hx-request"):
-        return HTMLResponse(f'<p class="text-sm text-red-600">{exc.detail}</p>', status_code=exc.status_code,
-                            headers={"X-Mensagem": quote(str(exc.detail))})
+        return HTMLResponse(
+            f'<p class="text-sm text-red-600">{exc.detail}</p>',
+            status_code=exc.status_code,
+            headers={"X-Mensagem": quote(str(exc.detail))},
+        )
     titulos = {403: "Acesso negado", 404: "Página não encontrada"}
-    return pagina(request, "paginas/erro.html", {"codigo": exc.status_code, "titulo_erro": titulos.get(exc.status_code, "Erro"),
-                                                 "mensagem": exc.detail if exc.status_code != 404 else "O endereço não existe."},
-                  status_code=exc.status_code)
+    return pagina(
+        request,
+        "paginas/erro.html",
+        {
+            "codigo": exc.status_code,
+            "titulo_erro": titulos.get(exc.status_code, "Erro"),
+            "mensagem": exc.detail if exc.status_code != 404 else "O endereço não existe.",
+        },
+        status_code=exc.status_code,
+    )
 
 
 @app.get("/saude", tags=["saúde"])

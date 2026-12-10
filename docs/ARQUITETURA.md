@@ -24,8 +24,8 @@ flowchart LR
   F & RH & G & AD -- navegador --> A0
   A0 -- SQL --> DB
   A1 -- a1_recepcao --> DB
+  A2 -- a2_bem_estar --> DB
   A2 -- local --> IDX
-  A2 -. "a2_bem_estar (pendente sem DATABASE_URL)" .-> DB
   A0 -- SMTP --> MP
   A0 -- "POST /tarefas" --> A1 & A2 & A3
   A1 & A2 & A3 -- "cadastro, sinal, POST /agentes/resultados" --> A0
@@ -42,25 +42,26 @@ flowchart LR
 | | `mailpit` | axllent/mailpit | `8025`, `1025` (publicadas) | e-mail de teste |
 | | `adminer` | adminer | `8080` (publicada) | ver o banco |
 | `sinergia2-agentes` | `a1-sinergia` | `sinergia2-a1` | `8101` (`expose`) | recepção e validação de atestados (`A1_MODO_LLM=mock`, `POLITICA_CID=nao_extrair`) |
-| | `a2-sinergia` | `sinergia2-a2` | `8102` (`expose`) | orientação via RAG (190 Q&As, sem `DATABASE_URL` no Compose padrão) |
+| | `a2-sinergia` | `sinergia2-a2` | `8102` (`expose`) | orientação via RAG (190 Q&As, `DATABASE_URL` via `a2_bem_estar`, `RAG_EXIGIR_APROVACAO=1` padrão) |
 | | `agente-a3` | `sinergia2-agente-sim` | `8103` (publicada) | simulador JSON determinístico de acompanhamento e chat RH |
 | | Perfis opcionais | `console-a1` / `console-a2` / `retorno-a1` / `retorno-a2` | `127.0.0.1:8101` / `8112` (`network_mode: host` Linux) / `8101` / `8102` | consoles locais de depuração e simuladores de retorno |
+| `sinergia2-obs` *(opcional)* | `langfuse-*`, `prometheus`, `grafana`, `cadvisor` | `observabilidade/docker-compose.yml` | `127.0.0.1:3000`, `3001`, `9090` | traces OTel/Langfuse, métricas `/metrics` (`:9464`) e dashboards |
 
-Rede `sinergia2-rede` criada pelo núcleo; os agentes entram como rede externa. Volumes: `pg_dados`, `arquivos`,
-`backups`, `agentes_sim_dados`. Todos com `TZ=America/Sao_Paulo` e healthcheck.
+Rede `sinergia2-rede` criada pelo núcleo; os agentes (e opcionalmente `langfuse-web` e `prometheus`) entram como rede externa. Volumes: `pg_dados`, `arquivos`, `backups`, `agentes_sim_dados`, `a1_cadastro`, `a2_*`. Todos com `TZ=America/Sao_Paulo` e healthcheck.
 
 ## Princípios
 
 - **O A0 é o único que fala com pessoas e agentes**; os agentes escrevem as mensagens, o A0 entrega (painel/e-mail).
 - **Regras primeiro, LLM só para critério** (classificar assunto, pergunta do RH, exceções).
 - **Regras como dados**: máquina de estados (`casos/estados.py`) e evento → ações (`casos/eventos.py`).
-- **Cada serviço com o seu papel de banco** (matriz em `BANCO.md`): `a1-sinergia` grava em `afastamento` com `a1_recepcao`; `a2-sinergia` opera no Compose atual sem `DATABASE_URL` (usando índice local e SQLite, com papel `a2_bem_estar` provisionado); o `agente-a3` simulado não acessa o banco.
+- **Cada serviço com o seu papel de banco** (matriz em `BANCO.md`): `a1_recepcao` (A1) e `a2_bem_estar` (A2); o simulador `agente-a3` não acessa o banco.
 - **Contrato único** `sinergia/1` (`PROTOCOLO.md`), validado nos dois lados.
 
 ## Segurança e LGPD
 
 - Só dados fictícios; nenhuma tela do portal A0 mostra CID (`POLITICA_CID=nao_extrair` no Compose padrão); o formulário nunca pede doença.
-- No A0, CPF e senha são trocados por marcadores antes do LLM e antes de gravar mensagens (`protecao.py`); no A2, CPF, e-mail, telefone e CID são mascarados antes do LLM; no A1, o mascaramento pré-LLM e a correção da API autônoma estão mapeados como pendências prioritárias.
+- CPF, senha, e-mail, telefone e CID (preservando B31/B91) são trocados por marcadores antes do LLM e antes de gravar mensagens (`protecao.py`, pós-filtro em `decidir_excecao` e pré-LLM em A1/A2); `POST /executar` do A1 exige Bearer (`A1_API_TOKEN`) e não expõe headers de CID; `ocr.py` aplica contenção estrita de storage via `ContextVar`.
+- Telemetria de observabilidade (`sinergia_observabilidade/privacidade.py`) usa máscara por lista de permissões e pseudonimização de `thread_id`.
 - Grupo mínimo de 5 nos agregados (visões de `relatorio`); gestor só vê os seus setores e nunca o documento.
 - Abrir anexo de atestado e a ficha do colaborador fica em `log_acesso`.
 - Senhas Argon2id; sessão no servidor (cookie HttpOnly, SameSite=Lax, Secure em HTTPS); CSRF em todo POST;

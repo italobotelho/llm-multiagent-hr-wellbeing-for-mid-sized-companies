@@ -124,8 +124,7 @@ chave, o roteiro 5 deve mostrar `llm` no rastro; a lógica está coberta por tes
 **D-8.2 Repetição em 429/5xx pelo SDK.** `ChatGroq(max_retries=2)` usa o cliente oficial da Groq, que já respeita
 `retry-after`. Erro que sobra vira `LLMIndisponivel` e o sistema segue pelas regras.
 
-**D-8.3 Registro das chamadas em memória** (últimas 50, nas telas Integrações e Saúde) e no log do contêiner. As
-decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.
+**D-8.3 Registro e persistência das chamadas LLM.** Além das últimas 50 chamadas em memória (`CHAMADAS`), a migração `0010_metricas_llm_e_a2.sql` persiste tokens, latência e custo estimado (US$/R$) na tabela imutável `orquestracao.chamada_llm`, exibidos nas telas Integrações e Saúde (com fallback em memória quando sem banco). As decisões nas exceções ficam também em `orquestracao.decisao` e a classificação no rastro da mensagem.
 
 ## Fase 9
 

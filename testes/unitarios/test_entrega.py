@@ -38,6 +38,14 @@ def test_turno_da_tarde(sem_ausencia):
     assert servico.motivo_espera(NOITE, dt(24, 9))[1] == dt(24, 14)
 
 
+def test_turno_noturno_sexta_para_sabado(sem_ausencia):
+    madrugada = {"id_colaborador": 9, "jornada_inicio": time(22), "jornada_fim": time(6)}
+    # 27/11/2026 é sexta-feira 23h; 28/11/2026 é sábado 03h (ainda no turno iniciado na sexta) e 10h (fora)
+    assert servico.motivo_espera(madrugada, dt(27, 23))[0] is None
+    assert servico.motivo_espera(madrugada, dt(28, 3))[0] is None
+    assert servico.motivo_espera(madrugada, dt(28, 10))[0].startswith("Fora da jornada")
+
+
 def test_afastado_espera_o_retorno(monkeypatch):
     from datetime import date
 

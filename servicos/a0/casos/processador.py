@@ -63,12 +63,25 @@ def _atualizar_caso(con, id_caso: int, payload: dict) -> None:
 # ---------------------------------------------------------------------------- regras de entrada de estado
 def _abrir_conversa_rh(con, id_caso: int, assunto: str, texto: str, prioridade: str = "ALTA") -> int:
     c = caso(id_caso, con)
-    id_usuario = bd.valor("SELECT id_usuario FROM cadastro.usuario WHERE id_colaborador = :c", con, c=c["id_colaborador"])
-    idch = bd.valor("""INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, prioridade, origem, id_caso, lida_rh)
-                       VALUES (:u, :a, :p, 'SISTEMA', :c, false) RETURNING id_conversa_humana""", con,
-                    u=id_usuario, a=assunto, p=prioridade, c=id_caso)
-    bd.executar("""INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
-                   VALUES (:i, NULL, false, :t)""", con, i=idch, t=texto)
+    id_usuario = bd.valor(
+        "SELECT id_usuario FROM cadastro.usuario WHERE id_colaborador = :c", con, c=c["id_colaborador"]
+    )
+    idch = bd.valor(
+        """INSERT INTO orquestracao.conversa_humana (id_solicitante, assunto, prioridade, origem, id_caso, lida_rh)
+                       VALUES (:u, :a, :p, 'SISTEMA', :c, false) RETURNING id_conversa_humana""",
+        con,
+        u=id_usuario,
+        a=assunto,
+        p=prioridade,
+        c=id_caso,
+    )
+    bd.executar(
+        """INSERT INTO orquestracao.mensagem_humana (id_conversa_humana, id_autor, do_rh, texto)
+                   VALUES (:i, NULL, false, :t)""",
+        con,
+        i=idch,
+        t=texto,
+    )
     return idch
 
 
@@ -79,8 +92,14 @@ def decidir_divergencia(c: dict, resultado: dict) -> tuple[str, bool, str | None
     reserva = "Regra de reserva: ponto marcado durante o período do atestado sempre vai para o RH conferir."
     alertas = (resultado.get("payload") or {}).get("alertas") or []
     try:
-        decisao = llm.decidir_excecao("divergencia_ponto", {"caso": c["id_caso"], "alertas": alertas,
-                                                            "dias_atestado": (c.get("dados_atestado") or {}).get("dias")})
+        decisao = llm.decidir_excecao(
+            "divergencia_ponto",
+            {
+                "caso": c["id_caso"],
+                "alertas": alertas,
+                "dias_atestado": (c.get("dados_atestado") or {}).get("dias"),
+            },
+        )
     except llm.LLMIndisponivel:
         decisao = None
     if decisao:
@@ -93,18 +112,37 @@ def regras_de_entrada(con, id_caso: int, resultado: dict) -> None:
     for _ in range(4):
         c = caso(id_caso, con)
         if c["estado"] == "SEM_PENDENCIAS":
-            estados.mover(con, id_caso, "EM_ACOMPANHAMENTO", "A0", "Regra: acompanhar até o retorno do afastamento")
+            estados.mover(
+                con, id_caso, "EM_ACOMPANHAMENTO", "A0", "Regra: acompanhar até o retorno do afastamento"
+            )
             continue
         if c["estado"] == "DIVERGENCIA":
             justificativa, usou_llm, modelo = decidir_divergencia(c, resultado)
-            bd.executar("""INSERT INTO orquestracao.decisao (id_caso, tipo, entrada, resultado, justificativa, modelo, usou_llm)
-                           VALUES (:c, 'divergencia_ponto', CAST(:e AS jsonb), 'ESCALAR', :j, :m, :l)""", con,
-                        c=id_caso, e=json.dumps((resultado.get("payload") or {}), default=str), j=justificativa, m=modelo, l=usou_llm)
+            bd.executar(
+                """INSERT INTO orquestracao.decisao (id_caso, tipo, entrada, resultado, justificativa, modelo, usou_llm)
+                           VALUES (:c, 'divergencia_ponto', CAST(:e AS jsonb), 'ESCALAR', :j, :m, :l)""",
+                con,
+                c=id_caso,
+                e=json.dumps((resultado.get("payload") or {}), default=str),
+                j=justificativa,
+                m=modelo,
+                l=usou_llm,
+            )
             estados.mover(con, id_caso, "ESCALADO", "A0", justificativa, usou_llm)
-            _abrir_conversa_rh(con, id_caso, f"Caso {id_caso}: divergência de ponto",
-                               f"O A3 encontrou marcação de ponto durante o atestado do caso {id_caso}. {justificativa}")
-            entrega.avisar_perfil("RH", f"Caso {id_caso} escalado", justificativa, origem=f"escalado:{id_caso}:ponto",
-                                  id_caso=id_caso, con=con)
+            _abrir_conversa_rh(
+                con,
+                id_caso,
+                f"Caso {id_caso}: divergência de ponto",
+                f"O A3 encontrou marcação de ponto durante o atestado do caso {id_caso}. {justificativa}",
+            )
+            entrega.avisar_perfil(
+                "RH",
+                f"Caso {id_caso} escalado",
+                justificativa,
+                origem=f"escalado:{id_caso}:ponto",
+                id_caso=id_caso,
+                con=con,
+            )
             continue
         break
 
@@ -112,7 +150,13 @@ def regras_de_entrada(con, id_caso: int, resultado: dict) -> None:
 # ---------------------------------------------------------------------------- aplicar
 def aplicar(t: dict, resultado: dict, *, chat: dict | None = None, seguir_em_fundo: bool = True) -> dict:
     """Aplica o RESULTADO da tarefa `t` (linha de tarefa_agente). `chat` = {id_conversa, id_usuario} se veio da conversa."""
-    resumo = {"aplicado": False, "estado": None, "estado_aceito": True, "saidas_chat": [], "eventos": resultado.get("eventos") or []}
+    resumo = {
+        "aplicado": False,
+        "estado": None,
+        "estado_aceito": True,
+        "saidas_chat": [],
+        "eventos": resultado.get("eventos") or [],
+    }
     if (t.get("thread_id") or "").startswith("teste:"):
         return resumo  # TAREFA de teste do painel: só fica no tráfego
     id_caso = t.get("id_caso")
@@ -121,35 +165,59 @@ def aplicar(t: dict, resultado: dict, *, chat: dict | None = None, seguir_em_fun
     decisao = resultado.get("decisao") or {}
     emails: list[int] = []
     with bd.transacao() as con:
-        marcou = bd.executar("""UPDATE orquestracao.tarefa_agente SET aplicada_em = now()
-                                WHERE id_mensagem = :i AND aplicada_em IS NULL""", con, i=str(t["id_mensagem"]))
+        marcou = bd.executar(
+            """UPDATE orquestracao.tarefa_agente SET aplicada_em = now()
+                                WHERE id_mensagem = :i AND aplicada_em IS NULL""",
+            con,
+            i=str(t["id_mensagem"]),
+        )
         if not marcou:
             return resumo | {"ja_aplicado": True}
         resumo["aplicado"] = True
         if id_caso:
             _atualizar_caso(con, id_caso, payload)
             if resultado.get("estado_proposto"):
-                resumo["estado_aceito"] = estados.mover(con, id_caso, resultado["estado_proposto"], quem,
-                                                        decisao.get("motivo"), bool(decisao.get("usou_llm")))
+                resumo["estado_aceito"] = estados.mover(
+                    con,
+                    id_caso,
+                    resultado["estado_proposto"],
+                    quem,
+                    decisao.get("motivo"),
+                    bool(decisao.get("usou_llm")),
+                )
             regras_de_entrada(con, id_caso, resultado)
             resumo["estado"] = caso(id_caso, con)["estado"]
         obrig = t["acao"] in OBRIGATORIAS or any(e.get("tipo") == "prazo_legal" for e in resumo["eventos"])
         id_col_chat = (chat or {}).get("id_colaborador")
         for i, s in enumerate(resultado.get("saidas") or []):
             para = s.get("para") or {}
-            no_chat = chat and s.get("tipo", "mensagem") == "mensagem" and (
-                (id_col_chat and para.get("id_colaborador") == id_col_chat) or (not id_col_chat and para.get("perfil") == chat.get("perfil")))
+            no_chat = (
+                chat
+                and s.get("tipo", "mensagem") == "mensagem"
+                and (
+                    (id_col_chat and para.get("id_colaborador") == id_col_chat)
+                    or (not id_col_chat and para.get("perfil") == chat.get("perfil"))
+                )
+            )
             if no_chat and "email" not in (s.get("canais_sugeridos") or []):
                 resumo["saidas_chat"].append(s)
                 continue
             if no_chat:
                 resumo["saidas_chat"].append(s)
-            emails += entrega.enfileirar(s, origem=f"{resultado['id_mensagem']}:{i}", autor=quem, id_caso=id_caso,
-                                         obrigatoria=obrig, con=con)
+            emails += entrega.enfileirar(
+                s,
+                origem=f"{resultado['id_mensagem']}:{i}",
+                autor=quem,
+                id_caso=id_caso,
+                obrigatoria=obrig,
+                con=con,
+            )
         c = caso(id_caso, con) if id_caso else None
         ctx = {"caso": c, "resultado": resultado, "tarefa": t}
         seguintes = [x for e in resumo["eventos"] for x in eventos.reacoes(e, ctx)]
-        internas = [(r, p, e) for e in resumo["eventos"] for r, p in eventos.reacoes(e, ctx) if r.tipo == "interna"]
+        internas = [
+            (r, p, e) for e in resumo["eventos"] for r, p in eventos.reacoes(e, ctx) if r.tipo == "interna"
+        ]
         for r, _p, e in internas:
             INTERNAS[r.nome](con, ctx | {"evento": e})
     entrega.mandar_emails(emails)
@@ -171,10 +239,18 @@ def executar_reacoes(lista: list, id_caso: int | None, tarefa_origem: dict) -> N
     ctx0 = tarefa_origem.get("contexto") or {}
     c = caso(id_caso) if id_caso else None
     for reacao, payload in lista:
-        contexto = {"id_colaborador": (c or {}).get("id_colaborador") or ctx0.get("id_colaborador"),
-                    "perfil": ctx0.get("perfil") or "COLABORADOR", "canal": ctx0.get("canal") or "portal"}
-        d = cliente.despachar(reacao.nome, contexto=contexto, payload=payload, id_caso=id_caso,
-                              registro_inicial=(c or {}).get("registro_inicial") or tarefa_origem.get("registro_inicial"))
+        contexto = {
+            "id_colaborador": (c or {}).get("id_colaborador") or ctx0.get("id_colaborador"),
+            "perfil": ctx0.get("perfil") or "COLABORADOR",
+            "canal": ctx0.get("canal") or "portal",
+        }
+        d = cliente.despachar(
+            reacao.nome,
+            contexto=contexto,
+            payload=payload,
+            id_caso=id_caso,
+            registro_inicial=(c or {}).get("registro_inicial") or tarefa_origem.get("registro_inicial"),
+        )
         if d.status == "RESPONDIDA" and d.resultado:
             aplicar(tarefa(d.id_mensagem), d.resultado, seguir_em_fundo=False)
         elif d.status == "ERRO":
@@ -184,8 +260,14 @@ def executar_reacoes(lista: list, id_caso: int | None, tarefa_origem: dict) -> N
 # ---------------------------------------------------------------------------- ações internas (tabela de eventos)
 def _notificar_fila_rh(con, ctx):
     c = ctx["caso"]
-    entrega.avisar_perfil("RH", "Novo atestado na fila de validação", f"Caso {c['id_caso']}: atestado com divergência para conferir.",
-                          origem=f"fila:{c['id_caso']}:{ctx['resultado']['id_mensagem']}", id_caso=c["id_caso"], con=con)
+    entrega.avisar_perfil(
+        "RH",
+        "Novo atestado na fila de validação",
+        f"Caso {c['id_caso']}: atestado com divergência para conferir.",
+        origem=f"fila:{c['id_caso']}:{ctx['resultado']['id_mensagem']}",
+        id_caso=c["id_caso"],
+        con=con,
+    )
 
 
 def _manter_novo(con, ctx):
@@ -195,34 +277,66 @@ def _manter_novo(con, ctx):
 def _registrar_baixa(con, ctx):
     c = ctx.get("caso")
     if c:
-        dados = {"baixa_fisica": {"registrada_em": ctx["resultado"].get("payload", {}).get("data_hora") or "agora",
-                                  "id_atestado": ctx["evento"].get("dados", {}).get("id_atestado")}}
-        bd.executar("UPDATE orquestracao.caso SET dados_atestado = COALESCE(dados_atestado, '{}'::jsonb) || CAST(:d AS jsonb) "
-                    "WHERE id_caso = :c", con, d=json.dumps(dados), c=c["id_caso"])
+        dados = {
+            "baixa_fisica": {
+                "registrada_em": ctx["resultado"].get("payload", {}).get("data_hora") or "agora",
+                "id_atestado": ctx["evento"].get("dados", {}).get("id_atestado"),
+            }
+        }
+        bd.executar(
+            "UPDATE orquestracao.caso SET dados_atestado = COALESCE(dados_atestado, '{}'::jsonb) || CAST(:d AS jsonb) "
+            "WHERE id_caso = :c",
+            con,
+            d=json.dumps(dados),
+            c=c["id_caso"],
+        )
 
 
 def _avisar_tst(con, ctx):
     d = ctx["evento"].get("dados", {})
-    entrega.avisar_perfil("TST", f"Solicitação de EPI nº {d.get('id_solicitacao_epi')}",
-                          f"Relato no chat: \"{d.get('descricao') or 'EPI danificado'}\". Colaborador {d.get('id_colaborador')}.",
-                          origem=f"epi:{d.get('id_solicitacao_epi')}", con=con)
+    entrega.avisar_perfil(
+        "TST",
+        f"Solicitação de EPI nº {d.get('id_solicitacao_epi')}",
+        f'Relato no chat: "{d.get("descricao") or "EPI danificado"}". Colaborador {d.get("id_colaborador")}.',
+        origem=f"epi:{d.get('id_solicitacao_epi')}",
+        con=con,
+    )
 
 
 def _escalar_rh(con, ctx):
     d = ctx["evento"].get("dados", {})
     texto = f"Prazo legal ({d.get('codigo') or 'A3'}): {d.get('descricao') or 'verifique o caso'}."
-    entrega.avisar_perfil("RH", "Prazo legal", texto, origem=f"prazo:{ctx['resultado']['id_mensagem']}:{d.get('codigo')}", con=con)
-    entrega.avisar_perfil("TST", "Prazo legal (SESMT)", texto, origem=f"prazo-sesmt:{ctx['resultado']['id_mensagem']}", con=con)
+    entrega.avisar_perfil(
+        "RH",
+        "Prazo legal",
+        texto,
+        origem=f"prazo:{ctx['resultado']['id_mensagem']}:{d.get('codigo')}",
+        con=con,
+    )
+    entrega.avisar_perfil(
+        "TST", "Prazo legal (SESMT)", texto, origem=f"prazo-sesmt:{ctx['resultado']['id_mensagem']}", con=con
+    )
 
 
 def _reescalar(con, ctx):
     d = ctx["evento"].get("dados", {})
-    entrega.avisar_perfil("RH", "Alerta sem resposta", f"O alerta nº {d.get('id_alerta')} está sem resposta há {d.get('horas', 48)} h.",
-                          origem=f"reescala:{d.get('id_alerta')}:{ctx['resultado']['id_mensagem']}", con=con)
+    entrega.avisar_perfil(
+        "RH",
+        "Alerta sem resposta",
+        f"O alerta nº {d.get('id_alerta')} está sem resposta há {d.get('horas', 48)} h.",
+        origem=f"reescala:{d.get('id_alerta')}:{ctx['resultado']['id_mensagem']}",
+        con=con,
+    )
 
 
-INTERNAS = {"notificar_fila_rh": _notificar_fila_rh, "manter_novo": _manter_novo, "registrar_baixa": _registrar_baixa,
-            "avisar_tst": _avisar_tst, "escalar_rh": _escalar_rh, "reescalar": _reescalar}
+INTERNAS = {
+    "notificar_fila_rh": _notificar_fila_rh,
+    "manter_novo": _manter_novo,
+    "registrar_baixa": _registrar_baixa,
+    "avisar_tst": _avisar_tst,
+    "escalar_rh": _escalar_rh,
+    "reescalar": _reescalar,
+}
 
 
 # ---------------------------------------------------------------------------- assíncronos
@@ -252,10 +366,27 @@ def tarefa_expirada(t: dict) -> None:
         return
     ctx = (t.get("tarefa") or {}).get("contexto") or {}
     titulo = f"O {t['destino']} não respondeu"
-    texto = f"A tarefa \"{t['acao']}\" ficou sem resposta no prazo. Tente de novo mais tarde; o RH também foi avisado."
+    texto = f'A tarefa "{t["acao"]}" ficou sem resposta no prazo. Tente de novo mais tarde; o RH também foi avisado.'
     with bd.transacao() as con:
         if ctx.get("id_colaborador"):
-            id_u = bd.valor("SELECT id_usuario FROM cadastro.usuario WHERE id_colaborador = :c", con, c=ctx["id_colaborador"])
+            id_u = bd.valor(
+                "SELECT id_usuario FROM cadastro.usuario WHERE id_colaborador = :c",
+                con,
+                c=ctx["id_colaborador"],
+            )
             if id_u:
-                entrega.entregar_simples(id_u, titulo, texto, origem=f"expirada:{t['id_mensagem']}", id_caso=t.get("id_caso"), con=con)
-        entrega.avisar_perfil("RH", titulo, f"{texto} (caso {t.get('id_caso') or '—'})", origem=f"expirada-rh:{t['id_mensagem']}", con=con)
+                entrega.entregar_simples(
+                    id_u,
+                    titulo,
+                    texto,
+                    origem=f"expirada:{t['id_mensagem']}",
+                    id_caso=t.get("id_caso"),
+                    con=con,
+                )
+        entrega.avisar_perfil(
+            "RH",
+            titulo,
+            f"{texto} (caso {t.get('id_caso') or '—'})",
+            origem=f"expirada-rh:{t['id_mensagem']}",
+            con=con,
+        )

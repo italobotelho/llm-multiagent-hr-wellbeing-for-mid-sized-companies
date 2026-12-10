@@ -15,8 +15,17 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .catalogo import ACOES, EVENTOS
 
 Agente = Literal["A0", "A1", "A2", "A3"]
-Estado = Literal["NOVO", "RECEBIDO", "VALIDADO", "EM_VALIDACAO_RH", "SEM_PENDENCIAS", "DIVERGENCIA", "ESCALADO",
-                 "EM_ACOMPANHAMENTO", "ENCERRADO"]
+Estado = Literal[
+    "NOVO",
+    "RECEBIDO",
+    "VALIDADO",
+    "EM_VALIDACAO_RH",
+    "SEM_PENDENCIAS",
+    "DIVERGENCIA",
+    "ESCALADO",
+    "EM_ACOMPANHAMENTO",
+    "ENCERRADO",
+]
 
 
 class _Base(BaseModel):
@@ -129,14 +138,35 @@ class Resultado(_Envelope):
         return self
 
 
-def nova_tarefa(acao: str, *, contexto: Contexto, payload: dict | None = None, id_caso: int | None = None,
-                thread_id: str | None = None, registro_inicial: dict | None = None) -> Tarefa:
+def nova_tarefa(
+    acao: str,
+    *,
+    contexto: Contexto,
+    payload: dict | None = None,
+    id_caso: int | None = None,
+    thread_id: str | None = None,
+    registro_inicial: dict | None = None,
+) -> Tarefa:
     id_msg = uuid.uuid4()
-    return Tarefa(id_mensagem=id_msg, acao=acao, origem="A0", destino=ACOES[acao][0], contexto=contexto,
-                  correlacao=Correlacao(id_caso=id_caso, thread_id=thread_id, id_tarefa=str(id_msg)),
-                  registro_inicial=registro_inicial, payload=payload or {})
+    return Tarefa(
+        id_mensagem=id_msg,
+        acao=acao,
+        origem="A0",
+        destino=ACOES[acao][0],
+        contexto=contexto,
+        correlacao=Correlacao(id_caso=id_caso, thread_id=thread_id, id_tarefa=str(id_msg)),
+        registro_inicial=registro_inicial,
+        payload=payload or {},
+    )
 
 
 def resultado_para(tarefa: Tarefa, *, status: str = "OK", **campos) -> Resultado:
-    return Resultado(acao=tarefa.acao, origem=tarefa.destino, destino="A0", correlacao=tarefa.correlacao,
-                     em_resposta_a=tarefa.id_mensagem, status=status, **campos)
+    return Resultado(
+        acao=tarefa.acao,
+        origem=tarefa.destino,
+        destino="A0",
+        correlacao=tarefa.correlacao,
+        em_resposta_a=tarefa.id_mensagem,
+        status=status,
+        **campos,
+    )

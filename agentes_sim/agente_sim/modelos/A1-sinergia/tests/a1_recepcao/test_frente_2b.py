@@ -23,7 +23,6 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     GabaritoAtestadoSintetico,
@@ -86,9 +85,7 @@ def test_geracao_atestados_sinteticos_e_preservacao_sha256_canonico(
     """Garante os 12 pares `.png`/`.pdf`, manifesto e SHA-256 intacto do caso 105."""
     assert len(catalogo_atestados_sinteticos) == 12
 
-    amostra_105 = next(
-        a for a in catalogo_atestados_sinteticos if a.id_amostra == "atestado_carla_105"
-    )
+    amostra_105 = next(a for a in catalogo_atestados_sinteticos if a.id_amostra == "atestado_carla_105")
     assert amostra_105.sha256_png == SHA256_CANONICO_CARLA_105_PNG
 
     manifesto_storage = Path(".storage/atestados/gabarito_atestados.json")
@@ -129,13 +126,9 @@ def test_bateria_ocr_e_servico_a1_atinge_meta_80_porcento_e_rejeita_ilegiveis(
 
     # Exercita também PDF sintético + amostra com ruído leve e correção MANUAL
     amostra_ruido = next(
-        a
-        for a in catalogo_atestados_sinteticos
-        if a.id_amostra == "atestado_ruido_leve_manual"
+        a for a in catalogo_atestados_sinteticos if a.id_amostra == "atestado_ruido_leve_manual"
     )
-    servico = ServicoA1(
-        repositorio=repositorio_memoria_a1, llm=mock_llm_a1, config=cfg
-    )
+    servico = ServicoA1(repositorio=repositorio_memoria_a1, llm=mock_llm_a1, config=cfg)
     schemas_json = exportar_json_schemas_a1()
 
     tarefa_pdf = {
@@ -200,9 +193,7 @@ def test_quatro_modos_distintos_de_ilegibilidade_png_e_pdf(
 ) -> None:
     """Valida rejeição segura em borrado, subexposto, cortado e manchado/rasurado."""
     cfg = A1Config(groq_api_key="", politica_extrair_cid=True)
-    servico = ServicoA1(
-        repositorio=repositorio_memoria_a1, llm=mock_llm_a1, config=cfg
-    )
+    servico = ServicoA1(repositorio=repositorio_memoria_a1, llm=mock_llm_a1, config=cfg)
     schemas_json = exportar_json_schemas_a1()
 
     esperado_usou_llm = {
@@ -211,11 +202,7 @@ def test_quatro_modos_distintos_de_ilegibilidade_png_e_pdf(
         "atestado_cortado_incompleto": True,
         "atestado_manchado_rasurado": True,
     }
-    ilegiveis = [
-        a
-        for a in catalogo_atestados_sinteticos
-        if a.esperado.legibilidade == "ilegivel"
-    ]
+    ilegiveis = [a for a in catalogo_atestados_sinteticos if a.esperado.legibilidade == "ilegivel"]
     assert {a.id_amostra for a in ilegiveis} == set(esperado_usou_llm)
 
     for idx, amostra in enumerate(ilegiveis, start=1):
@@ -400,10 +387,7 @@ def test_variedade_atestados_legiveis_conselhos_divergencias_e_marcos_30_dias(
 
 def test_cli_demo_todos_os_modos_e_menu_interativo(capsys: Any) -> None:
     """Valida `--roteiro carla`, `--avaliar-metricas`, `--gerar-atestados`, `--tarefa` e menu."""
-    assert (
-        cli_main(["--roteiro", "carla", "--modo-repo", "memoria", "--modo-llm", "mock"])
-        == 0
-    )
+    assert cli_main(["--roteiro", "carla", "--modo-repo", "memoria", "--modo-llm", "mock"]) == 0
     saida_carla = capsys.readouterr().out
     assert "Roteiro completo da Carla S. validado 100%" in saida_carla
 

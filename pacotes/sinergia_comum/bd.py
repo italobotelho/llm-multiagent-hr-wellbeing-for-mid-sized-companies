@@ -31,4 +31,5 @@ def url_psycopg(papel: str | None = None, senha: str | None = None) -> str:
 def criar_engine(papel: str | None = None, **kw) -> Engine:
     kw.setdefault("pool_pre_ping", True)
     kw.setdefault("future", True)
+    kw.setdefault("connect_args", {"connect_timeout": 3})
     return create_engine(url(papel), **kw)

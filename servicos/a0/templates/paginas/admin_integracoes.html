@@ -44,7 +44,8 @@
     <p class="text-xs text-slate-500">Em desenvolvimento os e-mails ficam no Mailpit: <a class="link" href="http://localhost:8025" target="_blank" rel="noopener">http://localhost:8025</a>.</p>
   </section>
 </div>
-{% if chamadas %}<section class="cartao mt-6 overflow-x-auto p-4"><h2 class="subtitulo mb-2">Últimas chamadas ao LLM</h2>
-<table class="tabela"><thead><tr><th>Quando</th><th>Função</th><th>Modelo</th><th>Falso</th><th>Tokens</th><th>Latência</th><th>Erro</th></tr></thead><tbody>
-{% for c in chamadas %}<tr><td>{{ c.quando }}</td><td class="font-mono text-xs">{{ c.funcao }}</td><td class="font-mono text-xs">{{ c.modelo or "—" }}</td><td>{{ "sim" if c.falso else "não" }}</td><td>{{ c.tokens or "—" }}</td><td>{{ c.latencia_ms }} ms</td><td class="text-xs text-red-600">{{ c.erro or "" }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% if chamadas or resumo_llm.total_chamadas %}<section class="cartao mt-6 overflow-x-auto p-4"><h2 class="subtitulo mb-2">Últimas chamadas ao LLM</h2>
+<p class="mb-3 text-xs text-slate-500">Total ({{ resumo_llm.fonte }}): {{ resumo_llm.total_chamadas }} chamadas ({{ resumo_llm.chamadas_reais }} reais) · {{ resumo_llm.tokens_total }} tokens · latência média {{ resumo_llm.latencia_media_ms }} ms · custo estimado US$ {{ '%.4f'|format(resumo_llm.custo_usd_total) }} (R$ {{ '%.4f'|format(resumo_llm.custo_brl_total) }})</p>
+<table class="tabela"><thead><tr><th>Quando</th><th>Função</th><th>Modelo</th><th>Falso</th><th>Tokens</th><th>Custo est.</th><th>Latência</th><th>Erro</th></tr></thead><tbody>
+{% for c in chamadas %}<tr><td>{{ c.quando }}</td><td class="font-mono text-xs">{{ c.funcao }}</td><td class="font-mono text-xs">{{ c.modelo or "—" }}</td><td>{{ "sim" if c.falso else "não" }}</td><td>{{ c.tokens or "—" }}</td><td class="text-xs">{% if c.custo_usd %}US$ {{ '%.5f'|format(c.custo_usd) }} / R$ {{ '%.4f'|format(c.custo_brl) }}{% else %}—{% endif %}</td><td>{{ c.latencia_ms }} ms</td><td class="text-xs text-red-600">{{ c.erro or "" }}</td></tr>{% endfor %}</tbody></table></section>{% endif %}
 {% endblock %}

@@ -14,15 +14,34 @@ from .visual import pagina, parcial
 
 rotas = APIRouter(dependencies=[Depends(csrf)])
 RH = exigir("RH")
-SUGESTOES = ["Qual o absenteísmo por setor este mês?", "Quais alertas estão abertos?", "O que diz a política de férias sobre dividir?",
-             "Fechar a conversa 4"]
+SUGESTOES = [
+    "Qual o absenteísmo por setor este mês?",
+    "Quais alertas estão abertos?",
+    "O que diz a política de férias sobre dividir?",
+    "Fechar a conversa 4",
+]
 
 
 def _ctx(conv: dict, msgs: list[dict], **extra) -> dict:
-    esperando = [m["id_mensagem"] for m in msgs if m["tipo"] == "AGUARDANDO" or (m["dados"] or {}).get("acao_proposta", {}).get("executada") is None
-                 and (m["dados"] or {}).get("acao_proposta")]
-    return {"conversa": conv, "msgs": msgs, "estados_caso": {}, "menu_assuntos": [], "ultimo_campos": None, "base_chat": "/rh/chat",
-            "depois": msgs[-1]["id_mensagem"] if msgs else 0, "esperando": esperando, "sugestoes": SUGESTOES, **extra}
+    esperando = [
+        m["id_mensagem"]
+        for m in msgs
+        if m["tipo"] == "AGUARDANDO"
+        or (m["dados"] or {}).get("acao_proposta", {}).get("executada") is None
+        and (m["dados"] or {}).get("acao_proposta")
+    ]
+    return {
+        "conversa": conv,
+        "msgs": msgs,
+        "estados_caso": {},
+        "menu_assuntos": [],
+        "ultimo_campos": None,
+        "base_chat": "/rh/chat",
+        "depois": msgs[-1]["id_mensagem"] if msgs else 0,
+        "esperando": esperando,
+        "sugestoes": SUGESTOES,
+        **extra,
+    }
 
 
 @rotas.get("/rh/chat")
@@ -41,7 +60,9 @@ def novas(request: Request, depois: int = 0, esperando_ids: str = "", u: dict = 
     todas = mensagens.ultimas(conv["id_conversa"])
     ctx = _ctx(conv, todas)
     antes = {int(x) for x in esperando_ids.split(",") if x.isdigit()}
-    ctx["atualizar"] = [m for m in todas if m["id_mensagem"] in antes - set(ctx["esperando"]) and m["id_mensagem"] <= depois]
+    ctx["atualizar"] = [
+        m for m in todas if m["id_mensagem"] in antes - set(ctx["esperando"]) and m["id_mensagem"] <= depois
+    ]
     ctx["msgs"] = [m for m in todas if m["id_mensagem"] > depois]
     ctx["depois"] = max(depois, todas[-1]["id_mensagem"] if todas else 0)
     return parcial(request, "parciais/chat_novas.html", ctx)
@@ -57,13 +78,17 @@ def mensagem(texto: str = Form(""), u: dict = Depends(RH)):
 @rotas.post("/rh/chat/executar")
 def executar(id_mensagem: int = Form(...), u: dict = Depends(RH)):
     texto = servico.executar(u, id_mensagem, True)
-    return HTMLResponse("", headers={"HX-Trigger": json.dumps({"novas": True, "aviso": {"tipo": "info", "texto": texto}})})
+    return HTMLResponse(
+        "", headers={"HX-Trigger": json.dumps({"novas": True, "aviso": {"tipo": "info", "texto": texto}})}
+    )
 
 
 @rotas.post("/rh/chat/cancelar")
 def cancelar(id_mensagem: int = Form(...), u: dict = Depends(RH)):
     texto = servico.executar(u, id_mensagem, False)
-    return HTMLResponse("", headers={"HX-Trigger": json.dumps({"novas": True, "aviso": {"tipo": "info", "texto": texto}})})
+    return HTMLResponse(
+        "", headers={"HX-Trigger": json.dumps({"novas": True, "aviso": {"tipo": "info", "texto": texto}})}
+    )
 
 
 @rotas.post("/rh/chat/nova")

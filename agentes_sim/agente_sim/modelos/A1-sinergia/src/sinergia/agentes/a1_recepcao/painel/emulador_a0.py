@@ -97,9 +97,7 @@ def salvar_upload_temporario(
     nome_base = Path(nome_arquivo).name
     extensao = Path(nome_base).suffix.lower()
     if extensao not in _MIME_POR_EXTENSAO:
-        raise ValueError(
-            f"Extensão não suportada: {extensao or '(sem extensão)'}. Use PNG, JPG ou PDF."
-        )
+        raise ValueError(f"Extensão não suportada: {extensao or '(sem extensão)'}. Use PNG, JPG ou PDF.")
     if not conteudo_bytes:
         raise ValueError("Arquivo enviado está vazio.")
 
@@ -211,9 +209,7 @@ def _envelope_base(
             "canal": "chat",
             "data_hora": datetime.now(UTC).isoformat(),
         },
-        "registro_inicial": montar_registro_inicial(caso)
-        if incluir_registro_inicial
-        else None,
+        "registro_inicial": montar_registro_inicial(caso) if incluir_registro_inicial else None,
         "payload": payload,
     }
 
@@ -490,11 +486,18 @@ def comparar_com_esperado(
 ) -> list[str]:
     """Compara o RESULTADO obtido com a fixture `.esperado.json` e lista divergências."""
     diffs: list[str] = []
-    for campo in ("protocolo", "tipo", "acao", "origem", "destino", "em_resposta_a", "status", "estado_proposto"):
+    for campo in (
+        "protocolo",
+        "tipo",
+        "acao",
+        "origem",
+        "destino",
+        "em_resposta_a",
+        "status",
+        "estado_proposto",
+    ):
         if obtido.get(campo) != esperado.get(campo):
-            diffs.append(
-                f"{campo}: obtido={obtido.get(campo)!r} != esperado={esperado.get(campo)!r}"
-            )
+            diffs.append(f"{campo}: obtido={obtido.get(campo)!r} != esperado={esperado.get(campo)!r}")
     if modo_llm == "mock":
         if obtido.get("payload") != esperado.get("payload"):
             diffs.append("payload difere do esperado.")

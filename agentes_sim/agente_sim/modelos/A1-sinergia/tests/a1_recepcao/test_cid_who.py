@@ -10,7 +10,6 @@ from typing import Any
 
 import httpx
 import pytest
-
 from sinergia.agentes.a1_recepcao import (
     A1Config,
     AgenteA1,
@@ -314,9 +313,7 @@ def test_servico_a1_cache_aside_banco_vs_api_externa_e_cid_inexistente(
     doc.save(pdf_path)
     doc.close()
 
-    t_doc = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_doc = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_doc["id_mensagem"] = "who-doc-div-05"
     t_doc["payload"] = {"arquivo_uri": str(pdf_path), "mime": "application/pdf"}
     r_doc = agente.executar(t_doc)
@@ -328,9 +325,7 @@ def test_servico_a1_cache_aside_banco_vs_api_externa_e_cid_inexistente(
 def test_seed_cid11_container_local_e_exportacao_sql(tmp_path: Path) -> None:
     """Valida extração da árvore ICD-11 do container local e geração do arquivo SQL."""
     arvore: dict[str, dict[str, Any]] = {
-        "/icd/release/11/2026-01/mms": {
-            "child": ["http://id.who.int/icd/release/11/2026-01/mms/cap21"]
-        },
+        "/icd/release/11/2026-01/mms": {"child": ["http://id.who.int/icd/release/11/2026-01/mms/cap21"]},
         "/icd/release/11/2026-01/mms/cap21": {
             "classKind": "chapter",
             "code": "21",
@@ -683,9 +678,7 @@ def test_retorno_formulario_4a_cid_correta_e_4b_cid_invalida_com_auditoria(
 
     # 1. Ramo 4A no Modo A1 Recepção (a1.processar_documento com CID válida ME84.2)
     pdf_valido = _gerar_pdf("cid_valido.pdf", "CID-11: ME84.2")
-    t_4a = copy.deepcopy(
-        _carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json")
-    )
+    t_4a = copy.deepcopy(_carregar_fixture("a1.processar_documento/carla_divergencia_dias.tarefa.json"))
     t_4a["id_mensagem"] = "fluxo-4a-doc-01"
     t_4a["payload"] = {"arquivo_uri": str(pdf_valido), "mime": "application/pdf"}
     r_4a = agente.executar(t_4a)
@@ -705,9 +698,7 @@ def test_retorno_formulario_4a_cid_correta_e_4b_cid_invalida_com_auditoria(
     assert "Status CID:** CID Validada / Correta" in rev_4a["resumo_markdown"]
 
     # 2. Ramo 4A no Modo Manual (a1.confirmar com correção de CID para M54.5)
-    t_conf_manual = copy.deepcopy(
-        _carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json")
-    )
+    t_conf_manual = copy.deepcopy(_carregar_fixture("a1.confirmar/carla_confirmado_ia.tarefa.json"))
     t_conf_manual["id_mensagem"] = "fluxo-4a-manual-02"
     t_conf_manual["payload"]["atestado_confirmado"]["cid"] = "M54.5"
     t_conf_manual["payload"]["campos_corrigidos"] = ["cid"]

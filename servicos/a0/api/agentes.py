@@ -26,7 +26,9 @@ def _bearer(request: Request) -> str | None:
 async def registrar(request: Request):
     dados = await request.json()
     try:
-        return cadastro.registrar(str(dados.get("codigo_registro", "")), dados.get("cartao") or {}, dados.get("endereco") or {})
+        return cadastro.registrar(
+            str(dados.get("codigo_registro", "")), dados.get("cartao") or {}, dados.get("endereco") or {}
+        )
     except cadastro.CadastroRecusado as exc:
         return JSONResponse({"erro": str(exc)}, status_code=403)
 

@@ -5,7 +5,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from agente_a2 import AgenteA2, ConfigA2
 from agente_a2.rag.embeddings import HashingEmbedder
 from agente_a2.rag.ingestao import ingerir_pasta
@@ -17,7 +16,14 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="session")
 def config() -> ConfigA2:
-    return ConfigA2(embeddings_provedor="hashing", groq_api_key=None, cache_respostas=True)
+    # Suíte principal usa bases do protótipo com aprovação PENDENTE;
+    # o bloqueio com exigir_aprovacao=True é testado explicitamente em test_holdout_e_fairness.py.
+    return ConfigA2(
+        embeddings_provedor="hashing",
+        groq_api_key=None,
+        cache_respostas=True,
+        exigir_aprovacao=False,
+    )
 
 
 @pytest.fixture(scope="session")
@@ -51,6 +57,7 @@ def repositorio():
 def agente(store, embedder, config, repositorio):
     def _criar(llm=None):
         return AgenteA2(llm=llm, store=store, embedder=embedder, repositorio=repositorio, config=config)
+
     return _criar
 
 
@@ -62,18 +69,36 @@ def tarefa():
         contador["n"] += 1
         idm = extra.pop("id_mensagem", f"t-900-{contador['n']:02d}")
         base = {
-            "protocolo": "sinergia/1", "id_mensagem": idm, "tipo": "TAREFA", "acao": acao,
-            "origem": "A0", "destino": "A2",
+            "protocolo": "sinergia/1",
+            "id_mensagem": idm,
+            "tipo": "TAREFA",
+            "acao": acao,
+            "origem": "A0",
+            "destino": "A2",
             "correlacao": {"id_caso": None, "thread_id": f"chat-{id_colaborador}-900", "id_tarefa": idm},
-            "contexto": {"id_colaborador": id_colaborador, "id_empresa": 1, "perfil": "colaborador",
-                         "canal": "chat", "data_hora": "2026-11-25T09:00:00-03:00"},
+            "contexto": {
+                "id_colaborador": id_colaborador,
+                "id_empresa": 1,
+                "perfil": "colaborador",
+                "canal": "chat",
+                "data_hora": "2026-11-25T09:00:00-03:00",
+            },
             "payload": payload,
         }
         base.update(extra)
         return base
+
     return _t
 
 
 def json_llm(resposta: str, ids: list[str], cobertura="total", relato=None, sensivel=False) -> str:
-    return json.dumps({"resposta": resposta, "ids_usados": ids, "cobertura": cobertura,
-                       "sensivel": sensivel, "relato_epi": relato}, ensure_ascii=False)
+    return json.dumps(
+        {
+            "resposta": resposta,
+            "ids_usados": ids,
+            "cobertura": cobertura,
+            "sensivel": sensivel,
+            "relato_epi": relato,
+        },
+        ensure_ascii=False,
+    )
