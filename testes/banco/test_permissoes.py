@@ -84,7 +84,7 @@ CASOS = [
         "SELECT id_atestado, id_colaborador, inicio, fim, situacao_validacao FROM afastamento.atestado LIMIT 1",
         True,
     ),
-    ("a2_bem_estar", "SELECT arquivo_uri FROM afastamento.atestado LIMIT 1", False),
+    ("a2_bem_estar", "SELECT profissional_texto FROM afastamento.atestado LIMIT 1", False),
     ("a2_bem_estar", "SELECT 1 FROM orquestracao.caso LIMIT 1", False),
     # ---- a3_apoio
     ("a3_apoio", "INSERT INTO apoio.alerta SELECT * FROM apoio.alerta WHERE false", True),
