@@ -1,0 +1,13 @@
+**
+!agentes_sim/agente_sim/modelos/A2-sinergia/pyproject.toml
+!agentes_sim/agente_sim/modelos/A2-sinergia/src/
+!agentes_sim/agente_sim/modelos/A2-sinergia/src/**
+!agentes_sim/agente_sim/modelos/A2-sinergia/bases_pdf/
+!agentes_sim/agente_sim/modelos/A2-sinergia/bases_pdf/**
+!agentes_sim/agente_sim/modelos/A2-sinergia/fixtures/
+!agentes_sim/agente_sim/modelos/A2-sinergia/fixtures/**
+!agentes_sim/agente_sim/modelos/A2-sinergia/web/
+!agentes_sim/agente_sim/modelos/A2-sinergia/web/dist/
+!agentes_sim/agente_sim/modelos/A2-sinergia/web/dist/**
+!pacotes/sinergia_observabilidade/**
+**/__pycache__/

@@ -181,6 +181,11 @@ def verificar_saude() -> list[dict]:
     return itens
 
 
+@rotas.get("/admin/monitoramento")
+def tela_monitoramento(request: Request, u: dict = Depends(ADMIN)):
+    return pagina(request, "paginas/monitoramento.html")
+
+
 @rotas.get("/admin/saude")
 def tela_saude(request: Request, u: dict = Depends(ADMIN)):
     return pagina(request, "paginas/saude.html", {"itens": verificar_saude(), "ambiente": carregar().ambiente,

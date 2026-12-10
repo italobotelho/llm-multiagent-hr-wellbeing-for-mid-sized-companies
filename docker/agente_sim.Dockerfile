@@ -27,4 +27,5 @@ COPY servicos/a0/static/fontes agentes_sim/agente_sim/static/fontes
 COPY servicos/a0/static/img agentes_sim/agente_sim/static/img
 COPY --from=tailwind /saida/app.css agentes_sim/agente_sim/static/css/app.css
 ENV STATIC_DIR=/app/agentes_sim/agente_sim/static
-CMD ["sh", "-c", "uvicorn agente_sim.servidor:app --host 0.0.0.0 --port ${PORTA}"]
+# O lançador instrumenta o app se OBS_* estiver ligado (tools-agent-ops.md) e chama o mesmo uvicorn de antes.
+CMD ["sh", "-c", "exec python -m sinergia_observabilidade.servir --app agente_sim.servidor:app -- uvicorn agente_sim.servidor:app --host 0.0.0.0 --port ${PORTA}"]

@@ -36,6 +36,7 @@ MENU = {
               ("Agentes", "/admin/agentes", "robo"), ("Tráfego entre agentes", "/admin/trafego", "atividade"),
               ("Integrações", "/admin/integracoes", "tomada"), ("Parâmetros", "/admin/parametros", "ajustes"),
               ("Agendamentos", "/admin/agendamentos", "relogio"), ("Saúde do sistema", "/admin/saude", "coracao"),
+              ("Monitoramento", "/admin/monitoramento", "grafico"),
               ("Histórico de alterações", "/admin/historico", "historico"), ("Restaurar demonstração", "/admin/restaurar", "restaurar")],
 }
 PERFIL_NOME = {"COLABORADOR": "Funcionário", "RH": "RH", "GESTOR": "Gestor", "TST": "Técnico de Segurança", "AUDITOR": "Auditor",

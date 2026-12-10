@@ -5,15 +5,25 @@ name: sinergia2-agentes
 x-agente: &agente
   image: sinergia2-agente-sim
   build: { context: .., dockerfile: docker/agente_sim.Dockerfile }
-  env_file: .env
+  env_file:
+    - .env
+    # Observabilidade opcional (tools-agent-ops.md): sem este arquivo, nada muda.
+    - path: ../observabilidade/.env.instrumentacao
+      required: false
   volumes: [agentes_sim_dados:/dados]
   networks: [rede]
   restart: unless-stopped
 
 x-a2: &a2
   image: ${A2_IMAGEM:-sinergia2-a2}
-  build: { context: agente_sim/modelos/A2-sinergia }
-  env_file: .env
+  # Contexto na raiz (como o A1) para incluir a camada de observabilidade; o Dockerfile próprio do A2 continua igual.
+  build:
+    context: ..
+    dockerfile: agentes_sim/agente_sim/modelos/A2-sinergia/Dockerfile.integracao
+  env_file:
+    - .env
+    - path: ../observabilidade/.env.instrumentacao
+      required: false
   volumes:
     - a2_dados:/app/dados
     - a2_indice:/app/indice_local
@@ -29,7 +39,7 @@ services:
   agente-a1:
     <<: *agente
     profiles: [retorno-a1]
-    environment: { AGENTE: A1, PORTA: "8101", HOST_PUBLICO: agente-a1, TZ: America/Sao_Paulo }
+    environment: { AGENTE: A1, PORTA: "8101", HOST_PUBLICO: agente-a1, TZ: America/Sao_Paulo, OBS_SERVICO: a1-sim }
     ports: ["8101:8101"]
     healthcheck: &saude
       test: ["CMD", "python", "-c", "import os,urllib.request;urllib.request.urlopen(f'http://localhost:{os.environ[\"PORTA\"]}/saude', timeout=3)"]
@@ -41,7 +51,10 @@ services:
     build:
       context: ..
       dockerfile: agentes_sim/agente_sim/modelos/A1-sinergia/Dockerfile.integracao
-    env_file: .env
+    env_file:
+      - .env
+      - path: ../observabilidade/.env.instrumentacao
+        required: false
     environment:
       PORTA: "8101"
       A1_HOST_PUBLICO: a1-sinergia
@@ -80,7 +93,7 @@ services:
   agente-a2:
     <<: *agente
     profiles: [retorno-a2]
-    environment: { AGENTE: A2, PORTA: "8102", HOST_PUBLICO: agente-a2, TZ: America/Sao_Paulo }
+    environment: { AGENTE: A2, PORTA: "8102", HOST_PUBLICO: agente-a2, TZ: America/Sao_Paulo, OBS_SERVICO: a2-sim }
     ports: ["8102:8102"]
     healthcheck: *saude
   a2-sinergia:

@@ -1,0 +1,11 @@
+# Dashboards versionados em observabilidade/grafana/dashboards (alterações pela interface não são salvas no arquivo).
+apiVersion: 1
+providers:
+  - name: sinergia2
+    folder: SinergIA 2
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards

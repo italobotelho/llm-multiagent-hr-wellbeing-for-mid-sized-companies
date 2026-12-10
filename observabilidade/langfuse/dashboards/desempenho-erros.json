@@ -1,0 +1,348 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "SINERGIA: DESEMPENHO E ERROS",
+  "description": "Latência e falhas por operação. Use Observations para abrir a trace.",
+  "widgets": [
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência média por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência mínima por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "min"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência máxima por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "max"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência P50 por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "p50"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 6,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência P95 por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "p95"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência P99 por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "p99"
+          }
+        ],
+        "filters": [],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 6,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência média por modelo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "providedModelName"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Erros por operação",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "name"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 6,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Erros de geração por modelo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [
+          {
+            "field": "providedModelName"
+          }
+        ],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          },
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "HORIZONTAL_BAR",
+        "chartConfig": {
+          "type": "HORIZONTAL_BAR"
+        }
+      },
+      "x": 0,
+      "y": 24,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Erros ao longo do tempo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "LINE_TIME_SERIES",
+        "chartConfig": {
+          "type": "LINE_TIME_SERIES"
+        }
+      },
+      "x": 6,
+      "y": 24,
+      "x_size": 6,
+      "y_size": 6
+    }
+  ]
+}

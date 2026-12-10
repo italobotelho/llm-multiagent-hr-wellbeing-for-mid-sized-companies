@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
+import sinergia_observabilidade as obs
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -47,6 +48,9 @@ if not (STATIC / "js").exists():  # rodando fora do contêiner: usa os arquivos 
 log = logging.getLogger(f"agente_sim.{AGENTE}")
 armazem: Armazem
 acordar = asyncio.Event()
+# Contextos de tarefas manuais são locais ao processo e limitados ao volume recente.
+_contextos_manuais: dict[str, dict[str, str]] = {}
+_LIMITE_CONTEXTOS = 256
 transporte: httpx.AsyncBaseTransport | None = None  # os testes trocam por um transporte falso
 
 
@@ -185,6 +189,11 @@ async def receber_tarefa(request: Request):
     if AGENTE == "A1" and isinstance(arquivo, dict) and arquivo.get("url"):
         asyncio.create_task(_baixar_arquivo(t["id_mensagem"], arquivo))
     if m == "manual":
+        cabecalhos = obs.cabecalhos_rastreamento()
+        if cabecalhos:
+            if len(_contextos_manuais) >= _LIMITE_CONTEXTOS:
+                _contextos_manuais.pop(next(iter(_contextos_manuais)))
+            _contextos_manuais[t["id_mensagem"]] = cabecalhos
         log.info("TAREFA %s (%s) aguardando resposta manual", t["acao"], t["id_mensagem"])
         return JSONResponse({"aceita": True, "id_mensagem": t["id_mensagem"], "modo": "manual"}, status_code=202)
     variante = modelos.escolher_variante(AGENTE, t, (armazem.get("variantes") or {}).get(t["acao"]))
@@ -222,8 +231,13 @@ async def enviar_resultado(id_mensagem: str, variante: str | None = None, corpo:
     resultado = modelos.montar_resultado(AGENTE, reg["tarefa"], variante, corpo)
     token = armazem.get("token")
     try:
-        async with httpx.AsyncClient(timeout=30, transport=transporte) as cliente:
-            r = await cliente.post(f"{A0_URL}/agentes/resultados", json=resultado, headers={"Authorization": f"Bearer {token}"})
+        with obs.continuar_trace(_contextos_manuais.get(id_mensagem, {})):
+            with obs.operacao(f"{AGENTE} · enviar resultado", tipo="agent", metrica=None) as op:
+                headers = {"Authorization": f"Bearer {token}", **obs.cabecalhos_rastreamento()}
+                async with httpx.AsyncClient(timeout=30, transport=transporte) as cliente:
+                    r = await cliente.post(f"{A0_URL}/agentes/resultados", json=resultado, headers=headers)
+                op.registrar({"status_http": r.status_code},
+                             erro=f"HTTP {r.status_code}" if r.status_code >= 400 else None)
         try:
             corpo_resp = r.json()
         except ValueError:

@@ -2,6 +2,8 @@
 
 Resposta 200 = síncrona (RESULTADO na hora); 202 = assíncrona (o RESULTADO chega depois em
 POST /agentes/resultados). Repete só em erro de rede, até `tentativas` vezes, com o mesmo id_mensagem.
+Observabilidade (opcional, sem mudar o fluxo): span "A0 → agente" no Langfuse, cabeçalho W3C traceparent na
+chamada e métricas por agente/ação (sinergia_agente_*).
 Tabelas: orquestracao.tarefa_agente (grava), configuracao.agente (lê).
 """
 
@@ -14,6 +16,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 import httpx
+import sinergia_observabilidade as obs
 from pydantic import ValidationError
 from sinergia_comum import tempo
 from sinergia_contratos import ACOES, Contexto, Resultado, nova_tarefa
@@ -58,6 +61,46 @@ def _atualizar(id_mensagem: str, **campos) -> None:
 
 def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso: int | None = None,
               thread_id: str | None = None, registro_inicial: dict | None = None, teste: bool = False) -> Despacho:
+    """Envia a TAREFA (ver _despachar) dentro de um span de observabilidade e registra as métricas."""
+    destino = ACOES[acao][0]
+    with obs.operacao(f"A0 → {destino} · {acao}", tipo="agent", metrica=None,
+                      entrada={"agente": destino, "acao": acao, "modo": "teste" if teste else None}) as op:
+        with obs.tarefa_em_andamento(destino):
+            d = _despachar(acao, contexto=contexto, payload=payload, id_caso=id_caso, thread_id=thread_id,
+                           registro_inicial=registro_inicial, teste=teste)
+        resultado, motivo = _classificar(d)
+        obs.registrar_tarefa_agente(destino, acao, resultado,
+                                    d.duracao_ms / 1000 if d.duracao_ms is not None else None, motivo)
+        op.registrar({"status": d.status, "modo": d.modo, "duracao_ms": d.duracao_ms, "resultado": resultado,
+                      "status_agente": (d.resultado or {}).get("status"), "motivo_falha": motivo},
+                     resultado=resultado, erro=f"{destino}: {motivo}" if motivo else None)
+    return d
+
+
+def _classificar(d: Despacho) -> tuple[str, str | None]:
+    """(resultado, motivo da falha de comunicação) para métricas; não muda o Despacho."""
+    if d.status == "AGUARDANDO":
+        return "aguardando", None
+    if d.status == "RESPONDIDA":
+        return ("ok" if d.ok else "erro_agente"), None
+    erro = d.erro or ""
+    if "ainda não se cadastrou" in erro:
+        return "falha", "nao_cadastrado"
+    if "não está aprovado" in erro:
+        return "falha", "nao_aprovado"
+    if erro.startswith("Sem contato"):
+        if erro.endswith(("(ConnectTimeout)", "(ReadTimeout)", "(WriteTimeout)", "(PoolTimeout)", "(TimeoutException)")):
+            return "falha", "timeout"
+        return "falha", "rede"
+    if "respondeu HTTP" in erro:
+        return "falha", "http"
+    if erro.startswith("RESULTADO inválido"):
+        return "falha", "resultado_invalido"
+    return "falha", "outro"
+
+
+def _despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso: int | None = None,
+               thread_id: str | None = None, registro_inicial: dict | None = None, teste: bool = False) -> Despacho:
     destino = ACOES[acao][0]
     ctx = Contexto(**{"canal": "portal", "data_hora": tempo.agora(), **contexto})
     t = nova_tarefa(acao, contexto=ctx, payload=payload or {}, id_caso=id_caso, thread_id=thread_id,
@@ -84,8 +127,13 @@ def despachar(acao: str, *, contexto: dict, payload: dict | None = None, id_caso
     resposta = None
     for tentativa in range(1 + max(0, ag["tentativas"] or 0)):
         try:
-            with httpx.Client(timeout=ag["tempo_limite_s"] or 60, verify=verificar, transport=transporte) as cli:
-                resposta = cli.post(f"{cadastro.url_base(ag)}/tarefas", json=tarefa, headers=headers)
+            with obs.operacao(f"A0 · HTTP para {destino}", metrica=None,
+                              entrada={"destino": destino, "tentativas": tentativa + 1}) as tentativa_obs:
+                headers_tentativa = {**headers, **obs.cabecalhos_rastreamento()}
+                with httpx.Client(timeout=ag["tempo_limite_s"] or 60, verify=verificar, transport=transporte) as cli:
+                    resposta = cli.post(f"{cadastro.url_base(ag)}/tarefas", json=tarefa, headers=headers_tentativa)
+                tentativa_obs.registrar({"status_http": resposta.status_code},
+                                        erro=f"HTTP {resposta.status_code}" if resposta.status_code >= 400 else None)
             break
         except httpx.TransportError as exc:  # erro de rede: repete com o mesmo id_mensagem
             d.erro = f"Sem contato com o {destino} ({exc.__class__.__name__})"

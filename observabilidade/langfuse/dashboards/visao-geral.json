@@ -1,0 +1,314 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "SINERGIA: VISÃO GERAL",
+  "description": "Execuções e consumo no projeto e período selecionados.",
+  "widgets": [
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Observações raiz",
+        "description": "Aproxima o total de traces pela contagem de suas observações raiz.",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "isRootObservation",
+            "type": "boolean",
+            "operator": "=",
+            "value": true
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Observações raiz ao longo do tempo",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "isRootObservation",
+            "type": "boolean",
+            "operator": "=",
+            "value": true
+          }
+        ],
+        "chartType": "LINE_TIME_SERIES",
+        "chartConfig": {
+          "type": "LINE_TIME_SERIES"
+        }
+      },
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Chamadas ao LLM",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Erros de observação",
+        "description": "Uma trace pode conter mais de uma observação com erro.",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "level",
+            "type": "string",
+            "operator": "=",
+            "value": "ERROR"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 6,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens de entrada",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "inputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens de saída",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "outputTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 12,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Tokens totais",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Custo estimado (USD)",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalCost",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "string",
+            "operator": "=",
+            "value": "GENERATION"
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 6,
+      "y": 18,
+      "x_size": 6,
+      "y_size": 6
+    },
+    {
+      "type": "widget",
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 1,
+        "minVersion": 2,
+        "name": "Latência média da observação raiz",
+        "description": "",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "avg"
+          }
+        ],
+        "filters": [
+          {
+            "column": "isRootObservation",
+            "type": "boolean",
+            "operator": "=",
+            "value": true
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        }
+      },
+      "x": 0,
+      "y": 24,
+      "x_size": 6,
+      "y_size": 6
+    }
+  ]
+}

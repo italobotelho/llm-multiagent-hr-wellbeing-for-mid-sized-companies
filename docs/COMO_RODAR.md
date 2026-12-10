@@ -111,6 +111,10 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | `make teste-integracao` | `uv run pytest testes/integracao` | A0 + agentes, permissões, painéis, chat do RH |
 | `make teste-e2e` | `uv run pytest testes/e2e` | Roteiros 1–9 |
 | `make teste-tela` | — | Opcional; não incluído (ver DECISOES) |
+| `make obs-up` / `obs-down` / `obs-status` / `obs-logs` | Compose de `observabilidade/` | Sobe/para **só** a observabilidade (Langfuse, Prometheus, Grafana, cAdvisor) |
+| `make obs-ligar` / `obs-desligar` | edita `observabilidade/.env.instrumentacao` e recria A0/agentes | Liga/desliga métricas e traces |
+| `make tudo-obs` | `make up agentes obs-up obs-ligar` | Sistema completo com observabilidade |
+| `make obs-verificar` / `teste-obs` | `observabilidade/verificar.sh` / pytest | Confere a observabilidade (guia: `tools-agent-ops.md`) |
 
 ## Endereços
 
@@ -121,3 +125,6 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | Mailpit | <http://localhost:8025> | — |
 | Adminer | <http://localhost:8080> | servidor `db`, usuário `admin`, senha `1234`, banco `sinergia` |
 | API do A0 | <http://localhost:8000/docs> | — |
+| Langfuse (opcional) | <http://localhost:3000> | `admin@sinergia2.local` + senha em `observabilidade/.env` |
+| Grafana (opcional) | <http://localhost:3001> | `admin` + senha em `observabilidade/.env` |
+| Prometheus (opcional) | <http://localhost:9090> | — |

@@ -1,0 +1,6 @@
+modules:
+  saude_http:
+    prober: http
+    timeout: 4s
+    http:
+      follow_redirects: false

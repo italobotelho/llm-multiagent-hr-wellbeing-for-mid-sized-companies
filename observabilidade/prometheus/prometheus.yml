@@ -1,0 +1,50 @@
+# Prometheus do SinergIA 2: coleta pela rede interna do Docker (nada de /metrics publicado no host).
+# A0 e agentes expõem métricas na porta interna 9464 (pacote sinergia_observabilidade, OBS_METRICAS=1).
+# Rótulos de alvo: "componente" (A0..A3) e "camada" — nomes escolhidos para não colidir com os labels das métricas.
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: sinergia-a0
+    static_configs:
+      - targets: ["a0:9464"]
+        labels: { componente: A0, camada: nucleo }
+
+  - job_name: sinergia-a1
+    static_configs:
+      - targets: ["a1-sinergia:9464"]
+        labels: { componente: A1, camada: agente }
+
+  - job_name: sinergia-a2
+    static_configs:
+      - targets: ["a2-sinergia:9464"]
+        labels: { componente: A2, camada: agente }
+
+  - job_name: sinergia-a3
+    static_configs:
+      - targets: ["agente-a3:9464"]
+        labels: { componente: A3, camada: agente }
+
+  # Alvos da própria observabilidade
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: { componente: prometheus, camada: observabilidade }
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+        labels: { componente: grafana, camada: observabilidade }
+
+  - job_name: cadvisor
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels: { componente: cadvisor, camada: observabilidade }
+    metric_relabel_configs:
+      # só o necessário para o painel de infraestrutura (CPU, memória, rede e presença dos contêineres)
+      - source_labels: [__name__]
+        regex: "container_(cpu_usage_seconds_total|memory_working_set_bytes|memory_usage_bytes|spec_memory_limit_bytes|network_receive_bytes_total|network_transmit_bytes_total|last_seen|start_time_seconds|oom_events_total)|machine_(cpu_cores|memory_bytes)|cadvisor_version_info"
+        action: keep
