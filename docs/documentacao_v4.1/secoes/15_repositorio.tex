@@ -3,7 +3,7 @@
 
 \subsection{Repositório principal e organização das frentes paralelas}
 
-O \textbf{repositório de entrega e consolidação v4.2/v4.2.1 da plataforma SinergIA} --- concentrando o Orquestrador~A0, portal web, PostgreSQL~16, contratos \texttt{sinergia/1}, composição Docker, CI/CD, observabilidade opcional e snapshots integrados de A1 e A2 na branch \texttt{main} --- é:
+O \textbf{repositório de entrega e consolidação v4.2--v4.2.2 da plataforma SinergIA} --- concentrando o Orquestrador~A0, portal web, PostgreSQL~16, contratos \texttt{sinergia/1}, composição Docker, CI/CD, observabilidade opcional e snapshots integrados de A1 e A2 na branch \texttt{main} --- é:
 \begin{quote}
     \textbf{\url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main}}
 \end{quote}
@@ -20,7 +20,7 @@ Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios d
         \toprule
         \textbf{Repositório e papel} & \textbf{Entregas consolidadas (contagem revalidada)} \\
         \midrule
-        \textbf{[ENTREGA v4.2.1 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main} &
+        \textbf{[ENTREGA v4.2.2 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/main} &
         Orquestrador~A0 (portal HTMX/Tailwind~4, grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler, Chat RH, dashboards $k \ge 5$, PostgreSQL com 8 schemas / 62 tabelas nas 11 migrações \texttt{0001}--\texttt{0011} / 11 visões / 7 papéis), A1 endurecido e A2 com RAG/SQL/F6/F7 alinhados + observabilidade opcional (Langfuse/Prometheus/Grafana/cAdvisor), simulador A3, suítes automatizadas (unitários A0, A1 offline, A2 c/ \textit{hold-out} e contrafactuais, banco) e CI GitHub Actions (\texttt{ruff check} + \texttt{ruff format}). \\
         \addlinespace
         \textit{[Frente paralela A1 --- Recepção]} \newline \url{https://github.com/italobotelho/sinergia-a1} &
@@ -30,7 +30,7 @@ Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios d
         Evolução especializada do Agente~A2 (\texttt{a2.responder}, \texttt{a2.orientar\_epi} exposta e \texttt{a2.acompanhar\_afastamento} restrita a \texttt{retorno}, RAG sobre 190 Q\&As com MiniLM 384d + BM25 + RRF + MMR, guardrails pré/pós, \textit{hold-out} 28 itens e contrafactuais PT-BR). \\
         \addlinespace
         \textit{[Base histórica --- Pesquisa e RAG inicial]} \newline \url{https://github.com/tiagotff/residencia-sinergia} &
-        Base inicial contendo a pesquisa exploratória ($N = 42$ no registro arquivado no NotebookLM), diagramas arquiteturais e subsistema RAG base (87 testes). \\
+        Base inicial contendo a pesquisa exploratória ($N = 44$ no registro consolidado de 09/11/2026), diagramas arquiteturais e subsistema RAG base (87 testes). \\
         \bottomrule
     \end{tabularx}
 \end{table}
