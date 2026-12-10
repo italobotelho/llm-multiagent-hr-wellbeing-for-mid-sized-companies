@@ -15,14 +15,15 @@ O roteiro de evolução após esta consolidação organiza-se na ordem canônica
     \item \textbf{Orquestrador A0 e Agente A1:}
     \begin{itemize}
         \item Após a conclusão do benchmark Groq v4.1 nos fluxos sintéticos e de roteamento, ampliar a medição futura para CER/WER em amostra clínica real autorizada e calibração ECE do limiar $0{,}80$, além de validar em Compose com PostgreSQL vivo (\texttt{orquestracao.chamada\_llm});
-        \item Parametrizar o nome/segmento da empresa a partir de \texttt{cadastro.empresa} em \texttt{llm.py} e e-mails, habilitar TLS/HTTPS e trocar credenciais \texttt{.env.example} em produção;
-        \item Sincronizar no snapshot integrado do A1 a retentativa guiada 2$\times$ e o bloqueio de espelho da frente paralela \texttt{sinergia-a1}, avaliando \texttt{exigir\_profissional=True} em \texttt{validador.py} e pré-processamento visual pré-RapidOCR.
+        \item Parametrizar o nome/segmento da empresa a partir de \texttt{cadastro.empresa} em \texttt{llm.py} e e-mails, habilitar TLS/HTTPS, trocar credenciais \texttt{.env.example} em produção e implementar bloqueio de feriados (\texttt{cadastro.feriado}) e escalas \texttt{6x1}/\texttt{12x36} em \path{servicos/a0/entrega/servico.py} conforme CLT arts.~59-A, 67, 70 e 73~\cite{brasil1943clt};
+        \item Sincronizar no snapshot integrado do A1 a retentativa guiada 2$\times$ e o bloqueio de espelho da frente paralela \texttt{sinergia-a1}, e avaliar pré-processamento visual pré-RapidOCR (mantendo \texttt{exigir\_profissional=False} com escalonamento obrigatório via \path{registro\_a0.py} conforme Decisão~4).
     \end{itemize}
 
     \item \textbf{Agente A2:}
     \begin{itemize}
-        \item Homologar formalmente as 4 bases normativas pelo RH/TST (mantendo \texttt{RAG\_EXIGIR\_APROVACAO=1} ativo em produção), publicar a v1.2 de \texttt{direitos\_beneficios} com a escala 5x2 (EC~141/2026~\cite{brasil2026ec141}) e carregar a camada \texttt{procedimentos} (F3) na implantação piloto;
-        \item Após o benchmark \texttt{MiniLM} + Groq v4.1 sobre \path{holdout_rag_28.json}, executar avaliação semântica RAGAs~\cite{es2024ragas} com cota Groq dedicada (sem retenção de 8.000~TPM).
+        \item Homologar formalmente as 4 bases normativas pelo RH/TST via \path{scripts/homologar\_bases\_a2.py} (mantendo \texttt{RAG\_EXIGIR\_APROVACAO=1} ativo), publicar a v1.2 de \texttt{direitos\_beneficios} com a escala 5x2 (EC~141/2026~\cite{brasil2026ec141}) e carregar a camada \texttt{procedimentos} (F3) na implantação piloto;
+        \item Após o benchmark \texttt{MiniLM} + Groq v4.1 e avaliação \textit{workshop\_RAG} sobre \path{holdout_rag_28.json}, unificar o armazenamento vetorial em \texttt{StorePGVector} no Compose, avaliar \textit{reranking} pós-RRF para consultas transversais e executar avaliação semântica RAGAS~\cite{es2024ragas} em suíte offline periódica;
+        \item Em \textbf{próxima fase (fora do escopo do MVP)}, implementar o disparo agendado de micro-pausas (\texttt{a2.gerar\_lembretes}, F1) e o recomendador de benefícios por Rede Neural~1 (\texttt{a2.recomendar\_beneficios}, F2) após auditoria prévia de \textit{fairness}.
     \end{itemize}
 
     \item \textbf{Testes moderados com usuários reais (P0):}

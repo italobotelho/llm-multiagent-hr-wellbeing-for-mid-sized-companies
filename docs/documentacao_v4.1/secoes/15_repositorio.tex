@@ -21,7 +21,7 @@ Durante a Residência Tecnológica, frentes paralelas mantiveram repositórios d
         \textbf{Repositório e papel} & \textbf{Entregas consolidadas (contagem revalidada)} \\
         \midrule
         \textbf{[ENTREGA v4.1 --- Plataforma Integrada]} \newline \url{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41} &
-        Orquestrador~A0 (portal HTMX/Tailwind~4, grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler, Chat RH, dashboards $k \ge 5$, PostgreSQL com 8 schemas / 62 tabelas nas 10 migrações / 11 visões / 7 papéis), A1 endurecido e A2 com RAG/SQL/F6/F7 alinhados, simulador A3, suítes automatizadas (78 unitários A0, 77 A1 offline / 79 c/ Groq e 116 A2 incl.\ \textit{hold-out} e contrafactuais) e CI GitHub Actions (\texttt{ruff check} + \texttt{ruff format}). \\
+        Orquestrador~A0 (portal HTMX/Tailwind~4, grafo LangGraph de 11 nós, 9 estados, 7 jobs APScheduler, Chat RH, dashboards $k \ge 5$, PostgreSQL com 8 schemas / 62 tabelas nas 11 migrações \texttt{0001}--\texttt{0011} / 11 visões / 7 papéis), A1 endurecido e A2 com RAG/SQL/F6/F7 alinhados + observabilidade opcional (Langfuse/Prometheus/Grafana/cAdvisor), simulador A3, suítes automatizadas (unitários A0, A1 offline, A2 c/ \textit{hold-out} e contrafactuais, banco) e CI GitHub Actions (\texttt{ruff check} + \texttt{ruff format}). \\
         \addlinespace
         \textit{[Frente paralela A1 --- Recepção]} \newline \url{https://github.com/italobotelho/sinergia-a1} &
         Evolução especializada do Agente~A1 (PyMuPDF/RapidOCR, \texttt{ChatGroq}, validação CID-10/CID-11 com WHO ICD 2 níveis, RLS, fluxo 4A/4B, retentativa guiada 2$\times$, trava antifraude e baterias sintéticas). \\
@@ -59,7 +59,7 @@ A Tabela~\ref{tab:anexos-digitais} indexa os artefatos técnicos completos nos r
         \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/docs/contratos}{docs/contratos/} \\
         \addlinespace
         Banco de Dados e RBAC &
-        10 migrações SQL (62 tabelas, 11 visões), 7 papéis RBAC e dicionário &
+        11 migrações SQL (62 tabelas, 11 visões), 7 papéis RBAC e dicionário &
         \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/tree/feat/auditoria-p0-p1-groq-v41/db/migracoes}{db/migracoes/} \newline
         \href{https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies/blob/feat/auditoria-p0-p1-groq-v41/db/permissoes.sql}{permissoes.sql} \\
         \addlinespace

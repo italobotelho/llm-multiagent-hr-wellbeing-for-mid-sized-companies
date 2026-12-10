@@ -41,7 +41,13 @@ uv run python scripts/homologar_bases_a2.py --confirmar --responsavel "RH Demo"
 make agentes       # A1-Sinergia, A2-Sinergia e A3 simulado
 ```
 
-A imagem padrão do A2 (`Dockerfile.integracao` / `Dockerfile` com `A2_PRECARREGAR_EMBEDDINGS=1`) pré-empacota o modelo `paraphrase-multilingual-MiniLM-L12-v2` (~0,93 GB extras na imagem), e o `/saude` responde HTTP `503` até a conclusão do carregamento no startup. Para homologar diretamente no volume `a2_indice` dentro do Compose, execute:
+A imagem padrão do A2 (`Dockerfile.integracao` / `Dockerfile` com `A2_PRECARREGAR_EMBEDDINGS=1` para demonstração imediata sem *timeout* de *cold start*) pesa **~3,07 GB** por já embutir o modelo `paraphrase-multilingual-MiniLM-L12-v2`, e `/saude` responde HTTP `503` até a conclusão do carregamento no startup. Caso prefira reduzir a imagem para **~2,14 GB** e baixar os pesos apenas na primeira inicialização (persistidos no volume `a2_embeddings`), faça o build com:
+
+```bash
+docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml build --build-arg A2_PRECARREGAR_EMBEDDINGS=0 a2-sinergia
+```
+
+Quanto à ordem de subida entre os projetos Compose: `docker-compose.yml` garante `a0` após `db` (`service_healthy`), `db-init` (`service_completed_successfully`) e `mailpit` (`service_healthy`); em seguida suba `make a2-indice` e `make agentes` (em que `a2-sinergia` usa `start_period: 120s`, `retries: 20` para o warm-up dos embeddings); e, opcionalmente, `make obs-up` (com `grafana` após `prometheus` `service_healthy`). Para homologar as 4 bases diretamente no volume `a2_indice` dentro do Compose mantendo `RAG_EXIGIR_APROVACAO=1`, execute:
 
 ```bash
 docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml run --rm --no-deps -v "$PWD/scripts:/scripts:ro" a2-console python /scripts/homologar_bases_a2.py --indice /app/indice_local/indice.json --responsavel "RH Demo" --confirmar

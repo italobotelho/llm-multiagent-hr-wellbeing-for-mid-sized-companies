@@ -3,7 +3,7 @@
 Sistema multiagente de gestão de atestados, afastamentos e bem-estar do trabalhador (instância de demonstração na empresa **fictícia**
 Metalúrgica Horizonte S.A., Campinas, SP). Esta construção reúne o **banco PostgreSQL com dados fictícios**, o orquestrador **A0**
 com o portal web único, a composição integrada dos agentes reais **A1-Sinergia** (recepção de atestados com OCR + FastAPI autenticado)
-e **A2-Sinergia** (bem-estar e orientação via RAG híbrido F1–F7), o simulador determinístico **A3** (`agente-a3`) e a camada opcional
+e **A2-Sinergia** (bem-estar e orientação via RAG híbrido sobre pausas, benefícios, saúde e EPIs via `a2.responder`, além de F6/F7 restrita ao retorno; F1 agendado e F2 recomendação/Rede Neural 1 ficam **fora do escopo do MVP, próxima fase**), o simulador determinístico **A3** (`agente-a3`) e a camada opcional
 de **observabilidade** (Langfuse + OpenTelemetry + Prometheus + Grafana). Os simuladores de A1 e A2 permanecem apenas nos perfis opcionais `retorno-a1` e `retorno-a2`.
 
 > ⚠️ **Só desenvolvimento.** As senhas `1234`, a `CHAVE_MESTRA` e o `SEGREDO_SESSAO` do `.env.example` são públicas.

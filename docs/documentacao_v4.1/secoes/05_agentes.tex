@@ -33,7 +33,7 @@ As Subseções~\ref{sec:a0} a~\ref{sec:a3} documentam os agentes na ordem canôn
     \item \textbf{Autenticação e sigilo em \texttt{api.py}:} a rota \texttt{POST /executar} passa a exigir token Bearer obrigatório (\texttt{A1\_API\_TOKEN}, retornando HTTP~401 quando ausente/inválido), e os 13 cabeçalhos HTTP \texttt{X-Sinergia-Cid-*} foram removidos da resposta evitando exposição de doença em logs ou vazamento cruzado;
     \item \textbf{Contenção contra \textit{path traversal} em \texttt{ocr.py}:} \texttt{\_resolver\_arquivo()} restringe a leitura estritamente ao diretório de storage permitido (ou ao diretório temporário controlado via \texttt{ContextVar} em \texttt{api\_a0.py} e \texttt{A1\_AMOSTRA\_TESTE}), bloqueando acessos fora do storage via \texttt{cwd} ou diretório temporário global em produção (permitindo \texttt{tempfile.gettempdir()} apenas com \texttt{A1\_PERMITIR\_TMP\_TESTE=1} em testes);
     \item \textbf{Mascaramento PII pré-Groq e \textit{grounding} pós-LLM:} \texttt{prompts.py} aplica \texttt{mascarar\_pii\_texto()} (alinhado ao A0 em CPF com espaços, e-mail, telefone sem falso positivo em protocolos de 8 dígitos e CID rotulado/isolado) antes do envio ao Groq em extração e em \texttt{a1.conversar}, enquanto \texttt{extrator\_llm.py} (\texttt{\_validar\_grounding\_contra\_ocr()}) zera números de CRM, CIDs e datas estruturadas (validando dia, mês e ano quando explícito) que não possuam lastro no \texttt{texto\_ocr} bruto;
-    \item \textbf{Pendência remanescente de frente clínica:} permanecem como evoluções de médio prazo sincronizar a retentativa guiada 2$\times$ e a trava de espelho da frente externa \texttt{sinergia-a1} no snapshot integrado e avaliar \texttt{exigir\_profissional=True} por padrão em \texttt{validador.py}.
+    \item \textbf{Pendência e decisão clínica (\texttt{exigir\_profissional=False}):} mantém-se \texttt{exigir\_profissional=False} em \texttt{validador.py} por decisão explícita de projeto para não bloquear o fluxo de baixa confiança ($< 0{,}8$), pois o caminho integrado (\texttt{registro\_a0.py}) já encaminha todo atestado sem profissional ao RH (\texttt{EM\_VALIDACAO\_RH} / \texttt{PRECISA\_HUMANO}); permanece como evolução futura sincronizar a retentativa guiada 2$\times$ e a trava de espelho da frente externa \texttt{sinergia-a1}.
 \end{enumerate}
 
 % ============================================================================
@@ -51,9 +51,9 @@ As Subseções~\ref{sec:a0} a~\ref{sec:a3} documentam os agentes na ordem canôn
         \toprule
         \textbf{\#} & \textbf{Funcionalidade} & \textbf{Comportamento efetivo e estado atual} & \textbf{Gatilho / Maturidade} \\
         \midrule
-        F1 & Pausas e ergonomia & Orientações NR-17~\cite{mte_nr17} integradas via \texttt{a2.responder}. A ação \texttt{a2.gerar\_lembretes} devolve \texttt{ACAO\_NAO\_IMPLEMENTADA} & Chat: \textbf{Implementado} \newline Agenda: \textbf{Não impl.} \\
+        F1 & Pausas e ergonomia & Orientações NR-17~\cite{mte_nr17} integradas via \texttt{a2.responder}. A ação agendada \texttt{a2.gerar\_lembretes} é \textbf{fora do escopo do MVP (próxima fase)} e devolve \texttt{ACAO\_NAO\_IMPLEMENTADA} & Chat: \textbf{Implementado} \newline Agenda: \textbf{Fora do MVP (próx.\ fase)} \\
         \addlinespace
-        F2 & Direitos e benefícios & CLT e Lei~15.371/2026~\cite{senado2026licencapaternidade} na v1.1 (escala 5x2 EC~141/2026~\cite{brasil2026ec141} planejada na v1.2). A ação \texttt{a2.recomendar\_beneficios} devolve \texttt{ACAO\_NAO\_IMPLEMENTADA} & Chat: \textbf{Implementado} \newline Recom.: \textbf{Não impl.} \\
+        F2 & Direitos e benefícios & CLT e Lei~15.371/2026~\cite{senado2026licencapaternidade} na v1.1 (escala 5x2 EC~141/2026~\cite{brasil2026ec141} planejada na v1.2). A ação \texttt{a2.recomendar\_beneficios} (Rede Neural~1) é \textbf{fora do escopo do MVP (próxima fase)} & Chat: \textbf{Implementado} \newline Recom.: \textbf{Fora do MVP (próx.\ fase)} \\
         \addlinespace
         F3 & Procedimentos e treinamentos & Camada extensível \texttt{procedimentos} sem carga padrão; sem documento corporativo, retorna \texttt{PRECISA\_HUMANO} para abertura de conversa com RH & Chat: \textbf{Implementado} \newline POPs: \textbf{Extensível} \\
         \addlinespace
@@ -85,7 +85,7 @@ As Subseções~\ref{sec:a0} a~\ref{sec:a3} documentam os agentes na ordem canôn
         \addlinespace
         \textbf{A1} & \texttt{a1.conversar}, \texttt{a1.processar\_documento}, \texttt{a1.confirmar}, \texttt{a1.registrar\_formulario}, \texttt{a1.aplicar\_decisao\_rh}, \texttt{a1.registrar\_baixa\_fisica}; API clínica \path{/executar} (Bearer) e \path{/health} & FastAPI, PyMuPDF, RapidOCR, Pydantic + JSON Schema, PostgreSQL (\texttt{a1\_recepcao}), API WHO ICD opcional e Streamlit \\
         \addlinespace
-        \textbf{A2} & \texttt{a2.responder} (F1--F5), \texttt{a2.orientar\_epi} (F6, exposta no cartão), \texttt{a2.acompanhar\_afastamento} (F7 restrita a \texttt{retorno}); futuras \texttt{a2.gerar\_lembretes} e \texttt{a2.recomendar\_beneficios} (\texttt{ACAO\_NAO\_IMPLEMENTADA}) & FastAPI, \texttt{sentence-transformers} (MiniLM-L12-v2, 384d) + BM25 + RRF/MMR, SQLite (cache 24~h / \texttt{a2\_interacao}), PostgreSQL (\texttt{a2\_bem\_estar}), Console React \\
+        \textbf{A2} & \texttt{a2.responder} (F1--F5), \texttt{a2.orientar\_epi} (F6, exposta no cartão), \texttt{a2.acompanhar\_afastamento} (F7 restrita a \texttt{retorno}); fora do MVP (próxima fase): \texttt{a2.gerar\_lembretes} e \texttt{a2.recomendar\_beneficios} & FastAPI, \texttt{sentence-transformers} (MiniLM-L12-v2, 384d) + BM25 + RRF/MMR, SQLite (cache 24~h / \texttt{a2\_interacao}), PostgreSQL (\texttt{a2\_bem\_estar}), Console React \\
         \addlinespace
         \textbf{A3} & Simulador JSON: \texttt{a3.abrir\_acompanhamento}, \texttt{a3.avisar\_evento}, \texttt{a3.verificar\_caso}, \texttt{a3.rotina\_diaria}, \texttt{a3.consultar\_dados}, \texttt{a3.consultar\_alertas} & FastAPI determinístico (sem LLM; evolução futura planejada para Acolhimento Pós-Retorno real) \\
         \bottomrule
@@ -145,7 +145,7 @@ No ambiente integrado atual, \texttt{agente-a3} opera como simulador JSON determ
         \textbf{A1} &
         Bearer auth em \path{/executar} (sem headers CID); contenção storage em \texttt{ocr.py}; PII pré-Groq; \textit{grounding} pós-LLM; MIME/tamanho/páginas/\texttt{SHA-256}; OCR $< 0{,}30$; limiar $0{,}80$; HITL obrigatório; baixa \texttt{rh}/\texttt{admin}; \texttt{NAO\_AUTORIZADO} &
         Anti-injection e vedação LGPD de pedir sintomas/CID em \texttt{a1.conversar} &
-        \texttt{exigir\_profissional=False} padrão em \texttt{validador.py}; sincronizar 2$\times$ retry/trava de espelho da frente externa \texttt{sinergia-a1} \\
+        \texttt{exigir\_profissional=False} decidido (\texttt{registro\_a0.py} envia ausência de profissional ao RH como \texttt{EM\_VALIDACAO\_RH}); pendente sincronizar 2$\times$ retry/trava de espelho de \texttt{sinergia-a1} \\
         \addlinespace
         \textbf{A2} &
         Sanitização + 1.500~chars; crise sem LLM; 13 regras \textit{injection}; terceiros; CPF/CID/e-mail/tel.; JSON/IDs/números/clínico/punitivo; extrativo; fundamentação lexical; \texttt{RAG\_EXIGIR\_APROVACAO=1} padrão; F7 restrito a \texttt{retorno}; SQL alinhado &
