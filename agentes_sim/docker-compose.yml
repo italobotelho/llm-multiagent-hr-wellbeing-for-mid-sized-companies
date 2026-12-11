@@ -59,6 +59,7 @@ services:
       PORTA: "8101"
       A1_HOST_PUBLICO: a1-sinergia
       A1_MODO_LLM: ${A1_MODO_LLM:-mock}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       A1_DATABASE_DSN: ${A1_DATABASE_DSN:-host=db dbname=${DB_NOME:-sinergia} user=a1_recepcao}
       A1_DATABASE_PASSWORD: ${A1_DATABASE_PASSWORD:-${SENHA_PAPEIS:-1234}}
       A1_ARQUIVO_TOKEN: /var/lib/sinergia-a1/token
@@ -106,6 +107,7 @@ services:
       A2_PORTA_PUBLICA: "8102"
       A2_ESTADO_API: /app/dados/api_a0.sqlite3
       DATABASE_URL: postgresql+psycopg://a2_bem_estar:${SENHA_PAPEIS:-1234}@db:5432/${DB_NOME:-sinergia}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       RAG_EXIGIR_APROVACAO: ${RAG_EXIGIR_APROVACAO:-1}
       RAG_REESCRITA: ${RAG_REESCRITA:-0}
     expose: ["8102"]

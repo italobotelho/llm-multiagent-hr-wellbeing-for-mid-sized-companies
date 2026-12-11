@@ -1,64 +1,98 @@
 # Checklist de Segurança e Publicação na LAN (Roteador Dedicado)
 
-Objetivo: expor **exclusivamente** a porta `8000` (Orquestrador A0) na rede Wi-Fi/LAN da turma (`~50` participantes), mantendo banco de dados, Mailpit, Adminer, A3, Langfuse, Grafana e Prometheus presos em `127.0.0.1`.
+> **Guia operacional completo do servidor da aula (pré-teste, execução e pós-teste):** consulte [GUIA_SERVIDOR_COLEGA.md](GUIA_SERVIDOR_COLEGA.md).
 
-## 1. Preparação das portas no Compose (`!override`)
+Objetivo: expor **exclusivamente** a porta `8000` (Orquestrador A0) na rede Wi-Fi/LAN da turma em **Groq real (A0, A1 e A2)**, mantendo PostgreSQL, Mailpit, Adminer, A3, Langfuse, Grafana e Prometheus presos em `127.0.0.1`.
 
-Sempre suba os serviços usando os arquivos `-f ...lan.yml` em conjunto:
+## 1. Preparação das portas no Compose (`!override`) e repasse de `GROQ_API_KEY`
+
+Sempre suba passando `--env-file .env --env-file agentes_sim/.env` para os agentes e usando os arquivos `-f ...lan.yml`:
 
 ```powershell
 # Núcleo (mantém só 8000 em 0.0.0.0; 8025, 1025, 8080 e 5432 em 127.0.0.1)
-docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
 
-# Agentes (prende 8101, 8102 e 8103 em 127.0.0.1)
-docker compose -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml up -d
+# Agentes (repassa GROQ_API_KEY a A1/A2 e prende 8101, 8102 e 8103 em 127.0.0.1)
+docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml up -d --build
 ```
 
-Verificação obrigatória antes de abrir a sala (confirma que **só `8000`** está fora de `127.0.0.1`):
+Verificação obrigatória antes de abrir a sala:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.lan.yml config
-docker compose -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml config
+docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml config
 ```
 
-## 2. Configuração do `.env` local (sem versionar)
+## 2. Configuração de `.env` antes do primeiro `db-init` (não versionar)
 
-Descubra o IP da interface conectada ao roteador dedicado (`ipconfig`) e ajuste no `.env` raiz (nunca versione `.env`):
+Descubra o IP real do host conectado ao roteador dedicado (`Get-NetIPAddress -AddressFamily IPv4` ou `ipconfig`) — nunca fixe IP de outra máquina — e ajuste **antes** da primeira subida do `db-init`:
 
-- `A0_URL_PUBLICA=http://<IP_LAN>:8000`
-- `RAG_EXIGIR_APROVACAO=1`
-- `RAG_REESCRITA=0`
-- Certifique-se de que as 4 bases PDF do A2 foram homologadas com `uv run python scripts/homologar_bases_a2.py`.
-- Observação sobre cookie de sessão: em HTTP LAN (`http://<IP_LAN>:8000`), `servicos/a0/autenticacao/rotas.py` (`_cookie_seguro`) só ativa `Secure` quando o esquema é HTTPS; evite configurar proxy HTTPS sem TLS real.
+- **`.env` raiz:**
+  - `A0_URL_PUBLICA=http://<IP_REAL_DO_COLEGA>:8000`
+  - `GROQ_API_KEY=<chave>`
+  - `SINERGIA_LLM_FALSO=0`
+  - *(Nota: `configuracao_inicial.py` só grava `GROQ_API_KEY` em `configuracao.integracao` se `chave_cifrada IS NULL`. Se a chave for inserida depois do primeiro `db-init`, salve/teste também em **Admin → Integrações**.)*
+- **`agentes_sim/.env`:**
+  - `GROQ_API_KEY=<mesma_chave>` *(ou deixe comentado ao usar `--env-file .env --env-file agentes_sim/.env`; nunca deixe vazio sem `#`)*
+  - `A1_MODO_LLM=groq` *(sem esta variável, o padrão do A1 é `mock`)*
+  - `RAG_EXIGIR_APROVACAO=1`
+  - `RAG_REESCRITA=0`
+- Homologue as 4 bases PDF do A2 mantendo `RAG_EXIGIR_APROVACAO=1` (ver passo A.4 de `GUIA_SERVIDOR_COLEGA.md`).
 
 ## 3. Rotação de senhas privilegiadas antes da aula
 
-Troque a senha padrão `1234` de `admin`, `rh`, `tst`, `auditor` e `gestor*` antes de ligar o roteador:
+Troque a senha padrão `1234` de `admin`, `rh`, `tst`, `auditor` e `gestor*` no servidor da aula antes de abrir o firewall:
 
 ```powershell
-# 1. Conferência sem escrita
-uv run python scripts/trocar_senhas_privilegiadas.py --dry-run
-
-# 2. Rotação interativa (não grava segredo no histórico do PowerShell)
-uv run python scripts/trocar_senhas_privilegiadas.py
+uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py --dry-run
+$env:DB_HOST = "127.0.0.1"
+uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py
 ```
 
 ## 4. Firewall do Windows (somente perfil Privado, porta TCP 8000)
 
-Execute em PowerShell com permissão de Administrador **somente após autorização** e garanta que a rede do roteador dedicado esteja marcada como **Privada** (não Pública):
+Execute em PowerShell Administrador **somente após conferir portas e senhas**, garantindo que a rede do roteador esteja no perfil **Privada**:
 
 ```powershell
-# Criar regra restrita à porta 8000 no perfil Private
 New-NetFirewallRule -DisplayName "SinergIA2 A0 LAN (8000)" `
   -Direction Inbound -Protocol TCP -LocalPort 8000 `
   -Action Allow -Profile Private
 
-# Para remover ao término da aula:
+# Remover imediatamente ao término da aula:
 # Remove-NetFirewallRule -DisplayName "SinergIA2 A0 LAN (8000)"
 ```
 
-## 5. Faixa segura de matrículas dos colegas
+## 5. Lista limpa de matrículas (filtrando férias e afastamento via SQL)
 
-Distribua exclusivamente matrículas da faixa **`10141` a `10400`** (IDs `1`–`140` são reservados para casos plantados, demonstrações e suítes de teste em `docs/BANCO.md`). Lista recomendada para o horário **16h30–19h00** em 3 ondas cadenciadas de ~17 participantes (senhas padrão de dev `1234` apenas para esses logins de colaborador):
+Nunca reutilize listas fixas que possam incluir colaboradores em férias ou afastamento na data de referência (`public.hoje_sistema()`) — por exemplo, `10143`, `10153`, `10166`, `10173`, `10183` e `10189` precisam ser filtradas diretamente contra `cadastro.ferias` e `afastamento.atestado`. Rode a consulta somente leitura direto no banco do servidor da aula:
 
-- Consulte e imprima os logins disponíveis diretamente em sessão somente leitura antes da sessão para validar email confirmado e aceite de privacidade inicial.
+```powershell
+docker compose exec -T db psql -U admin -d sinergia -c "
+BEGIN READ ONLY;
+SELECT u.login,
+       col.id_colaborador,
+       to_char(col.jornada_inicio, 'HH24:MI') || '-' || to_char(col.jornada_fim, 'HH24:MI') AS turno,
+       (u.aceitou_privacidade_em IS NULL) AS priv_pendente
+FROM cadastro.usuario u
+JOIN cadastro.colaborador col ON col.id_colaborador = u.id_colaborador
+WHERE u.perfil = 'COLABORADOR'
+  AND u.ativo = true
+  AND col.situacao = 'ATIVO'
+  AND col.id_colaborador BETWEEN 141 AND 400
+  AND col.email IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM cadastro.ferias f
+      WHERE f.id_colaborador = col.id_colaborador
+        AND f.situacao <> 'CANCELADA'
+        AND public.hoje_sistema() BETWEEN f.inicio AND f.fim
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM afastamento.atestado a
+      WHERE a.id_colaborador = col.id_colaborador
+        AND a.situacao_validacao <> 'REJEITADO'
+        AND public.hoje_sistema() BETWEEN a.inicio AND a.fim
+  )
+ORDER BY col.id_colaborador
+LIMIT 80;
+ROLLBACK;"
+```

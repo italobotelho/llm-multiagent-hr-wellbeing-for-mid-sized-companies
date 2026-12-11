@@ -183,3 +183,35 @@ def test_carregar_sqlite_a2_aceita_timestamp_naive_com_espaco(tmp_path: Path):
     )
     assert len(rows) == 1
     assert rows[0]["base"] == "direitos_beneficios"
+
+
+def test_formatar_resumo_markdown_inclui_secoes_e_tabela():
+    resumo = cons.calcular_metricas(
+        chamadas_llm=[
+            {
+                "funcao": "classificar_assunto",
+                "modelo": "openai/gpt-oss-20b",
+                "latencia_ms": 120,
+                "tokens_total": 200,
+                "custo_usd": 0.0001,
+                "custo_brl": 0.00058,
+                "erro": None,
+            }
+        ],
+        tarefas=[
+            {
+                "id_mensagem": "t1",
+                "acao": "a2.responder",
+                "destino": "A2",
+                "status": "RESPONDIDA",
+                "duracao_ms": 250.0,
+            }
+        ],
+        mensagens_bot=[{"id_conversa": 1, "autor": "A2", "qtd_fontes": 1, "tem_a2": True}],
+        respostas_pesquisa=[{"csat": "5", "sus_facilidade": "4", "concluiu": "Sim", "falhas": "nenhuma"}],
+    )
+    resumo["janela"] = {"inicio": "2026-12-11T16:30:00-03:00", "fim": "2026-12-11T19:00:00-03:00"}
+    md = cons.formatar_resumo_markdown(resumo)
+    assert "# Resumo Consolidado do Experimento" in md
+    assert "| A2 | 1 | 1 | 0 | 100.0% | 250.0 | 250.0 |" in md
+    assert "CSAT médio (1–5):** 5.0" in md

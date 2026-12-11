@@ -388,6 +388,80 @@ def carregar_csv_pesquisa(caminho: Path) -> list[dict[str, Any]]:
         return [dict(r) for r in csv.DictReader(fh)]
 
 
+def formatar_resumo_markdown(resumo: dict[str, Any]) -> str:
+    """Formata o consolidado numérico e qualitativo do experimento em Markdown enxuto."""
+    jan = resumo.get("janela") or {}
+    llm_a0 = resumo.get("llm_a0") or {}
+    tarefas = resumo.get("tarefas_agentes") or {}
+    qual = resumo.get("qualidade_e_jornada") or {}
+    pesq = resumo.get("pesquisa_turma") or {}
+    ragas = resumo.get("ragas_exportado")
+
+    linhas = [
+        "# Resumo Consolidado do Experimento com a Turma — SinergIA 2",
+        "",
+        f"- **Janela analisada:** `{jan.get('inicio', '-')}` até `{jan.get('fim', '-')}`",
+        f"- **Conversas ativas:** {qual.get('conversas_ativas', 0)} "
+        f"(taxa conclusão proxy: {qual.get('taxa_conclusao_jornada_proxy', 0.0):.1%})",
+        "",
+        "## Desempenho por Agente e Orquestração",
+        "",
+        f"- **Tarefas totais:** {tarefas.get('total', 0)} | "
+        f"**Sucesso geral:** {tarefas.get('taxa_sucesso_geral', 0.0):.1%} | "
+        f"**Latência média / P95:** {tarefas.get('latencia_media_geral_ms', 0.0)} ms / {tarefas.get('latencia_p95_geral_ms', 0.0)} ms",
+        "",
+        "| Agente | Tarefas | OK | Erro | Sucesso | Média (ms) | P95 (ms) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for ag, d in sorted((tarefas.get("por_agente") or {}).items()):
+        linhas.append(
+            f"| {ag} | {d.get('total', 0)} | {d.get('ok', 0)} | {d.get('erro', 0)} | "
+            f"{d.get('taxa_sucesso', 0.0):.1%} | {d.get('latencia_media_ms', 0.0)} | {d.get('latencia_p95_ms', 0.0)} |"
+        )
+    taxa_decl = pesq.get("taxa_conclusao_declarada")
+    taxa_decl_str = f"{taxa_decl:.1%}" if taxa_decl is not None else "n/d"
+    linhas.extend(
+        [
+            "",
+            "## LLM, Custos, Fallbacks e Citações",
+            "",
+            f"- **Chamadas LLM (A0):** {llm_a0.get('total_chamadas', 0)} "
+            f"(saltos/erros: {llm_a0.get('chamadas_com_erro_ou_salto', 0)}) | "
+            f"Tokens totais: {llm_a0.get('tokens_total', 0)}",
+            f"- **Latência LLM (A0) média / P95:** {llm_a0.get('latencia_media_ms', 0.0)} ms / "
+            f"{llm_a0.get('latencia_p95_ms', 0.0)} ms",
+            f"- **Custo total:** US$ {llm_a0.get('custo_usd_total', 0.0):.6f} / "
+            f"R$ {llm_a0.get('custo_brl_total', 0.0):.6f} "
+            f"(médio/interação: US$ {llm_a0.get('custo_medio_por_interacao_usd', 0.0):.6f})",
+            f"- **Distribuição de modelos (A0):** `{json.dumps(llm_a0.get('distribuicao_modelos') or {}, ensure_ascii=False)}`",
+            f"- **Citações válidas (A0 / A2):** {qual.get('taxa_citacao_valida_a0', 0.0):.1%} / "
+            f"{qual.get('taxa_citacao_valida_a2', 0.0):.1%} ({qual.get('total_interacoes_a2', 0)} interações A2)",
+            f"- **Taxa extrativa (A2):** {qual.get('taxa_modo_extrativo_a2', 0.0):.1%} | "
+            f"**Taxa fallback de modelo:** {qual.get('taxa_fallback_modelo', 0.0):.1%} "
+            f"({qual.get('eventos_fallback_modelo', 0)} eventos)",
+            "",
+            "## Avaliação da Turma (Etapa 6)",
+            "",
+            f"- **Respostas coletadas:** {pesq.get('respostas', 0)}",
+            f"- **CSAT médio (1–5):** {pesq.get('csat_medio') if pesq.get('csat_medio') is not None else 'n/d'}",
+            f"- **Facilidade / SUS curto (1–5):** {pesq.get('facilidade_sus_media') if pesq.get('facilidade_sus_media') is not None else 'n/d'}",
+            f"- **Conclusão declarada:** {taxa_decl_str}",
+        ]
+    )
+    falhas = pesq.get("falhas_inesperadas") or []
+    linhas.append("- **Falhas inesperadas relatadas:** " + ("; ".join(falhas) if falhas else "nenhuma"))
+    if ragas:
+        linhas.extend(
+            [
+                "",
+                "## Exportação RAGAS Offline",
+                "",
+                f"- **Arquivo:** `{ragas.get('arquivo')}` ({ragas.get('registros', 0)} registros)",
+            ]
+        )
+    return "\n".join(linhas) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Consolida médias do experimento da turma e exporta RAGAS JSONL."
@@ -399,6 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--csv-pesquisa", default=None, help="CSV opcional com respostas da Etapa 6.")
     parser.add_argument("--ragas-saida", default=None, help="Arquivo .jsonl de saída para RAGAS offline.")
     parser.add_argument("--resumo-json", default=None, help="Arquivo .json de saída do resumo consolidado.")
+    parser.add_argument("--resumo-md", default=None, help="Arquivo .md de saída com o resumo legível.")
     args = parser.parse_args(argv)
 
     t_ini = datetime.fromisoformat(args.inicio)
@@ -426,6 +501,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.resumo_json:
         Path(args.resumo_json).parent.mkdir(parents=True, exist_ok=True)
         Path(args.resumo_json).write_text(texto_json, encoding="utf-8")
+    if args.resumo_md:
+        Path(args.resumo_md).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.resumo_md).write_text(formatar_resumo_markdown(resumo), encoding="utf-8")
     print(texto_json)
     return 0
 
