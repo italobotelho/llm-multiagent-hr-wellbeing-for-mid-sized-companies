@@ -71,6 +71,13 @@ class LLMIndisponivel(Exception):
 
 class ClassificacaoAssunto(BaseModel):
     id_assunto: int | None = Field(description="id do assunto escolhido, ou null se nenhum serve")
+    id_assunto_secundario: int | None = Field(
+        default=None,
+        description=(
+            "id de um segundo assunto apenas se a mensagem pedir duas demandas de agentes distintos "
+            "(ex: enviar atestado e tirar dúvida de férias/EPI); null caso contrário"
+        ),
+    )
     confianca: float = Field(ge=0, le=1, description="confiança de 0 a 1")
     motivo: str = Field(description="uma frase curta explicando a escolha")
 
@@ -407,7 +414,11 @@ def classificar_assunto(texto: str, assuntos: list[dict]) -> tuple[Classificacao
     )
     sistema = (
         "Você classifica mensagens de funcionários de uma metalúrgica para o assistente SinergIA. "
-        "Escolha o assunto que melhor descreve a mensagem, entre a lista. Se nenhum servir, use id_assunto null. "
+        "Escolha o assunto principal (id_assunto), entre a lista. Se nenhum servir, use id_assunto null. "
+        "Só preencha id_assunto_secundario se a mensagem pedir claramente duas ações/dúvidas de agentes distintos "
+        "(ex.: enviar atestado E perguntar regra de férias/EPI, ou assunto de RH E dúvida normativa). "
+        "Se for apenas uma dúvida normativa sobre atestado (ex.: 'quem está de atestado perde férias?'), "
+        "escolha só o assunto de regras/férias e deixe id_assunto_secundario null. "
         "Responda só no formato pedido.\n\nAssuntos:\n" + lista
     )
     r = _chamar("classificar_assunto", ClassificacaoAssunto, sistema, texto)

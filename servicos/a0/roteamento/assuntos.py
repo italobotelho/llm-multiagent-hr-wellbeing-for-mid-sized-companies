@@ -64,12 +64,20 @@ def menu() -> list[dict]:
 
 def por_palavra(texto: str) -> tuple[dict, str] | None:
     """Primeiro assunto ativo (pela ordem) que tem uma palavra-chave no texto."""
+    achados = todos_por_palavra(texto)
+    return achados[0] if achados else None
+
+
+def todos_por_palavra(texto: str) -> list[tuple[dict, str]]:
+    """Todos os assuntos ativos distintos (pela ordem) que casam por palavra-chave no texto."""
     t = normalizar(texto)
+    encontrados: list[tuple[dict, str]] = []
     for a in ativos():
         for palavra, padrao in a["_padroes"]:
             if padrao.search(t):
-                return a, palavra
-    return None
+                encontrados.append((a, palavra))
+                break
+    return encontrados
 
 
 def palavras_repetidas() -> dict[str, list[str]]:
