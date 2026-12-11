@@ -19,6 +19,8 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -178,21 +180,8 @@ def calcular_metricas(
     n_fb_modelo_a2 = sum(1 for r in interacoes_a2 if "fallback modelo" in str(r.get("motivo") or ""))
     a2_com_fonte = sum(1 for r in interacoes_a2 if _tem_fontes_a2(r))
 
-    # 5. Micro-avaliação da turma (Etapa 6 CSV)
-    csats = [_para_float(r.get("csat")) for r in respostas_pesquisa]
-    csats_val = [x for x in csats if x is not None]
-    suss = [_para_float(r.get("sus_facilidade")) for r in respostas_pesquisa]
-    suss_val = [x for x in suss if x is not None]
-    concluiu_ok = sum(
-        1
-        for r in respostas_pesquisa
-        if str(r.get("concluiu") or "").strip().lower() in ("sim", "true", "1", "yes")
-    )
-    falhas_unicas: list[str] = []
-    for r in respostas_pesquisa:
-        txt = remover_dados_sensiveis(str(r.get("falhas") or "").strip())
-        if txt and txt.lower() not in ("nenhuma", "nao", "não", "-", "n/a") and txt not in falhas_unicas:
-            falhas_unicas.append(txt)
+    # 5. Micro-avaliação da turma (Google Forms oficial ou CSV simples legado)
+    pesquisa_resumo = _agregar_pesquisa_turma(respostas_pesquisa)
 
     interacoes_totais = max(n_tarefas, n_msgs, 1)
     n_fallbacks_llm = len(erros_llm) + n_fb_modelo_a2
@@ -235,15 +224,175 @@ def calcular_metricas(
             "eventos_fallback_modelo": n_fallbacks_llm,
             "taxa_fallback_modelo": round(n_fallbacks_llm / max(n_llm + n_a2, 1), 4),
         },
-        "pesquisa_turma": {
-            "respostas": len(respostas_pesquisa),
+        "pesquisa_turma": pesquisa_resumo,
+    }
+
+
+def _norm(texto: str) -> str:
+    s = unicodedata.normalize("NFKD", texto or "")
+    return "".join(c for c in s if not unicodedata.combining(c)).lower().strip()
+
+
+def _valor_coluna(row: dict[str, Any], *termos: str, excluir: tuple[str, ...] = ()) -> str | None:
+    for k, v in row.items():
+        kn = _norm(str(k))
+        if any(ex in kn for ex in excluir):
+            continue
+        if any(t in kn for t in termos):
+            s = str(v or "").strip()
+            return s or None
+    return None
+
+
+def _nota_facilidade(resposta: str | None) -> int | None:
+    if not resposta:
+        return None
+    n = _para_float(resposta)
+    if n is not None and 1.0 <= n <= 5.0:
+        return int(round(n))
+    rn = _norm(resposta)
+    if "nao consegui" in rn:
+        return 1
+    if "muito facil" in rn:
+        return 5
+    if "facil" in rn:
+        return 4
+    if any(t in rn for t in ("neutro", "medio", "mediano", "moderad", "razoavel", "mais ou menos")):
+        return 3
+    if "muito dificil" in rn:
+        return 2
+    if "dificil" in rn:
+        return 2
+    return None
+
+
+def _distribuicao(valores: list[str]) -> dict[str, dict[str, Any]]:
+    total = len(valores)
+    cont = Counter(valores)
+    return {k: {"contagem": c, "pct": round(c / total, 4) if total else 0.0} for k, c in cont.most_common()}
+
+
+def _agregar_pesquisa_turma(respostas: list[dict[str, Any]]) -> dict[str, Any]:
+    if not respostas:
+        return {
+            "formato": "vazio",
+            "respostas": 0,
+            "csat_medio": None,
+            "facilidade_sus_media": None,
+            "top2_box_facilidade": None,
+            "taxa_nao_consegui": None,
+            "taxa_conclusao_declarada": None,
+            "falhas_inesperadas": [],
+        }
+
+    # Detecta formato oficial do Google Forms ("Teste de Usabilidade – SinergIA") vs legado simples
+    eh_forms = any(
+        any(
+            t in _norm(str(k))
+            for t in (
+                "quao facil",
+                "agente testado",
+                "deixou claro",
+                "resolveu a tarefa",
+                "tom da comunicacao",
+            )
+        )
+        for r in respostas
+        for k in r
+    )
+    if not eh_forms:
+        csats_val = [x for r in respostas if (x := _para_float(r.get("csat"))) is not None]
+        suss_val = [x for r in respostas if (x := _para_float(r.get("sus_facilidade"))) is not None]
+        concluiu_ok = sum(
+            1
+            for r in respostas
+            if str(r.get("concluiu") or "").strip().lower() in ("sim", "true", "1", "yes")
+        )
+        falhas_unicas: list[str] = []
+        for r in respostas:
+            txt = remover_dados_sensiveis(str(r.get("falhas") or "").strip())
+            if txt and txt.lower() not in ("nenhuma", "nao", "não", "-", "n/a") and txt not in falhas_unicas:
+                falhas_unicas.append(txt)
+        return {
+            "formato": "legado_simples",
+            "respostas": len(respostas),
             "csat_medio": round(sum(csats_val) / len(csats_val), 2) if csats_val else None,
             "facilidade_sus_media": round(sum(suss_val) / len(suss_val), 2) if suss_val else None,
-            "taxa_conclusao_declarada": (
-                round(concluiu_ok / len(respostas_pesquisa), 4) if respostas_pesquisa else None
-            ),
+            "taxa_conclusao_declarada": round(concluiu_ok / len(respostas), 4),
             "falhas_inesperadas": falhas_unicas,
-        },
+        }
+
+    notas_q1: list[int] = []
+    q1_opcoes: list[str] = []
+    q2_clareza: list[str] = []
+    q3_resolucao: list[str] = []
+    q4_tom_lgpd: list[str] = []
+    q5_adocao: list[str] = []
+    agentes: list[str] = []
+    matriculas: list[str] = []
+    falhas_unicas_forms: list[str] = []
+
+    for r in respostas:
+        ag = _valor_coluna(r, "agente testado")
+        if ag:
+            agentes.append(ag)
+        part = _valor_coluna(r, "participante")
+        mat_match = re.search(r"\b10\d{3}\b", part or "")
+        mat = mat_match.group(0) if mat_match else None
+        if mat:
+            matriculas.append(mat)
+
+        v_q1 = _valor_coluna(r, "quao facil", "autonoma")
+        if v_q1:
+            q1_opcoes.append(v_q1)
+            nota = _nota_facilidade(v_q1)
+            if nota is not None:
+                notas_q1.append(nota)
+
+        v_q2 = _valor_coluna(r, "deixou claro", "estava acontecendo")
+        if v_q2:
+            q2_clareza.append(v_q2)
+
+        v_q3 = _valor_coluna(r, "resolveu a tarefa", "uteis e confiaveis")
+        if v_q3:
+            q3_resolucao.append(v_q3)
+
+        v_q4 = _valor_coluna(r, "tom da comunicacao", "tratamento dos dados")
+        if v_q4:
+            q4_tom_lgpd.append(v_q4)
+
+        v_q5 = _valor_coluna(r, "usaria o sinergia", "dia a dia")
+        if v_q5:
+            q5_adocao.append(v_q5)
+
+        v_q6 = _valor_coluna(r, "duvida, travamento", "atrito", "sugestao", "observacao")
+        if v_q6:
+            limpo = remover_dados_sensiveis(v_q6)
+            if limpo.lower() not in ("nenhuma", "nao", "não", "-", "n/a", "sem observacoes"):
+                rotulo = f"[{mat}] {limpo}" if mat else limpo
+                if rotulo not in falhas_unicas_forms:
+                    falhas_unicas_forms.append(rotulo)
+
+    n_q1 = len(notas_q1)
+    top2 = sum(1 for x in notas_q1 if x >= 4)
+    nao_conseguiu = sum(1 for x in notas_q1 if x == 1)
+    concluiu = sum(1 for x in notas_q1 if x >= 2)
+    return {
+        "formato": "google_forms_sinergia",
+        "respostas": len(respostas),
+        "participantes_identificados": len(set(matriculas)),
+        "csat_medio": None,
+        "facilidade_sus_media": round(sum(notas_q1) / n_q1, 2) if n_q1 else None,
+        "top2_box_facilidade": round(top2 / n_q1, 4) if n_q1 else None,
+        "taxa_nao_consegui": round(nao_conseguiu / n_q1, 4) if n_q1 else None,
+        "taxa_conclusao_declarada": round(concluiu / n_q1, 4) if n_q1 else None,
+        "agentes_testados": _distribuicao(agentes),
+        "q1_facilidade": _distribuicao(q1_opcoes),
+        "q2_clareza_status": _distribuicao(q2_clareza),
+        "q3_resolucao": _distribuicao(q3_resolucao),
+        "q4_tom_lgpd": _distribuicao(q4_tom_lgpd),
+        "q5_adocao": _distribuicao(q5_adocao),
+        "falhas_inesperadas": falhas_unicas_forms,
     }
 
 
@@ -420,6 +569,10 @@ def formatar_resumo_markdown(resumo: dict[str, Any]) -> str:
         )
     taxa_decl = pesq.get("taxa_conclusao_declarada")
     taxa_decl_str = f"{taxa_decl:.1%}" if taxa_decl is not None else "n/d"
+    top2 = pesq.get("top2_box_facilidade")
+    top2_str = f"{top2:.1%}" if top2 is not None else "n/d"
+    nao_cons = pesq.get("taxa_nao_consegui")
+    nao_cons_str = f"{nao_cons:.1%}" if nao_cons is not None else "n/d"
     linhas.extend(
         [
             "",
@@ -442,12 +595,24 @@ def formatar_resumo_markdown(resumo: dict[str, Any]) -> str:
             "",
             "## Avaliação da Turma (Etapa 6)",
             "",
-            f"- **Respostas coletadas:** {pesq.get('respostas', 0)}",
+            f"- **Respostas coletadas ({pesq.get('formato', 'n/d')}):** {pesq.get('respostas', 0)}",
             f"- **CSAT médio (1–5):** {pesq.get('csat_medio') if pesq.get('csat_medio') is not None else 'n/d'}",
-            f"- **Facilidade / SUS curto (1–5):** {pesq.get('facilidade_sus_media') if pesq.get('facilidade_sus_media') is not None else 'n/d'}",
+            f"- **Facilidade / autonomia média (1–5):** {pesq.get('facilidade_sus_media') if pesq.get('facilidade_sus_media') is not None else 'n/d'}",
+            f"- **Top-2 Box Facilidade (Muito fácil + Fácil):** {top2_str}",
+            f"- **Taxa Não consegui concluir:** {nao_cons_str}",
             f"- **Conclusão declarada:** {taxa_decl_str}",
         ]
     )
+    for titulo_q, chave_q in (
+        ("Q2 — Clareza de status/explicabilidade", "q2_clareza_status"),
+        ("Q3 — Resolução e confiabilidade", "q3_resolucao"),
+        ("Q4 — Tom e segurança LGPD", "q4_tom_lgpd"),
+        ("Q5 — Intenção de uso no dia a dia", "q5_adocao"),
+    ):
+        dist = pesq.get(chave_q) or {}
+        if dist:
+            resumo_q = "; ".join(f"{op}: {d['contagem']} ({d['pct']:.1%})" for op, d in dist.items())
+            linhas.append(f"- **{titulo_q}:** {resumo_q}")
     falhas = pesq.get("falhas_inesperadas") or []
     linhas.append("- **Falhas inesperadas relatadas:** " + ("; ".join(falhas) if falhas else "nenhuma"))
     if ragas:

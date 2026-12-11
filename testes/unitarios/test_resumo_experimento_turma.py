@@ -214,4 +214,72 @@ def test_formatar_resumo_markdown_inclui_secoes_e_tabela():
     md = cons.formatar_resumo_markdown(resumo)
     assert "# Resumo Consolidado do Experimento" in md
     assert "| A2 | 1 | 1 | 0 | 100.0% | 250.0 | 250.0 |" in md
-    assert "CSAT médio (1–5):** 5.0" in md
+    assert "Facilidade / autonomia média (1–5):** 4.0" in md
+
+
+def test_calcular_metricas_google_forms_oficial_mapeia_q1_a_q6():
+    respostas_forms = [
+        {
+            "Carimbo de data/hora": "2026/12/11 16:50:00",
+            "Agente testado": "A0 + A1 + A2 (Fluxo Integrado)",
+            "Tarefa realizada": "Roteiro Completo (Etapas 1 a 5)",
+            "Data": "11/12/2026",
+            "Participante (opcional)": "Matrícula 10142",
+            "Quão fácil e autônoma foi a realização da tarefa?": "Muito fácil, fiz sozinho sem ajuda.",
+            "O sistema deixou claro o que estava acontecendo (status, processamento e próximos passos)?": "Sim, ficou totalmente claro.",
+            "O agente resolveu a tarefa com respostas claras, úteis e confiáveis?": "Sim, resolveu completamente com fontes.",
+            "Como você avalia o tom da comunicação e a segurança no tratamento dos dados?": "Adequado e seguro (LGPD).",
+            "Considerando essa experiência, como você usaria o SinergIA no dia a dia?": "Usaria com frequência.",
+            "Onde você sentiu mais dúvida, travamento ou atrito durante a interação? Tem alguma sugestão/observação?": "nenhuma",
+        },
+        {
+            "Carimbo de data/hora": "2026/12/11 16:55:00",
+            "Agente testado": "A0 + A1 + A2 (Fluxo Integrado)",
+            "Tarefa realizada": "Roteiro Completo (Etapas 1 a 5)",
+            "Data": "11/12/2026",
+            "Participante (opcional)": "10146",
+            "Quão fácil e autônoma foi a realização da tarefa?": "Fácil, com pequena dúvida.",
+            "O sistema deixou claro o que estava acontecendo (status, processamento e próximos passos)?": "Parcialmente claro.",
+            "O agente resolveu a tarefa com respostas claras, úteis e confiáveis?": "Resolveu parcialmente.",
+            "Como você avalia o tom da comunicação e a segurança no tratamento dos dados?": "Adequado e seguro (LGPD).",
+            "Considerando essa experiência, como você usaria o SinergIA no dia a dia?": "Usaria quando precisasse.",
+            "Onde você sentiu mais dúvida, travamento ou atrito durante a interação? Tem alguma sugestão/observação?": "Botão de confirmar poderia destacar mais",
+        },
+        {
+            "Carimbo de data/hora": "2026/12/11 17:02:00",
+            "Agente testado": "A0 + A1 + A2 (Fluxo Integrado)",
+            "Tarefa realizada": "Roteiro Completo (Etapas 1 a 5)",
+            "Data": "11/12/2026",
+            "Participante (opcional)": "",
+            "Quão fácil e autônoma foi a realização da tarefa?": "Não consegui concluir.",
+            "O sistema deixou claro o que estava acontecendo (status, processamento e próximos passos)?": "Não ficou claro.",
+            "O agente resolveu a tarefa com respostas claras, úteis e confiáveis?": "Não resolveu.",
+            "Como você avalia o tom da comunicação e a segurança no tratamento dos dados?": "Fiquei inseguro quanto aos dados.",
+            "Considerando essa experiência, como você usaria o SinergIA no dia a dia?": "Não usaria.",
+            "Onde você sentiu mais dúvida, travamento ou atrito durante a interação? Tem alguma sugestão/observação?": "CPF 123.456.789-01 não conseguiu subir imagem",
+        },
+    ]
+
+    r = cons.calcular_metricas(
+        chamadas_llm=[],
+        tarefas=[],
+        mensagens_bot=[],
+        respostas_pesquisa=respostas_forms,
+    )
+    p = r["pesquisa_turma"]
+    assert p["formato"] == "google_forms_sinergia"
+    assert p["respostas"] == 3
+    assert p["participantes_identificados"] == 2
+    assert p["facilidade_sus_media"] == round((5 + 4 + 1) / 3, 2)
+    assert p["top2_box_facilidade"] == round(2 / 3, 4)
+    assert p["taxa_nao_consegui"] == round(1 / 3, 4)
+    assert p["q2_clareza_status"]["Sim, ficou totalmente claro."]["contagem"] == 1
+    assert p["q3_resolucao"]["Sim, resolveu completamente com fontes."]["pct"] == round(1 / 3, 4)
+    assert p["q4_tom_lgpd"]["Adequado e seguro (LGPD)."]["contagem"] == 2
+    assert p["q5_adocao"]["Usaria com frequência."]["contagem"] == 1
+    assert any("[10146] Botão de confirmar" in f for f in p["falhas_inesperadas"])
+    assert all("123.456.789-01" not in f for f in p["falhas_inesperadas"])
+
+    md = cons.formatar_resumo_markdown(r)
+    assert "Top-2 Box Facilidade" in md
+    assert "Q4 — Tom e segurança LGPD" in md
