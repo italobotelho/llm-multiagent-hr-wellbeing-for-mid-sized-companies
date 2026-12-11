@@ -263,7 +263,11 @@ def criar_agente_a2(config: ConfigA2 | None = None, **kwargs) -> AgenteA2:
     llm = kwargs.pop("llm", None)
     if llm is None and config.groq_api_key:
         llm = ClienteGroq(
-            config.groq_api_key, config.groq_modelo, config.llm_temperatura, config.llm_timeout_s
+            config.groq_api_key,
+            config.groq_modelo,
+            config.llm_temperatura,
+            config.llm_timeout_s,
+            config.groq_modelos_fallback,
         )
     if llm is not None and config.rag_reescrita and "llm_planejador" not in kwargs:
         kwargs["llm_planejador"] = llm

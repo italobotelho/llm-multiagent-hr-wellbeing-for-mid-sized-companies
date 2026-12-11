@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
 from collections import deque
 from typing import Literal
 
 import httpx
+import sinergia_observabilidade as obs
 from pydantic import BaseModel, Field
 from sinergia_comum.cifra import decifrar
 from sinergia_comum.protecao import remover_dados_sensiveis
@@ -29,10 +31,18 @@ log = logging.getLogger("a0.llm")
 CHAMADAS: deque = deque(maxlen=50)
 transporte: httpx.BaseTransport | None = None
 
+_COOLDOWN_429_S = 45.0
+_COOLDOWN_LOCK = threading.Lock()
+_COOLDOWN_429: dict[str, float] = {}
+MODELOS_BACKUP_RAPIDO: tuple[str, ...] = ("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b")
+MODELOS_BACKUP_PRINCIPAL: tuple[str, ...] = ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b")
+
 # Tarifas estimadas por 1M tokens (USD) para monitoramento de custo em produção.
 TARIFAS_USD_POR_MILHAO: dict[str, tuple[float, float]] = {
     "openai/gpt-oss-20b": (0.10, 0.50),
     "openai/gpt-oss-120b": (0.15, 0.75),
+    "qwen/qwen3.8-27b": (0.20, 0.60),
+    "llama-3.3-70b-versatile": (0.59, 0.79),
 }
 _TARIFA_PADRAO_USD = (0.15, 0.75)
 
@@ -141,6 +151,8 @@ def _registrar(
     *,
     tokens_entrada: int | None = None,
     tokens_saida: int | None = None,
+    fallback_de: str | None = None,
+    motivo_fallback: str | None = None,
 ):
     if tokens is not None and tokens_entrada is None and tokens_saida is None:
         tokens_entrada = int(round(tokens * 0.7))
@@ -159,12 +171,15 @@ def _registrar(
         "custo_usd": custo_usd,
         "custo_brl": custo_brl,
         "erro": erro,
+        "fallback_de": fallback_de,
+        "motivo_fallback": motivo_fallback,
     }
     CHAMADAS.appendleft(item)
     log.info(
-        "LLM %s modelo=%s falso=%s tokens=%s latencia=%sms custo_usd=%.6f erro=%s",
+        "LLM %s modelo=%s fallback_de=%s falso=%s tokens=%s latencia=%sms custo_usd=%.6f erro=%s",
         funcao,
         modelo,
+        fallback_de,
         falso,
         tokens,
         latencia_ms,
@@ -245,55 +260,144 @@ def resumo_metricas() -> dict:
     }
 
 
+def limpar_cooldowns() -> None:
+    """Limpa a janela de cooldown 429 dos modelos LLM (útil em testes e reconfiguração)."""
+    with _COOLDOWN_LOCK:
+        _COOLDOWN_429.clear()
+
+
+def _em_cooldown(modelo: str) -> bool:
+    agora = time.monotonic()
+    with _COOLDOWN_LOCK:
+        expira = _COOLDOWN_429.get(modelo)
+        if expira is None:
+            return False
+        if agora >= expira:
+            _COOLDOWN_429.pop(modelo, None)
+            return False
+        return True
+
+
+def _marcar_cooldown_429(modelo: str, segundos: float = _COOLDOWN_429_S) -> None:
+    with _COOLDOWN_LOCK:
+        _COOLDOWN_429[modelo] = time.monotonic() + max(1.0, segundos)
+
+
+def _eh_erro_429(exc: Exception) -> bool:
+    msg = f"{exc.__class__.__name__} {exc}".lower()
+    return any(tok in msg for tok in ("429", "rate limit", "rate_limit", "tokens per minute", "tpm", "quota"))
+
+
+def _cascata_modelos(c: dict, principal: bool) -> list[str]:
+    primario = c["modelo_principal"] if principal else c["modelo_rapido"]
+    extra_env = [m.strip() for m in os.environ.get("SINERGIA_LLM_BACKUPS", "").split(",") if m.strip()]
+    base = MODELOS_BACKUP_PRINCIPAL if principal else MODELOS_BACKUP_RAPIDO
+    brutos = [primario, *extra_env, *base]
+    vistos: list[str] = []
+    for m in brutos:
+        if m and m not in vistos:
+            vistos.append(m)
+    return vistos
+
+
 def _chamar(funcao: str, esquema: type[BaseModel], sistema: str, usuario: str, principal: bool = False):
-    """Chamada com saída estruturada validada por Pydantic. Devolve (objeto, modelo) ou None no modo falso."""
+    """Chamada com fallback em cascata e saída estruturada. Devolve (objeto, modelo) ou None no modo falso."""
     inicio = time.monotonic()
     st = estado()
     if st["falso"]:
         _registrar(funcao, None, True, inicio)
         return None
     c = config()
-    modelo = c["modelo_principal"] if principal else c["modelo_rapido"]
     from langchain_groq import ChatGroq
 
-    llm = ChatGroq(
-        model_name=modelo,
-        groq_api_key=c["chave"],
-        groq_api_base=c["url_base"].removesuffix("/openai/v1") or None,
-        temperature=0,
-        max_retries=2,
-        request_timeout=c["tempo_limite_s"],
-    )
-    estruturado = llm.with_structured_output(esquema, method="json_schema", include_raw=True)
-    try:
-        saida = estruturado.invoke([("system", sistema), ("human", remover_dados_sensiveis(usuario))])
-    except Exception as exc:  # noqa: BLE001 — qualquer falha do provedor vira "indisponível" (cota, 401, tempo)
-        _registrar(funcao, modelo, False, inicio, erro=f"{exc.__class__.__name__}: {str(exc)[:160]}")
-        raise LLMIndisponivel(str(exc)) from exc
-    bruto = saida.get("raw")
-    uso = getattr(bruto, "usage_metadata", None) or {}
-    tokens_entrada = uso.get("input_tokens")
-    tokens_saida = uso.get("output_tokens")
-    tokens = uso.get("total_tokens")
-    if tokens is None and tokens_entrada is not None and tokens_saida is not None:
-        tokens = int(tokens_entrada) + int(tokens_saida)
-    obj = saida.get("parsed")
-    if obj is None:
-        _registrar(
-            funcao,
-            modelo,
-            False,
-            inicio,
-            tokens,
-            erro=f"saída inválida: {saida.get('parsing_error')}",
-            tokens_entrada=tokens_entrada,
-            tokens_saida=tokens_saida,
-        )
-        raise LLMIndisponivel("o LLM devolveu uma resposta fora do formato")
-    _registrar(
-        funcao, modelo, False, inicio, tokens, tokens_entrada=tokens_entrada, tokens_saida=tokens_saida
-    )
-    return obj, modelo
+    cascata = _cascata_modelos(c, principal)
+    elegiveis = [m for m in cascata if not _em_cooldown(m)]
+    if not elegiveis:
+        _registrar(funcao, cascata[0], False, inicio, erro="cooldown_429: todos os modelos em pausa")
+        raise LLMIndisponivel("todos os modelos da cascata estão em cooldown 429")
+
+    usuario_limpo = remover_dados_sensiveis(usuario)
+    orcamentos = (12.0, 10.0, 8.0)
+    teto_cfg = float(c.get("tempo_limite_s") or 20)
+    ultimo_erro: Exception | None = None
+    modelo_primario = elegiveis[0]
+    motivos_fallback: list[str] = []
+
+    for idx, modelo in enumerate(elegiveis):
+        t_modelo = time.monotonic()
+        timeout_etapa = min(teto_cfg, orcamentos[min(idx, len(orcamentos) - 1)])
+        try:
+            with obs.operacao(
+                f"LLM · {funcao}",
+                tipo="generation",
+                metrica=None,
+                entrada={"funcao": funcao, "modelo": modelo, "tentativa": idx + 1},
+            ) as op:
+                llm = ChatGroq(
+                    model_name=modelo,
+                    groq_api_key=c["chave"],
+                    groq_api_base=c["url_base"].removesuffix("/openai/v1") or None,
+                    temperature=0,
+                    max_retries=0,
+                    request_timeout=timeout_etapa,
+                )
+                estruturado = llm.with_structured_output(esquema, method="json_schema", include_raw=True)
+                saida = estruturado.invoke([("system", sistema), ("human", usuario_limpo)])
+                bruto = saida.get("raw")
+                uso = getattr(bruto, "usage_metadata", None) or {}
+                tokens_entrada = uso.get("input_tokens")
+                tokens_saida = uso.get("output_tokens")
+                tokens = uso.get("total_tokens")
+                if tokens is None and tokens_entrada is not None and tokens_saida is not None:
+                    tokens = int(tokens_entrada) + int(tokens_saida)
+                obj = saida.get("parsed")
+                if obj is None:
+                    err_msg = f"saída inválida: {saida.get('parsing_error')}"
+                    op.registrar(erro=err_msg)
+                    _registrar(
+                        funcao,
+                        modelo,
+                        False,
+                        t_modelo,
+                        tokens,
+                        erro=err_msg,
+                        tokens_entrada=tokens_entrada,
+                        tokens_saida=tokens_saida,
+                    )
+                    motivos_fallback.append(f"{modelo}:saida_invalida")
+                    ultimo_erro = LLMIndisponivel("o LLM devolveu uma resposta fora do formato")
+                    continue
+                fallback_de = modelo_primario if idx > 0 else None
+                motivo_fb = "; ".join(motivos_fallback) if motivos_fallback else None
+                op.registrar(
+                    saida={"modelo": modelo, "fallback_de": fallback_de, "motivo_fallback": motivo_fb},
+                    resultado="ok",
+                    uso={"tokens_total": tokens} if tokens is not None else None,
+                )
+                _registrar(
+                    funcao,
+                    modelo,
+                    False,
+                    t_modelo,
+                    tokens,
+                    tokens_entrada=tokens_entrada,
+                    tokens_saida=tokens_saida,
+                    fallback_de=fallback_de,
+                    motivo_fallback=motivo_fb,
+                )
+                if fallback_de:
+                    log.warning("Fallback LLM em %s: %s -> %s (%s)", funcao, fallback_de, modelo, motivo_fb)
+                return obj, modelo
+        except Exception as exc:  # noqa: BLE001 — salta imediatamente para próximo modelo da cascata
+            ultimo_erro = exc
+            if _eh_erro_429(exc):
+                _marcar_cooldown_429(modelo)
+            err_curto = f"{exc.__class__.__name__}: {str(exc)[:160]}"
+            motivos_fallback.append(f"{modelo}:{exc.__class__.__name__}")
+            _registrar(funcao, modelo, False, t_modelo, erro=err_curto)
+            continue
+
+    raise LLMIndisponivel(str(ultimo_erro) if ultimo_erro else "falha na cascata LLM") from ultimo_erro
 
 
 def classificar_assunto(texto: str, assuntos: list[dict]) -> tuple[ClassificacaoAssunto, str] | None:

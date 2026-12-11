@@ -17,6 +17,7 @@ CONFIG = {
 
 @pytest.fixture
 def com_chave(monkeypatch):
+    llm.limpar_cooldowns()
     monkeypatch.delenv("SINERGIA_LLM_FALSO", raising=False)
     monkeypatch.setattr(llm, "config", lambda: dict(CONFIG))
     monkeypatch.setattr(llm.bd, "executar", lambda *a, **k: 1)
@@ -140,3 +141,70 @@ def test_testar_conexao(com_chave, monkeypatch):
         llm, "transporte", httpx.MockTransport(lambda req: httpx.Response(401, json={"error": "invalid"}))
     )
     assert "401" in llm.testar_conexao()["mensagem"]
+
+
+def test_fallback_cascata_429_calcula_custo_backup_e_aplica_cooldown(com_chave, monkeypatch):
+    import langchain_groq
+
+    llm.CHAMADAS.clear()
+    tentativas: list[tuple[str, int]] = []
+
+    class CascataChatGroq:
+        def __init__(self, **kw):
+            self.modelo = kw["model_name"]
+            tentativas.append((self.modelo, kw["max_retries"]))
+
+        def with_structured_output(self, esquema, **kw):
+            return self
+
+        def invoke(self, mensagens):
+            if self.modelo == "openai/gpt-oss-20b":
+                raise RuntimeError("Error code: 429 - rate limit TPM")
+
+            class Bruto:
+                usage_metadata = {"input_tokens": 1000, "output_tokens": 500, "total_tokens": 1500}
+
+            return {
+                "raw": Bruto(),
+                "parsed": llm.ClassificacaoAssunto(id_assunto=2, confianca=0.9, motivo="backup"),
+                "parsing_error": None,
+            }
+
+    monkeypatch.setattr(langchain_groq, "ChatGroq", CascataChatGroq)
+    obj, modelo = llm.classificar_assunto("quero saber das ferias", [])
+    assert obj.id_assunto == 2
+    assert modelo == "openai/gpt-oss-120b"
+    assert tentativas == [("openai/gpt-oss-20b", 0), ("openai/gpt-oss-120b", 0)]
+    # O custo registrado na chamada vencedora usa a tarifa de openai/gpt-oss-120b (0.15/1M in, 0.75/1M out).
+    assert llm.CHAMADAS[0]["modelo"] == "openai/gpt-oss-120b"
+    assert llm.CHAMADAS[0]["fallback_de"] == "openai/gpt-oss-20b"
+    esperado_usd, _ = llm.calcular_custo("openai/gpt-oss-120b", 1000, 500)
+    assert llm.CHAMADAS[0]["custo_usd"] == esperado_usd
+
+    # Na chamada seguinte dentro do cooldown de 45s, o primario em 429 e pulado diretamente.
+    tentativas.clear()
+    obj2, modelo2 = llm.classificar_assunto("duvida de beneficio", [])
+    assert obj2.id_assunto == 2 and modelo2 == "openai/gpt-oss-120b"
+    assert tentativas == [("openai/gpt-oss-120b", 0)]
+
+
+def test_cascata_esgotada_falha_dentro_do_orcamento(com_chave, monkeypatch):
+    import langchain_groq
+
+    class SempreFalhaGroq:
+        chamadas: list[str] = []
+
+        def __init__(self, **kw):
+            self.modelo = kw["model_name"]
+            SempreFalhaGroq.chamadas.append(self.modelo)
+
+        def with_structured_output(self, esquema, **kw):
+            return self
+
+        def invoke(self, mensagens):
+            raise TimeoutError("timeout na etapa")
+
+    monkeypatch.setattr(langchain_groq, "ChatGroq", SempreFalhaGroq)
+    with pytest.raises(llm.LLMIndisponivel):
+        llm.classificar_intencao_rh("quantos afastados?")
+    assert SempreFalhaGroq.chamadas == ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]

@@ -27,7 +27,8 @@ class A1Config:
 
     groq_api_key: str = ""
     llm_model: str = "openai/gpt-oss-120b"
-    llm_timeout_segundos: float = 30.0
+    llm_modelos_fallback: tuple[str, ...] = ("openai/gpt-oss-20b", "qwen/qwen3.8-27b")
+    llm_timeout_segundos: float = 15.0
     database_url: str = "postgresql://sinergia:sinergia@localhost:5432/sinergia"
     politica_extrair_cid: bool = True
     politica_cid_modo: str = "extrair_restrito"
@@ -87,10 +88,14 @@ class A1Config:
             politica_extrair_cid = _str_to_bool(os.getenv("POLITICA_EXTRAIR_CID"), padrao=True)
             politica_cid_modo = "extrair_restrito" if politica_extrair_cid else "nao_extrair"
 
+        fallback_env = os.getenv("LLM_MODELOS_FALLBACK", "openai/gpt-oss-20b,qwen/qwen3.8-27b")
+        modelos_fallback = tuple(m.strip() for m in fallback_env.split(",") if m.strip())
+
         return cls(
             groq_api_key=os.getenv("GROQ_API_KEY", ""),
             llm_model=os.getenv("LLM_MODEL", "openai/gpt-oss-120b"),
-            llm_timeout_segundos=float(os.getenv("LLM_TIMEOUT_SEGUNDOS", "30")),
+            llm_modelos_fallback=modelos_fallback,
+            llm_timeout_segundos=float(os.getenv("LLM_TIMEOUT_SEGUNDOS", "15")),
             database_url=os.getenv(
                 "DATABASE_URL",
                 "postgresql://sinergia:sinergia@localhost:5432/sinergia",

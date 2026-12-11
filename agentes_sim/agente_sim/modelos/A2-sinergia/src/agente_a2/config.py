@@ -17,13 +17,25 @@ def _float(nome: str, padrao: float) -> float:
     return float(os.getenv(nome, str(padrao)))
 
 
+def _modelos_fallback(nome: str, padrao: tuple[str, ...]) -> tuple[str, ...]:
+    bruto = os.getenv(nome)
+    if bruto is None:
+        return padrao
+    return tuple(m.strip() for m in bruto.split(",") if m.strip())
+
+
 @dataclass
 class ConfigA2:
     # LLM (Groq via LangChain). Sem GROQ_API_KEY o A2 roda em modo extrativo.
     groq_api_key: str | None = field(default_factory=lambda: os.getenv("GROQ_API_KEY"))
     groq_modelo: str = field(default_factory=lambda: _env("GROQ_MODELO", "openai/gpt-oss-120b"))
+    groq_modelos_fallback: tuple[str, ...] = field(
+        default_factory=lambda: _modelos_fallback(
+            "GROQ_MODELOS_FALLBACK", ("openai/gpt-oss-20b", "qwen/qwen3.8-27b")
+        )
+    )
     llm_temperatura: float = field(default_factory=lambda: _float("LLM_TEMPERATURA", 0.1))
-    llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 20))
+    llm_timeout_s: float = field(default_factory=lambda: _float("LLM_TIMEOUT_S", 15))
 
     # Embeddings: "sentence_transformers" (padrão) ou "hashing" (testes, sem download)
     embeddings_provedor: str = field(

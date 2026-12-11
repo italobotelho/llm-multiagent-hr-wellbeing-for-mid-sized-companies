@@ -86,6 +86,8 @@ class _Gerada:
     usou_llm: bool
     modo: str  # "llm" | "llm_2a_tentativa" | "extrativo"
     motivos_falha: list[str]
+    modelo: str | None = None
+    fallback_motivo: str | None = None
 
 
 def executar(tarefa: Tarefa, dep: Dependencias) -> Parcial:
@@ -402,6 +404,9 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
     if tel.get("roteiro_epi_aplicado"):
         motivo += f"; roteiro de EPI {tel['roteiro_epi_aplicado']} aplicado"
 
+    if gerada.fallback_motivo:
+        motivo += f"; fallback modelo ({gerada.fallback_motivo})"
+
     parcial = Parcial(
         status=status,
         payload=payload,
@@ -411,7 +416,7 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
             motivo=motivo,
             usou_llm=gerada.usou_llm,
             confianca=round(min(confianca, 1.0), 2),
-            modelo=dep.llm.nome if gerada.usou_llm and dep.llm else None,
+            modelo=(gerada.modelo or dep.llm.nome) if gerada.usou_llm and dep.llm else None,
         ),
     )
     if usa_cache and not eventos and not sensivel and r.cobertura == "total" and gerada.modo != "extrativo":
@@ -463,15 +468,23 @@ def _gerar(
     tel["prompt"] = {"system": system, "usuario": usuario, "modelo": dep.llm.nome}
     mensagens = [("system", system), ("user", usuario)]
     motivos: list[str] = []
+    ultimo_modelo: str | None = dep.llm.nome
     for tentativa in (1, 2):
         inicio = time.perf_counter()
         try:
-            bruto = dep.llm.gerar(mensagens)
+            if hasattr(dep.llm, "gerar_detalhado"):
+                bruto, modelo_usado, fallback_motivo = dep.llm.gerar_detalhado(mensagens)
+            else:
+                bruto = dep.llm.gerar(mensagens)
+                modelo_usado = dep.llm.nome
+                fallback_motivo = None
+            ultimo_modelo = modelo_usado
         except Exception as e:  # timeout, rate limit, rede
             log.warning("Falha no LLM (%s): %s", dep.llm.nome, e)
             tel["tentativas"].append(
                 {
                     "n": tentativa,
+                    "modelo": dep.llm.nome,
                     "erro": f"{type(e).__name__}: {str(e)[:200]}",
                     "ms": round((time.perf_counter() - inicio) * 1000),
                 }
@@ -483,6 +496,8 @@ def _gerar(
         tel["tentativas"].append(
             {
                 "n": tentativa,
+                "modelo": modelo_usado,
+                "fallback_motivo": fallback_motivo,
                 "resposta": bruto[:4000],
                 "aprovada": resposta is not None,
                 "motivos": motivos,
@@ -490,17 +505,22 @@ def _gerar(
             }
         )
         if resposta:
-            return _Gerada(resposta, True, "llm" if tentativa == 1 else "llm_2a_tentativa", [])
+            modo = "llm" if tentativa == 1 else "llm_2a_tentativa"
+            return _Gerada(resposta, True, modo, [], modelo=modelo_usado, fallback_motivo=fallback_motivo)
         log.info("Resposta do LLM recusada (%s): %s", tentativa, motivos)
         mensagens = mensagens + [
             ("assistant", bruto[:2000]),
             ("user", prompts.CORRECAO.format(motivos="; ".join(motivos))),
         ]
-    return _extrativo(busca, motivos, usou_llm=True, pergunta=pergunta)
+    return _extrativo(busca, motivos, usou_llm=True, pergunta=pergunta, modelo=ultimo_modelo)
 
 
 def _extrativo(
-    busca: ResultadoBusca, motivos: list[str], usou_llm: bool = False, pergunta: str = ""
+    busca: ResultadoBusca,
+    motivos: list[str],
+    usou_llm: bool = False,
+    pergunta: str = "",
+    modelo: str | None = None,
 ) -> _Gerada:
     """Sem LLM (ou com o LLM recusado): devolve a resposta aprovada do melhor trecho."""
     t = busca.trechos[0].trecho
@@ -509,6 +529,7 @@ def _extrativo(
         usou_llm,
         "extrativo",
         motivos,
+        modelo=modelo,
     )
 
 

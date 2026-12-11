@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
+import time
 import unicodedata
 from collections.abc import Callable, Sequence
 from datetime import date, timedelta
@@ -378,7 +380,7 @@ class MockLLM:
         return _CountingRunnable(schema, self)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=12)
 def _criar_chat_groq_cacheado(
     modelo: str,
     api_key: str,
@@ -391,8 +393,106 @@ def _criar_chat_groq_cacheado(
         api_key=api_key,
         temperature=temperature,
         timeout=timeout,
-        max_retries=6,
+        max_retries=0,
     )
+
+
+_COOLDOWN_429_SEGUNDOS = 45.0
+_COOLDOWN_LOCK = threading.Lock()
+_COOLDOWN_429: dict[str, float] = {}
+_REGEX_THINK = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
+
+
+def limpar_cooldowns() -> None:
+    """Limpa a janela de cooldown 429 no extrator do A1."""
+    with _COOLDOWN_LOCK:
+        _COOLDOWN_429.clear()
+
+
+def _em_cooldown(modelo: str) -> bool:
+    agora = time.monotonic()
+    with _COOLDOWN_LOCK:
+        expira = _COOLDOWN_429.get(modelo)
+        if expira is None:
+            return False
+        if agora >= expira:
+            _COOLDOWN_429.pop(modelo, None)
+            return False
+        return True
+
+
+def _marcar_cooldown_429(modelo: str, segundos: float = _COOLDOWN_429_SEGUNDOS) -> None:
+    with _COOLDOWN_LOCK:
+        _COOLDOWN_429[modelo] = time.monotonic() + max(1.0, segundos)
+
+
+def _eh_erro_429(exc: Exception) -> bool:
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 429:
+        return True
+    msg = f"{type(exc).__name__} {exc}".lower()
+    return any(tok in msg for tok in ("429", "rate limit", "rate_limit", "too many requests", "tpm", "quota"))
+
+
+def _cascata_modelos(cfg: A1Config) -> list[str]:
+    brutos = [cfg.llm_model, *cfg.llm_modelos_fallback]
+    vistos: list[str] = []
+    for m in brutos:
+        limpo = m.strip()
+        if limpo and limpo not in vistos:
+            vistos.append(limpo)
+    return vistos
+
+
+def _limpar_think(texto: str) -> str:
+    return _REGEX_THINK.sub("", texto or "").strip()
+
+
+def _invocar_com_cascata[TModel: BaseModel](
+    schema: type[TModel],
+    mensagens: list[tuple[str, str]],
+    *,
+    llm: Any | None,
+    cfg: A1Config,
+) -> tuple[TModel, str, str | None]:
+    """Executa saída estruturada; se `llm is None`, aplica cascata de modelos com cooldown 429."""
+    if llm is not None:
+        return _invocar_estruturado(llm, schema, mensagens), _obter_nome_modelo(llm, cfg), None
+
+    cascata = _cascata_modelos(cfg)
+    elegiveis = [m for m in cascata if not _em_cooldown(m)]
+    if not elegiveis:
+        raise RuntimeError("todos os modelos do A1 estão em cooldown 429")
+
+    prazo_total = time.monotonic() + 32.0
+    orcamentos = (15.0, 10.0, 7.0)
+    falhas: list[str] = []
+    ultimo_erro: Exception | None = None
+
+    for idx, modelo in enumerate(elegiveis):
+        restante = prazo_total - time.monotonic()
+        if restante <= 0.25:
+            falhas.append("orcamento_tempo_esgotado")
+            break
+        timeout_etapa = min(
+            float(cfg.llm_timeout_segundos), orcamentos[min(idx, len(orcamentos) - 1)], restante
+        )
+        try:
+            cliente = obter_cliente_llm(config=cfg, modelo=modelo, timeout=timeout_etapa)
+            res = _invocar_estruturado(cliente, schema, mensagens)
+            motivo_fb = "; ".join(falhas) if falhas else None
+            if motivo_fb:
+                _LOGGER.warning("A1 fallback LLM: %s assumiu apos (%s)", modelo, motivo_fb)
+            return res, modelo, motivo_fb
+        except Exception as exc:
+            ultimo_erro = exc
+            if _eh_erro_429(exc):
+                _marcar_cooldown_429(modelo)
+            falhas.append(f"{modelo}:{type(exc).__name__}")
+            _LOGGER.warning("Falha no A1 LLM (%s): %s", modelo, type(exc).__name__)
+            continue
+
+    raise RuntimeError(f"Cascata LLM do A1 esgotada: {'; '.join(falhas)}") from ultimo_erro
 
 
 def obter_cliente_llm(
@@ -670,7 +770,6 @@ def extrair_atestado_via_llm(
             modelo=None,
         )
 
-    cliente = llm if llm is not None else obter_cliente_llm(config=cfg)
     mensagens = construir_mensagens_extracao(
         texto_ocr,
         extrair_cid=usar_cid,
@@ -678,7 +777,9 @@ def extrair_atestado_via_llm(
         confianca_media_ocr=conf_ocr,
         mime=mime_final,
     )
-    extraido_bruto = _invocar_estruturado(cliente, AtestadoExtraido, mensagens)
+    extraido_bruto, modelo_usado, motivo_fb = _invocar_com_cascata(
+        AtestadoExtraido, mensagens, llm=llm, cfg=cfg
+    )
     extraido = extraido_bruto.aplicar_politica_e_limiar(
         extrair_cid=usar_cid,
         limiar_confianca=limiar,
@@ -693,11 +794,13 @@ def extrair_atestado_via_llm(
         if extraido.legibilidade == "ilegivel"
         else "atestado extraido pelo LLM com saida estruturada"
     )
+    if motivo_fb:
+        motivo += f" (fallback apos {motivo_fb})"
     decisao = DecisaoAgente(
         motivo=motivo,
         usou_llm=True,
         confianca=_calcular_confianca_extracao(extraido, conf_ocr),
-        modelo=_obter_nome_modelo(cliente, cfg),
+        modelo=modelo_usado,
     )
     return extraido, decisao
 
@@ -712,13 +815,12 @@ def analisar_conversa_atestado(
 ) -> tuple[AnaliseConversaA1, DecisaoAgente]:
     """Analisa uma mensagem do colaborador na ação ``a1.conversar``."""
     cfg = config or obter_config_a1()
-    cliente = llm if llm is not None else obter_cliente_llm(config=cfg)
     mensagens = construir_mensagens_conversar(
         texto,
         historico_resumo=historico_resumo,
         registro_inicial=registro_inicial,
     )
-    analise = _invocar_estruturado(cliente, AnaliseConversaA1, mensagens)
+    analise, modelo_usado, motivo_fb = _invocar_com_cascata(AnaliseConversaA1, mensagens, llm=llm, cfg=cfg)
 
     faltando = list(dict.fromkeys(analise.faltando))
     precisa_arquivo = registro_inicial is None or not registro_inicial.tem_documento
@@ -726,21 +828,27 @@ def analisar_conversa_atestado(
         faltando.insert(0, "arquivo")
 
     atualizacoes: dict[str, Any] = {}
+    texto_limpo = _limpar_think(analise.texto_resposta)
+    if texto_limpo != analise.texto_resposta:
+        atualizacoes["texto_resposta"] = texto_limpo
     if faltando != analise.faltando:
         atualizacoes["faltando"] = faltando
-    if analise.solicitou_alteracao_contato and "rh" not in analise.texto_resposta.lower():
+    base_texto = atualizacoes.get("texto_resposta", analise.texto_resposta)
+    if analise.solicitou_alteracao_contato and "rh" not in base_texto.lower():
         atualizacoes["texto_resposta"] = (
-            f"{analise.texto_resposta.rstrip()} "
-            "Vou encaminhar sua solicitação de atualização de contato ao RH."
+            f"{base_texto.rstrip()} Vou encaminhar sua solicitação de atualização de contato ao RH."
         ).strip()
 
     if atualizacoes:
         analise = analise.model_copy(update=atualizacoes)
 
+    motivo_final = _limpar_think(analise.motivo)
+    if motivo_fb:
+        motivo_final = f"{motivo_final} (fallback apos {motivo_fb})".strip()
     decisao = DecisaoAgente(
-        motivo=analise.motivo,
+        motivo=motivo_final,
         usou_llm=True,
         confianca=round(max(0.0, min(1.0, float(analise.confianca))), 4),
-        modelo=_obter_nome_modelo(cliente, cfg),
+        modelo=modelo_usado,
     )
     return analise, decisao
