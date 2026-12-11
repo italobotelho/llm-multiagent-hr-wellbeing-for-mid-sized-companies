@@ -162,13 +162,9 @@ Deve retornar `{"ok":true,"servico":"a0","banco":"ok"}`.
 
 ---
 
-### 9. Gerar atestados sintéticos e extrair a **lista limpa de matrículas** do banco
+### 9. Extrair a **lista limpa de matrículas** do banco
 
-```bash
-mkdir -p scratch/amostras_turma
-uv run --locked --extra app python scripts/gerar_atestados_sinteticos_turma.py --saida-dir scratch/amostras_turma
-```
-*(Sem `uv` no host, copie/execute dentro do contêiner `a0`: `cat scripts/gerar_atestados_sinteticos_turma.py | docker compose exec -T a0 uv run --no-sync python - --saida-dir /tmp/amostras_turma` e depois `docker cp sinergia2-a0-1:/tmp/amostras_turma/. scratch/amostras_turma/`.)*
+Para a aula, não distribua cópias compartilhadas dos documentos genéricos produzidos pelo script offline. Cada participante entra com sua matrícula fictícia e baixa sua própria amostra em `http://<SEU_IP_LAN>:8000/amostras-teste`; o A0 gera o documento a partir do cadastro fictício da sessão, sem gravar o arquivo.
 
 Extraia direto do seu banco apenas matrículas ativas fora de férias e sem afastamento em `public.hoje_sistema()`:
 
@@ -203,7 +199,7 @@ LIMIT 80;
 ROLLBACK;"
 ```
 
-Distribua para a turma **uma matrícula exclusiva por pessoa** extraída dessa consulta (senha padrão `1234`), junto com o link `http://<SEU_IP_LAN>:8000`, o roteiro `docs/experimento_turma/ROTEIRO_TURMA.md` e os 2 arquivos de atestado sintético em `scratch/amostras_turma/`.
+Distribua para a turma **uma matrícula exclusiva por pessoa** (da lista já validada em `docs/experimento_turma/MATRICULAS_TURMA.json` / fichas impressas ou da consulta acima, senha padrão `1234`), junto com o endereço do sistema `http://<SEU_IP_LAN>:8000` e o roteiro `docs/experimento_turma/ROTEIRO_TURMA.md`. O participante entra pelo sistema e abre `"Gerar atestado de teste"` (`/amostras-teste`) autenticado. O único QR dos dois slides leva ao formulário oficial.
 
 ---
 

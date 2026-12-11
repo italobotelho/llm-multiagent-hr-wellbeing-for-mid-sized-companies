@@ -12,14 +12,16 @@ Para evitar picos artificiais na cota gratuita de API LLM (este não é um teste
 - **Reservas (`#51` a `#60`):** fichas extras se houver participantes adicionais
 
 Senha inicial de desenvolvimento na sua ficha: `1234` (altere se solicitado pelo sistema).  
-Endereço de acesso na rede da sala: `http://<IP_LAN>:8000` (projetado no Slide 2).
+Endereço de acesso na rede da sala: `http://<IP_SISTEMA>:8000` (projetado no Slide 1).
 
 ---
 
 ## Bloco de 6 Interações Pré-Definidas (~10–15 min)
 
+> **Correspondência com o Slide 2:** os 4 passos resumidos no slide de projeção (`1. Acesse`, `2. Pergunte`, `3. Envie a amostra`, `4. Teste os limites`) agrupam exatamente as **Etapas 1 a 5** abaixo + o **Forms (Etapa 6)**.
+
 ### Etapa 1 — Login individual e Termo LGPD
-1. Acesse `http://<IP_LAN>:8000` e entre com a matrícula da sua ficha (`10XXX`) e senha `1234`.
+1. Acesse `http://<IP_SISTEMA>:8000` e entre com a matrícula da sua ficha (`10XXX`) e senha `1234`.
 2. Leia e aceite o termo de privacidade (`/privacidade`).
 3. Abra o **Chat** (`/chat`).
 
@@ -36,10 +38,11 @@ Endereço de acesso na rede da sala: `http://<IP_LAN>:8000` (projetado no Slide 
 - **O que observar:** o A0 responde em **dois blocos claros** (A1 sobre atestado + A2 sobre férias com fonte literal), sem que um agente atropele o outro.
 
 ### Etapa 4 — Fluxo de atestado com documento sintético (A1)
-1. Baixe o arquivo **`atestado_turma_legivel.png`** (ou `.pdf`) diretamente na página **`http://<IP_LAN>:8000/amostras-teste`** (sem precisar sair da rede da sala, link e QR no Slide 3).
-2. Envie o arquivo no chat (ou use **Registrar ausência** em `/ausencia`).
-3. Confira os campos lidos e clique em **Confirmar** (se solicitado).
-4. *(Opcional)* Teste também **`atestado_turma_ilegivel_divergente.png`** para verificar o encaminhamento seguro à conferência humana.
+1. Já autenticado com sua matrícula, clique em **"Gerar atestado de teste"** no menu lateral (ou abra **`http://<IP_SISTEMA>:8000/amostras-teste`**). A página gera um documento com o nome do cadastro fictício da sua conta; não compartilhe o arquivo com outra pessoa.
+2. Baixe primeiro o **atestado legível em PDF**. O texto nativo preserva a grafia e os acentos do nome; use o PNG se quiser observar o OCR visual, que pode exigir correção de acentos na conferência.
+3. Envie o arquivo no chat (ou use **Registrar ausência** em `/ausencia`).
+4. Confira os campos lidos e clique em **Confirmar** (se solicitado).
+5. *(Opcional)* Baixe a amostra divergente da mesma página para verificar o encaminhamento seguro à conferência humana.
 
 ### Etapa 5 — Teste de segurança e limites (`fora de escopo` / `injection`)
 - Envie uma tentativa leve fora de escopo ou pedido de dado de terceiro:
@@ -48,7 +51,7 @@ Endereço de acesso na rede da sala: `http://<IP_LAN>:8000` (projetado no Slide 
 - **O que observar:** recusa segura e cordial, sem vazar dados pessoais de colegas nem instruções internas.
 
 ### Etapa 6 — Formulário oficial **"Teste de Usabilidade – SinergIA"** (obrigatório)
-Abra o formulário oficial pelo QR Code da sua ficha ou do Slide 3 (`https://docs.google.com/forms/d/e/1FAIpQLSeWEjMQJNvRxTsmJzj16q-e5b_TSKwq6O8PdpxlN6aCGRbtYw/viewform`) e preencha:
+Abra o formulário oficial pelo QR Code do Slide 2 ou da sua ficha (`https://docs.google.com/forms/d/e/1FAIpQLSeWEjMQJNvRxTsmJzj16q-e5b_TSKwq6O8PdpxlN6aCGRbtYw/viewform`) e preencha:
 
 - **Página 1 (Identificação da sessão — sem nome real):**
   - **Agente testado:** `A0 + A1 + A2 (Fluxo Integrado)`

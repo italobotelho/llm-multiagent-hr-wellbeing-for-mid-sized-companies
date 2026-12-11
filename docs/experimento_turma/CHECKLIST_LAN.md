@@ -1,6 +1,6 @@
-# Checklist de Segurança e Publicação na LAN (Roteador Dedicado)
+# Checklist de Segurança e Publicação na LAN (Roteador Dedicado — Referência Windows)
 
-> **Guia operacional completo do servidor da aula (pré-teste, execução e pós-teste):** consulte [GUIA_SERVIDOR_COLEGA.md](GUIA_SERVIDOR_COLEGA.md).
+> **Servidor Linux na sala:** use o guia canônico [GUIA_SERVIDOR_COLEGA.md](GUIA_SERVIDOR_COLEGA.md) (`bash`, `ufw`, `ss`). Este arquivo mantém os comandos equivalentes para host **Windows PowerShell**.
 
 Objetivo: expor **exclusivamente** a porta `8000` (Orquestrador A0) na rede Wi-Fi/LAN da turma em **Groq real (A0, A1 e A2)**, mantendo PostgreSQL, Mailpit, Adminer, A3, Langfuse, Grafana e Prometheus presos em `127.0.0.1`.
 
