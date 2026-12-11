@@ -1,196 +1,178 @@
-# Guia do Servidor do Colega — Experimento Presencial com a Turma (Groq Real)
+# Guia do Servidor (Linux) — Experimento Presencial com a Turma (Groq Real)
 
-> **Cenário confirmado:** o servidor completo (`sinergia2`, `sinergia2-agentes` com **Groq real em A0, A1 e A2**, e `sinergia2-obs`) vai rodar na **máquina do colega** ligada ao roteador dedicado, expondo **apenas** `http://<IP_REAL_DO_COLEGA>:8000` na rede da sala.  
-> **Nunca** suba este ambiente com portas auxiliares (`8025`, `1025`, `8080`, `8103`) abertas para a LAN nem versione `.env` ou senhas no Git.
+> **Cenário:** você vai subir o servidor completo (`sinergia2`, `sinergia2-agentes` com **Groq real em A0, A1 e A2**, e `sinergia2-obs`) na sua máquina **Linux** conectada ao roteador dedicado da sala, expondo **apenas** `http://<SEU_IP_LAN>:8000` na rede.  
+> **Segurança:** nunca suba o sistema sem os overrides `docker-compose.lan.yml` (que prendem `8025`, `1025`, `8080` e `8103` em `127.0.0.1`) e nunca versione arquivos `.env` ou senhas no Git.
 
 ---
 
-## BLOCO A — PRÉ-TESTE (Build, `.env` e Subida Segura na Máquina do Colega)
+## BLOCO A — PRÉ-TESTE (Build, `.env` e Subida Segura no Linux)
 
-### 1. Clonar/atualizar o repositório (`main`) e preparar o Python local
+### 1. Clonar/atualizar o repositório (`main`) e preparar o ambiente
 
-**PowerShell (Windows — principal):**
-```powershell
-git clone <URL_DO_REPOSITORIO> sinergia2-turma
-Set-Location sinergia2-turma
+No terminal (`bash`):
+
+```bash
+git clone https://github.com/italobotelho/llm-multiagent-hr-wellbeing-for-mid-sized-companies.git sinergia2-turma
+cd sinergia2-turma
 git checkout main
-# Se já clonado antes:
+# Se já tiver o repositório clonado:
 # git pull origin main
 
 # Opcional recomendado (para scripts de senha, amostras e resumo fora dos contêineres):
 uv sync --all-extras
 ```
-> **Sem `uv` no host?** Todos os passos abaixo têm alternativa direta via `docker compose exec` / `docker compose run` (marcadas em cada etapa).  
-> **Linux:** os mesmos comandos `git`, `uv` e `docker compose` funcionam em `bash`; onde houver sintaxe específica de firewall/IP, a nota Linux aparece ao lado.
+
+> **Sem `uv` instalado no host?** Os passos de homologação, troca de senhas e extração têm alternativa direta via `docker compose` indicada abaixo.  
+> **Pré-requisitos no Linux:** Docker Engine + Docker Compose v2 (`docker compose version`), portas locais livres (`5432`, `8000`, `8025`, `1025`, `8080`, `8103`, `3000`, `3001`, `9090`).
 
 ---
 
-### 2. Descobrir o IP real do colega na rede do roteador
+### 2. Descobrir o seu IP na rede do roteador
 
-Conecte a máquina do colega ao Wi-Fi/cabo do **roteador dedicado da sala** e confira o IPv4 real atribuído na hora *(nunca use IP fixo de outro host)*:
+Conecte sua máquina ao Wi-Fi ou cabo do **roteador dedicado da sala** e confira o IPv4 atribuído na hora *(não reutilize IP de outro teste)*:
 
-```powershell
-Get-NetIPAddress -AddressFamily IPv4 |
-  Where-Object { $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.IPAddress -notmatch '^169\.254\.' } |
-  Select-Object InterfaceAlias, IPAddress
+```bash
+ip -4 addr show scope global | grep -oP '(?<=inet\s)\d+(\.\d+){3}'
+# ou: hostname -I
 ```
-*(No Linux: `ip -4 addr show scope global`.)*
 
-Anote o IP exibido como `<IP_REAL_DO_COLEGA>`. A URL para a turma será:
-- **`http://<IP_REAL_DO_COLEGA>:8000`** *(porta recomendada `8000`, já publicada pelo `a0`)*.
-- *Se precisar trocar de porta externa* (ex.: `8088`), crie um override local não versionado alterando a porta esquerda do `a0` (`"8088:8000"`), ajuste `A0_URL_PUBLICA=http://<IP_REAL_DO_COLEGA>:8088` no `.env` e troque `8000` pela nova porta no Firewall (Passo 8).
+Anote o IP exibido como `<SEU_IP_LAN>`. A URL que você vai passar para a turma será:
+- **`http://<SEU_IP_LAN>:8000`** *(porta recomendada `8000`, já publicada pelo `a0`)*.
+- *Se precisar trocar de porta externa* (ex.: `8088`), crie um override local não versionado alterando a porta esquerda do `a0` (`"8088:8000"`), ajuste `A0_URL_PUBLICA=http://<SEU_IP_LAN>:8088` no `.env` e libere a porta `8088` no Firewall (Passo 8).
 
 ---
 
 ### 3. Preparar `.env`, `agentes_sim/.env` e `observabilidade/.env*` **ANTES** do primeiro `db-init`
 
 > [!IMPORTANT]
-> **Detalhe crítico do `db-init` (`configuracao_inicial.py`):** na carga inicial do banco, o `db-init` só grava `GROQ_API_KEY` em `configuracao.integracao` quando `chave_cifrada IS NULL`. Se você subir o banco sem a chave e colar `GROQ_API_KEY` no `.env` **depois**, precisará salvá-la também pelo painel em **Admin → Integrações** (`/admin/integracoes`). Colocando a chave no `.env` **antes** do primeiro `docker compose up`, o A0 já nasce com a Groq ativa e cifrada no banco.
+> **Regra crítica do `db-init` (`configuracao_inicial.py`):** na carga inicial do banco, o `db-init` só grava `GROQ_API_KEY` em `configuracao.integracao` quando `chave_cifrada IS NULL`. Se você subir o banco sem a chave e colar `GROQ_API_KEY` no `.env` **depois**, precisará salvá-la manualmente em **Admin → Integrações** (`/admin/integracoes`). Colocando a chave no `.env` **antes** do primeiro `docker compose up`, o A0 já nasce com a Groq ativa e cifrada no banco.
 
-Crie e edite os arquivos locais (todos fora do Git):
+Crie as cópias locais dos arquivos de ambiente:
 
-```powershell
-Copy-Item .env.example .env
-Copy-Item agentes_sim\.env.example agentes_sim\.env
+```bash
+cp -n .env.example .env
+cp -n agentes_sim/.env.example agentes_sim/.env
 ```
 
-1. **No `.env` (raiz):** preencha/confirme:
+1. **Edite `.env` (raiz)** e preencha/confirme:
    ```env
    GROQ_API_KEY=gsk_SUA_CHAVE_AQUI
    SINERGIA_LLM_FALSO=0
-   A0_URL_PUBLICA=http://<IP_REAL_DO_COLEGA>:8000
+   A0_URL_PUBLICA=http://<SEU_IP_LAN>:8000
    SINERGIA_USD_BRL=5.80
    ```
-2. **No `agentes_sim/.env`:** preencha/confirme **a mesma chave** e ligue explicitamente o LLM real do A1 e os parâmetros seguros do A2:
+2. **Edite `agentes_sim/.env`** com **a mesma chave** e ligue explicitamente o LLM real do A1 e os parâmetros seguros do A2:
    ```env
    GROQ_API_KEY=gsk_SUA_CHAVE_AQUI
    A1_MODO_LLM=groq
    RAG_EXIGIR_APROVACAO=1
    RAG_REESCRITA=0
    ```
-   *(Se deixar `GROQ_API_KEY` comentado em `agentes_sim/.env`, sempre passe `--env-file .env --env-file agentes_sim/.env` ao subir os agentes — e nunca deixe `GROQ_API_KEY=` vazio sem `#`, senão ele sobrescreve a chave do `.env` raiz.)*
-3. **Observabilidade (`observabilidade/.env` e `observabilidade/.env.instrumentacao`):** gere os segredos locais sem depender de `bash` executando exatamente este comando no PowerShell:
-
-```powershell
-python -c "import secrets, uuid; from pathlib import Path
-h=lambda n: secrets.token_hex(n); u=lambda: str(uuid.uuid4())
-pk, sk = 'pk-lf-'+u(), 'sk-lf-'+u()
-d = Path('observabilidade')
-if not (d/'.env').exists():
-    (d/'.env').write_text('\n'.join([
-        f'LANGFUSE_PG_SENHA={h(16)}', f'LANGFUSE_SALT={h(16)}',
-        f'LANGFUSE_ENCRYPTION_KEY={h(32)}', f'NEXTAUTH_SECRET={h(32)}',
-        f'CLICKHOUSE_SENHA={h(16)}', f'MINIO_SENHA={h(16)}', f'REDIS_SENHA={h(16)}',
-        f'LANGFUSE_PUBLIC_KEY={pk}', f'LANGFUSE_SECRET_KEY={sk}',
-        'LANGFUSE_ADMIN_EMAIL=admin@sinergia2.local',
-        f'LANGFUSE_ADMIN_SENHA={h(12)}', f'GRAFANA_ADMIN_SENHA={h(12)}',
-        'LANGFUSE_PORTA=3000', 'GRAFANA_PORTA=3001', 'PROMETHEUS_PORTA=9090', 'PROMETHEUS_RETENCAO=15d'
-    ])+'\n', encoding='utf-8')
-if not (d/'.env.instrumentacao').exists():
-    (d/'.env.instrumentacao').write_text('\n'.join([
-        'OBS_METRICAS=1', 'OBS_PORTA_METRICAS=9464', 'OBS_LANGFUSE=1',
-        'LANGFUSE_BASE_URL=http://langfuse-web:3000',
-        f'LANGFUSE_PUBLIC_KEY={pk}', f'LANGFUSE_SECRET_KEY={sk}',
-        'LANGFUSE_TRACING_ENVIRONMENT=experimento-turma', 'LANGFUSE_SAMPLE_RATE=1.0',
-        'OBS_LANGFUSE_TIMEOUT_S=3', f'OBS_SAL_PSEUDONIMO={h(16)}'
-    ])+'\n', encoding='utf-8')
-print('observabilidade/.env e .env.instrumentacao prontos')"
-```
-*(Em Linux/macOS ou se tiver `make`: `make obs-config` também gera os mesmos arquivos.)*
+   *(Se deixar `GROQ_API_KEY` comentado com `#` em `agentes_sim/.env`, a chave do `.env` raiz é repassada ao usar `--env-file .env --env-file agentes_sim/.env`. Nunca deixe `GROQ_API_KEY=` vazio sem `#`.)*
+3. **Gere os segredos da observabilidade** (`observabilidade/.env` e `observabilidade/.env.instrumentacao`):
+   ```bash
+   bash observabilidade/configurar.sh
+   # ou: make obs-config
+   ```
 
 ---
 
 ### 4. Build, ingestão/homologação RAG e subida completa (ordem exata)
 
 1. **Subir o núcleo (`db`, `db-init`, `a0`, `mailpit`, `adminer`) com override LAN:**
-   ```powershell
+   ```bash
    docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
    ```
 2. **Aguardar `db-init` concluir (`Exited (0)`) e `a0` ficar `healthy`:**
-   ```powershell
+   ```bash
    docker compose -f docker-compose.yml -f docker-compose.lan.yml ps -a
+   # Para acompanhar o db-init: docker compose logs -f db-init
    ```
 3. **Gerar o índice RAG do A2 e homologar as 4 bases mantendo `RAG_EXIGIR_APROVACAO=1`:**
-   ```powershell
+   ```bash
    docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml run --rm --build --no-deps a2-console python -m agente_a2 ingerir
 
-   # Homologar as 4 bases no volume a2_indice sem desligar RAG_EXIGIR_APROVACAO=1:
-   Get-Content scripts\homologar_bases_a2.py -Raw |
+   cat scripts/homologar_bases_a2.py | \
      docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml run --rm --no-deps -T a2-sinergia python - --indice /app/indice_local/indice.json --confirmar --responsavel "RH Turma"
    ```
-   *(Linux: `cat scripts/homologar_bases_a2.py | docker compose ... -T a2-sinergia python - --indice /app/indice_local/indice.json --confirmar --responsavel "RH Turma"`.)*
 4. **Subir os agentes (`a1-sinergia`, `a2-sinergia`, `agente-a3`) com o override LAN:**
-   ```powershell
+   ```bash
    docker compose --env-file .env --env-file agentes_sim/.env -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml up -d --build
    ```
 5. **Subir a observabilidade (`Langfuse`, `Grafana`, `Prometheus`, `cAdvisor`):**
-   ```powershell
+   ```bash
    docker compose --env-file observabilidade/.env -f observabilidade/docker-compose.yml up -d
    ```
-   *(Se você gerou `observabilidade/.env.instrumentacao` depois de já ter subido o núcleo/agentes, recrie apenas os contêineres consumidores com `up -d --no-deps --force-recreate a0` e `a1-sinergia a2-sinergia agente-a3`.)*
+   *(Se você gerou `observabilidade/.env.instrumentacao` depois de já ter subido o núcleo ou os agentes, recrie os contêineres consumidores com `docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --no-deps --force-recreate a0` e o mesmo para `a1-sinergia a2-sinergia agente-a3`.)*
 
 ---
 
 ### 5. Aprovar agentes e confirmar Groq real no painel Admin
 
-1. Acesse **`http://localhost:8000`** no navegador do servidor e entre como **`admin`** (`1234` antes da troca no passo 6).
-2. Vá em **Admin → Agentes** e confirme/aprove **`A1`**, **`A2`** e **`A3`**, clicando em **Testar conexão** em cada um.
-3. Vá em **Admin → Integrações** → clique em **Testar conexão** na Groq e confirme que retorna **`ok`** com os modelos ativos **e não** *"modo falso"*. *(Se já havia banco antigo sem chave, cole `GROQ_API_KEY` aqui e clique em Salvar.)*
+1. No navegador da sua máquina, acesse **`http://localhost:8000`** e entre como **`admin`** (senha inicial `1234` antes da troca no Passo 6).
+2. Vá em **Admin → Agentes** e clique em **Aprovar** + **Testar conexão** para **`A1`**, **`A2`** e **`A3`**.
+3. Vá em **Admin → Integrações** → clique em **Testar conexão** na Groq e confirme que retorna **`ok`** com os modelos ativos *(não pode aparecer "modo falso")*. Se já existia banco antigo sem chave, cole sua `GROQ_API_KEY` aqui e clique em **Salvar**.
 
 ---
 
-### 6. Rotacionar senhas privilegiadas (`admin`, `rh`, `tst`, `auditor`, `gestor*`)
+### 6. Trocar as senhas privilegiadas (`admin`, `rh`, `tst`, `auditor`, `gestor*`)
 
-Antes de abrir o Firewall para a turma, troque a senha padrão `1234` de todas as contas privilegiadas (digite no terminal sem projetar na tela e guarde fora do Git):
+Antes de liberar a porta `8000` na rede, troque a senha padrão `1234` de todas as contas privilegiadas (sem projetar o terminal na tela):
 
-```powershell
+```bash
 # Conferência prévia sem alterar o banco:
-uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py --dry-run
+DB_HOST=127.0.0.1 uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py --dry-run
 
-# Rotação interativa (com DB publicado em 127.0.0.1:5432):
-$env:DB_HOST = "127.0.0.1"
-uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py
+# Troca interativa:
+DB_HOST=127.0.0.1 uv run --locked --extra app python scripts/trocar_senhas_privilegiadas.py
 ```
-*(Sem `uv` no host: `Get-Content scripts\trocar_senhas_privilegiadas.py -Raw | docker compose exec -T a0 uv run --no-sync python -`.)*
+
+*(Sem `uv` no host: `cat scripts/trocar_senhas_privilegiadas.py | docker compose exec -T a0 uv run --no-sync python -`.)*
 
 ---
 
 ### 7. Conferir isolamento de portas (`0.0.0.0` vs `127.0.0.1`)
 
-```powershell
+```bash
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 5432,8000,8025,1025,8080,8101,8102,8103,3000,3001,9090 } | Sort-Object LocalPort | Format-Table LocalAddress,LocalPort
+ss -ltnp | grep -E ':(5432|8000|8025|1025|8080|8101|8102|8103|3000|3001|9090)\b'
 ```
-Confirme que **apenas `:8000` (`a0`)** está em `0.0.0.0` / `::`; todas as demais (`5432`, `8025`, `1025`, `8080`, `8103`, `3000`, `3001`, `9090`) devem aparecer em `127.0.0.1` ou sem publicação no host.
+
+Confirme que **apenas `:8000` (`a0`)** aparece em `0.0.0.0` / `*`; todas as demais (`5432`, `8025`, `1025`, `8080`, `8103`, `3000`, `3001`, `9090`) devem estar presas em `127.0.0.1` ou sem publicação no host.
 
 ---
 
-### 8. Abrir Firewall na porta TCP `8000` e testar de um dispositivo na LAN
+### 8. Abrir o Firewall na porta TCP `8000` e testar de outro dispositivo
 
-Garanta que o perfil da rede Wi-Fi do roteador esteja como **Privada** (*Configurações → Rede e Internet*) e abra um **PowerShell como Administrador**:
+Libere entrada na rede do roteador apenas para a porta `8000`:
 
-```powershell
-New-NetFirewallRule -DisplayName "SinergIA2 A0 LAN (8000)" `
-  -Direction Inbound -Protocol TCP -LocalPort 8000 `
-  -Action Allow -Profile Private
+```bash
+# Ubuntu/Debian (ufw) — ajuste a sub-rede conforme o roteador (ex.: 192.168.0.0/16 ou 10.0.0.0/8):
+sudo ufw allow proto tcp from 192.168.0.0/16 to any port 8000 comment "SinergIA2 A0 LAN"
+sudo ufw status numbered
 ```
-*(Linux `ufw`: `sudo ufw allow proto tcp from 192.168.0.0/16 to any port 8000` ajustado à sub-rede do roteador.)*
+*(Se usar Fedora/RHEL com `firewalld`: `sudo firewall-cmd --add-port=8000/tcp`.)*
 
 Teste de um **celular ou outro notebook** conectado ao mesmo Wi-Fi do roteador:
-- Acesse `http://<IP_REAL_DO_COLEGA>:8000/saude` → deve retornar `{"status": "ok", ...}` (HTTP `200`).
+
+```bash
+curl -fsS "http://<SEU_IP_LAN>:8000/saude"
+```
+Deve retornar `{"ok":true,"servico":"a0","banco":"ok"}`.
 
 ---
 
-### 9. Gerar atestados sintéticos e extrair a **lista limpa de matrículas** do banco local
+### 9. Gerar atestados sintéticos e extrair a **lista limpa de matrículas** do banco
 
-```powershell
-# Gera atestado_turma_legivel.(png|pdf) e atestado_turma_ilegivel_divergente.(png|pdf) em scratch/amostras_turma/
+```bash
+mkdir -p scratch/amostras_turma
 uv run --locked --extra app python scripts/gerar_atestados_sinteticos_turma.py --saida-dir scratch/amostras_turma
 ```
+*(Sem `uv` no host, copie/execute dentro do contêiner `a0`: `cat scripts/gerar_atestados_sinteticos_turma.py | docker compose exec -T a0 uv run --no-sync python - --saida-dir /tmp/amostras_turma` e depois `docker cp sinergia2-a0-1:/tmp/amostras_turma/. scratch/amostras_turma/`.)*
 
-Extrair **direto do banco do colega** apenas matrículas ativas fora de férias e sem atestado/afastamento em `public.hoje_sistema()` *(nunca fixe cegamente listas antigas; matrículas como `10143`, `10153`, `10166`, `10173`, `10183` e `10189` podem estar de férias ou afastamento na janela do sistema)*:
+Extraia direto do seu banco apenas matrículas ativas fora de férias e sem afastamento em `public.hoje_sistema()`:
 
-```powershell
+```bash
 docker compose exec -T db psql -U admin -d sinergia -c "
 BEGIN READ ONLY;
 SELECT u.login,
@@ -220,58 +202,57 @@ ORDER BY col.id_colaborador
 LIMIT 80;
 ROLLBACK;"
 ```
-Distribua aos colegas **uma matrícula exclusiva por pessoa** extraída dessa saída (senha dev padrão `1234`) junto com `docs/experimento_turma/ROTEIRO_TURMA.md` e os arquivos de `scratch/amostras_turma/`.
+
+Distribua para a turma **uma matrícula exclusiva por pessoa** extraída dessa consulta (senha padrão `1234`), junto com o link `http://<SEU_IP_LAN>:8000`, o roteiro `docs/experimento_turma/ROTEIRO_TURMA.md` e os 2 arquivos de atestado sintético em `scratch/amostras_turma/`.
 
 ---
 
 ## BLOCO B — DURANTE O TESTE
 
 1. **Anote os horários exatos** de início e fim no fuso `America/Sao_Paulo` (ex.: `2026-12-11T16:40:00-03:00` até `2026-12-11T17:15:00-03:00`).
-2. Se houver mais de 15 participantes, libere em **3 ondas cadenciadas** a cada 5 minutos para não saturar os `8.000 TPM` da chave gratuita Groq. Caso ocorra `429` momentâneo, a cascata (`120b ↔ 20b → qwen/qwen3.8-27b` → extrativo/HITL) absorve o salto automaticamente.
-3. Reforce no quadro: **usar somente as matrículas fictícias e os 2 atestados sintéticos**, seguindo as 6 etapas (incluindo o formulário curto da Etapa 6 ao final).
-4. Acompanhe em tempo real no notebook servidor (`localhost` apenas):
+2. Se houver mais de 15 participantes, libere em **ondas cadenciadas** a cada 5 minutos para não saturar os `8.000 TPM` da chave gratuita Groq. Em caso de `429` pontual, a cascata (`120b ↔ 20b → qwen/qwen3.8-27b` → extrativo/HITL) absorve o salto automaticamente.
+3. Reforce para todos: **usar apenas as matrículas fictícias e os 2 atestados sintéticos**, percorrendo as 6 etapas (incluindo o formulário curto da Etapa 6 ao final).
+4. Acompanhe no seu navegador (`localhost` apenas):
    - **Tráfego do A0:** `http://localhost:8000/admin/trafego` e `/admin/saude`
-   - **Grafana:** `http://localhost:3001` (painéis de tarefas, latência e fallback)
-   - **Langfuse:** `http://localhost:3000` (traces mascarados de A0/A1/A2 sem PII)
+   - **Grafana:** `http://localhost:3001`
+   - **Langfuse:** `http://localhost:3000` *(usuário e senhas em `observabilidade/.env`)*
 
 ---
 
-## BLOCO C — PÓS-TESTE (Coleta e Encerramento na Máquina do Colega)
+## BLOCO C — PÓS-TESTE (Coleta e Encerramento no Linux)
 
-1. **Fechar imediatamente o acesso LAN e o Firewall:**
-   ```powershell
-   # PowerShell Admin:
-   Remove-NetFirewallRule -DisplayName "SinergIA2 A0 LAN (8000)"
+1. **Feche imediatamente o acesso LAN e o Firewall:**
+   ```bash
+   # ufw:
+   sudo ufw delete allow proto tcp from 192.168.0.0/16 to any port 8000
+   # ou firewalld:
+   # sudo firewall-cmd --remove-port=8000/tcp
    ```
-   Volte `A0_URL_PUBLICA=http://localhost:8000` no `.env` (ou derrube as pilhas sem `-v` se quiser encerrar o servidor: `docker compose ... down` em cada compose, preservando dados para extração caso ainda vá rodar o passo 2 antes).
+   Volte `A0_URL_PUBLICA=http://localhost:8000` no `.env` (só derrube os contêineres após rodar o Passo 2 abaixo, e **não** use `-v` para não apagar os dados do experimento).
 
-2. **Extrair os registros do A2, exportar o CSV da Etapa 6 e gerar o consolidado:**
-   Salve o CSV das respostas da Etapa 6 em `scratch\pesquisa_etapa6.csv` e rode na máquina do colega (substituindo `INICIO` e `FIM` anotados no Bloco B):
-   ```powershell
-   New-Item -ItemType Directory -Force -Path scratch | Out-Null
-   docker cp sinergia2-agentes-a2-sinergia-1:/app/dados/interacoes.db scratch\a2_interacoes_aula.db
+2. **Extraia os registros do A2, salve o CSV da Etapa 6 e gere o consolidado:**
+   Salve o CSV exportado do formulário da Etapa 6 em `scratch/pesquisa_etapa6.csv` e execute (substituindo os horários anotados no Bloco B):
+   ```bash
+   mkdir -p scratch
+   docker cp sinergia2-agentes-a2-sinergia-1:/app/dados/interacoes.db scratch/a2_interacoes_aula.db
 
-   $env:DB_HOST = "127.0.0.1"
-   $env:POSTGRES_USER = "admin"
-   $env:POSTGRES_PASSWORD = "1234"
-   $env:DB_NOME = "sinergia"
-
-   uv run --locked --extra app python scripts/resumo_experimento_turma.py `
-     --inicio "2026-12-11T16:40:00-03:00" `
-     --fim "2026-12-11T17:30:00-03:00" `
-     --a2-sqlite scratch\a2_interacoes_aula.db `
-     --csv-pesquisa scratch\pesquisa_etapa6.csv `
-     --ragas-saida scratch\ragas.jsonl `
-     --resumo-json scratch\resumo_aula.json `
-     --resumo-md scratch\resumo_aula.md
+   DB_HOST=127.0.0.1 POSTGRES_USER=admin POSTGRES_PASSWORD=1234 DB_NOME=sinergia \
+     uv run --locked --extra app python scripts/resumo_experimento_turma.py \
+       --inicio "2026-12-11T16:40:00-03:00" \
+       --fim "2026-12-11T17:30:00-03:00" \
+       --a2-sqlite scratch/a2_interacoes_aula.db \
+       --csv-pesquisa scratch/pesquisa_etapa6.csv \
+       --ragas-saida scratch/ragas.jsonl \
+       --resumo-json scratch/resumo_aula.json \
+       --resumo-md scratch/resumo_aula.md
    ```
-   *(Se o colega não tiver `uv`, garanta que a porta `5432` esteja no host ou execute um contêiner temporário na rede `sinergia2-rede` montando `-v ${PWD}:/work`.)*
+   *(Sem `uv` no host: copie `scratch/a2_interacoes_aula.db` e `scratch/pesquisa_etapa6.csv` para `/app/scratch/` ou monte `-v "$(pwd)":/work` dentro da rede `sinergia2-rede` com `DB_HOST=db`.)*
 
-3. **Avaliação RAGAS offline (opcional) e envio:**
-   - Se houver cota Groq restante após a aula, é possível avaliar `scratch\ragas.jsonl` (*Faithfulness*, *Answer Relevancy*, *Context Recall*) em script offline separado sem impactar usuários.
-   - Envie para consolidação no relatório final **somente**:
+3. **Avaliação RAGAS offline (opcional) e fechamento:**
+   - Se houver cota Groq restante após a aula, avalie `scratch/ragas.jsonl` (*Faithfulness*, *Answer Relevancy*, *Context Recall*) em execução offline separada sem impactar usuários.
+   - Para consolidar no relatório final (`v4.3`), utilize **somente** estes arquivos de saída:
      - `scratch/resumo_aula.json`
      - `scratch/resumo_aula.md`
      - `scratch/ragas.jsonl`
      - `scratch/pesquisa_etapa6.csv`
-   - **Nunca** envie `.env`, `agentes_sim/.env`, `observabilidade/.env`, senhas rotacionadas ou banco bruto.
+   - **Nunca** compartilhe ou versione `.env`, `agentes_sim/.env`, `observabilidade/.env`, senhas rotacionadas ou dump bruto do banco.
