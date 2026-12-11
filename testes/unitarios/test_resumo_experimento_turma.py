@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -154,3 +156,30 @@ def test_exportar_ragas_jsonl_mascara_pii_e_extrai_trechos(tmp_path: Path):
     assert qtd == 1
     linha = json.loads(arq.read_text(encoding="utf-8").strip())
     assert linha["answer"] == "Você tem direito a 30 dias."
+
+
+def test_carregar_sqlite_a2_aceita_timestamp_naive_com_espaco(tmp_path: Path):
+    db_path = tmp_path / "interacoes.db"
+    con = sqlite3.connect(db_path)
+    con.execute(
+        """
+        CREATE TABLE a2_interacao (
+            id INTEGER PRIMARY KEY, criado_em TEXT, acao TEXT, pergunta TEXT, resposta TEXT,
+            status TEXT, modo TEXT, base TEXT, ids_trechos TEXT, cobertura TEXT,
+            usou_llm INTEGER, modelo TEXT, motivo TEXT, erro TEXT, telemetria TEXT, resultado TEXT
+        )
+        """
+    )
+    con.execute(
+        "INSERT INTO a2_interacao VALUES (1, '2026-12-11 12:43:08.123456', 'a2.responder', 'ferias?', '30 dias', 'OK', 'extrativo', 'direitos_beneficios', '[\"BEN-Q001\"]', 'total', 0, NULL, 'extrativo', NULL, '{}', '{}')"
+    )
+    con.commit()
+    con.close()
+
+    rows = cons.carregar_sqlite_a2(
+        db_path,
+        datetime(2026, 12, 11, 12, 43, 0, tzinfo=UTC),
+        datetime(2026, 12, 11, 12, 44, 0, tzinfo=UTC),
+    )
+    assert len(rows) == 1
+    assert rows[0]["base"] == "direitos_beneficios"

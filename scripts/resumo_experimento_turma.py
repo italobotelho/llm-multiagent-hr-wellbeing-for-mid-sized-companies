@@ -19,7 +19,7 @@ import os
 import re
 import sqlite3
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -341,9 +341,25 @@ def carregar_postgres_somente_leitura(
     return chamadas, tarefas, msgs_bot
 
 
+def _normalizar_dt_utc(valor: Any) -> datetime | None:
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.astimezone(UTC) if valor.tzinfo else valor.replace(tzinfo=UTC)
+    s = str(valor).strip()
+    if not s:
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    dt = datetime.fromisoformat(s)
+    return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
 def carregar_sqlite_a2(caminho: Path, t_inicio: datetime, t_fim: datetime) -> list[dict[str, Any]]:
     if not caminho.exists():
         return []
+    ini_utc = _normalizar_dt_utc(t_inicio)
+    fim_utc = _normalizar_dt_utc(t_fim)
     con = sqlite3.connect(f"file:{caminho}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     try:
@@ -352,12 +368,15 @@ def carregar_sqlite_a2(caminho: Path, t_inicio: datetime, t_fim: datetime) -> li
             SELECT criado_em, acao, pergunta, resposta, status, modo, base, ids_trechos, cobertura,
                    usou_llm, modelo, motivo, erro, telemetria, resultado
             FROM a2_interacao
-            WHERE criado_em BETWEEN ? AND ?
             ORDER BY id
-            """,
-            (t_inicio.isoformat(), t_fim.isoformat()),
+            """
         ).fetchall()
-        return [dict(r) for r in rows]
+        filtradas: list[dict[str, Any]] = []
+        for r in rows:
+            dt = _normalizar_dt_utc(r["criado_em"])
+            if dt is not None and ini_utc is not None and fim_utc is not None and ini_utc <= dt <= fim_utc:
+                filtradas.append(dict(r))
+        return filtradas
     finally:
         con.close()
 
