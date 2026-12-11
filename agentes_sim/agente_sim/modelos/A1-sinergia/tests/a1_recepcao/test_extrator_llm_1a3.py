@@ -347,3 +347,25 @@ def test_mascaramento_pii_pre_llm_e_grounding_pos_llm() -> None:
         extrair_cid=True,
     )
     assert extraido_ano_err.periodo.inicio is None
+
+
+def test_mock_llm_extrai_atestado_formato_amostras_teste_iso() -> None:
+    """Garante compatibilidade do extrator determinístico com datas ISO e rótulo Paciente (...):."""
+    texto_amostra = (
+        "ATESTADO MÉDICO — AMBIENTE DE TESTES SINERGIA 2\n"
+        "Clínica: Clínica Saúde Integrada Campinas\n"
+        "Paciente (colaborador fictício): João D'Ávila\n"
+        "Data de emissão: 2026-12-11\n"
+        "Período de afastamento: 2026-12-10 a 2026-12-11 (2 dias)\n"
+        "Motivo: repouso clínico para recuperação.\n"
+        "Profissional: Dra. Beatriz Macedo\n"
+        "Registro profissional: CRM 29700 - SP\n"
+    )
+    extraido, _ = extrair_atestado_via_llm(texto_amostra, llm=MockLLM(), extrair_cid=False)
+    assert extraido.nome_no_documento == "João D'Ávila"
+    assert extraido.data_emissao == date(2026, 12, 11)
+    assert extraido.periodo.inicio == date(2026, 12, 10)
+    assert extraido.periodo.fim == date(2026, 12, 11)
+    assert extraido.profissional.conselho == "CRM"
+    assert extraido.profissional.numero == "29700"
+    assert extraido.profissional.uf == "SP"

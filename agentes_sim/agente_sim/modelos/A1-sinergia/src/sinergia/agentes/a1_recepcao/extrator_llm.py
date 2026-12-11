@@ -54,6 +54,12 @@ _RE_MSG_TAG = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 _RE_DATA_BR = re.compile(r"\b(\d{2})/(\d{2})/(\d{4})\b")
+_RE_DATA_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_RE_DATA_ISO_OU_BR = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b")
+_RE_DATA_EMISSAO = re.compile(
+    r"\b(?:data\s+de\s+)?emiss[aã]o\s*:\s*(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\b",
+    re.IGNORECASE,
+)
 _RE_DATA_EXTENSO = re.compile(
     r"\b(\d{1,2})\s+de\s+(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})\b",
     re.IGNORECASE,
@@ -74,7 +80,8 @@ _MESES_PT = {
     "dezembro": 12,
 }
 _RE_INTERVALO_BR = re.compile(
-    r"(\d{2}/\d{2}/\d{4})\s*(?:a|at[eé]|-)\s*(\d{2}/\d{2}/\d{4})",
+    r"(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})\s*(?:a|at[eé]|-)\s*"
+    r"(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})",
     re.IGNORECASE,
 )
 _RE_DIAS = re.compile(r"\b(\d{1,3})\s*(?:\([^)]+\)\s*)?dias?\b", re.IGNORECASE)
@@ -129,21 +136,30 @@ def _extrair_atestado_deterministico(mensagens: Any) -> AtestadoExtraido:
 
     extrair_cid = "POLITICA_EXTRAIR_CID=false" not in sistema
 
-    datas: list[date] = []
-    for dia_s, mes_s, ano_s in _RE_DATA_BR.findall(texto_ocr):
+    def converter_data(valor: str) -> date | None:
         try:
-            datas.append(date(int(ano_s), int(mes_s), int(dia_s)))
+            iso = _RE_DATA_ISO.fullmatch(valor)
+            if iso:
+                ano_s, mes_s, dia_s = iso.groups()
+            else:
+                br = _RE_DATA_BR.fullmatch(valor)
+                if not br:
+                    return None
+                dia_s, mes_s, ano_s = br.groups()
+            return date(int(ano_s), int(mes_s), int(dia_s))
         except ValueError:
-            continue
+            return None
+
+    datas = [
+        data for bruto in _RE_DATA_ISO_OU_BR.findall(texto_ocr) if (data := converter_data(bruto)) is not None
+    ]
 
     inicio: date | None = datas[0] if datas else None
     fim: date | None = None
     match_intervalo = _RE_INTERVALO_BR.search(texto_ocr)
     if match_intervalo:
-        d1 = _RE_DATA_BR.findall(match_intervalo.group(1))[0]
-        d2 = _RE_DATA_BR.findall(match_intervalo.group(2))[0]
-        inicio = date(int(d1[2]), int(d1[1]), int(d1[0]))
-        fim = date(int(d2[2]), int(d2[1]), int(d2[0]))
+        inicio = converter_data(match_intervalo.group(1))
+        fim = converter_data(match_intervalo.group(2))
     elif inicio is not None:
         match_dias = _RE_DIAS.search(texto_ocr)
         if match_dias:
@@ -155,8 +171,11 @@ def _extrair_atestado_deterministico(mensagens: Any) -> AtestadoExtraido:
             fim = inicio
 
     data_emissao: date | None = None
+    match_emissao = _RE_DATA_EMISSAO.search(texto_ocr)
+    if match_emissao:
+        data_emissao = converter_data(match_emissao.group(1))
     match_extenso = _RE_DATA_EXTENSO.search(texto_ocr)
-    if match_extenso:
+    if data_emissao is None and match_extenso:
         mes_num = _MESES_PT.get(match_extenso.group(2).lower())
         if mes_num is not None:
             try:
@@ -210,10 +229,18 @@ def _extrair_atestado_deterministico(mensagens: Any) -> AtestadoExtraido:
 
     nome_paciente = None
     match_nome = re.search(
-        r"(?:Sra?\.|paciente)\s+([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+)+?)(?=\s+necessita|\s*,|\s*\n|$)",
+        r"\bpaciente(?:[ \t]*\([^\r\n:)]*\))?[ \t]*:[ \t]*([^\r\n,;]+)",
         texto_ocr,
         re.IGNORECASE,
     )
+    if not match_nome:
+        match_nome = re.search(
+            r"(?:Sra?\.|paciente)\s+"
+            r"([A-ZÀ-Ú][a-zà-ú]+(?:\s+(?:da|de|do|das|dos|[A-ZÀ-Ú][a-zà-ú]+))+?)"
+            r"(?=\s+necessita|\s*,|\s*\n|$)",
+            texto_ocr,
+            re.IGNORECASE,
+        )
     if match_nome:
         nome_paciente = match_nome.group(1).strip()
 
