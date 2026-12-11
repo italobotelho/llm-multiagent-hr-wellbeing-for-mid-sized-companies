@@ -44,7 +44,12 @@ def carregar(valor: str | None) -> dict | None:
     )
     if not u or not u["ativo"]:
         return None
-    bd.executar("UPDATE orquestracao.sessao SET ultimo_acesso = now() WHERE id_sessao = :s", s=u["id_sessao"])
+    bd.executar(
+        """UPDATE orquestracao.sessao SET ultimo_acesso = now()
+           WHERE id_sessao = :s
+             AND (ultimo_acesso IS NULL OR ultimo_acesso < now() - interval '60 seconds')""",
+        s=u["id_sessao"],
+    )
     if u["perfil"] == "GESTOR":
         u["setores"] = [
             r["id_setor"]

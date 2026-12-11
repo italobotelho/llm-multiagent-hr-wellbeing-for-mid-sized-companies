@@ -724,18 +724,35 @@ class ServicoA1:
     def _executar_conversar(
         self, tarefa: TarefaA1, payload: PayloadConversarTarefa
     ) -> tuple[ResultadoA1, bool]:
-        analise, decisao = analisar_conversa_atestado(
-            payload.texto,
-            historico_resumo=payload.historico_resumo,
-            registro_inicial=tarefa.registro_inicial,
-            llm=self.llm,
-            config=self.config,
-        )
+        try:
+            analise, decisao = analisar_conversa_atestado(
+                payload.texto,
+                historico_resumo=payload.historico_resumo,
+                registro_inicial=tarefa.registro_inicial,
+                llm=self.llm,
+                config=self.config,
+            )
+            faltando = analise.faltando
+            texto_resposta = analise.texto_resposta
+        except Exception as exc:
+            _LOGGER.warning("Fallback deterministico em a1.conversar: %s", exc)
+            precisa_arquivo = tarefa.registro_inicial is None or not tarefa.registro_inicial.tem_documento
+            faltando = ["arquivo"] if precisa_arquivo else []
+            texto_resposta = (
+                "No momento a interpretação automática está indisponível. "
+                "Você já pode enviar a foto ou PDF do atestado por aqui ou preencher os dados diretamente pelo formulário /ausencia."
+            )
+            decisao = DecisaoAgente(
+                motivo=f"fallback deterministico em a1.conversar ({type(exc).__name__})",
+                usou_llm=False,
+                confianca=0.0,
+                modelo=None,
+            )
         resultado = ResultadoA1.a_partir_da_tarefa(
             tarefa,
             status="OK",
             estado_proposto="NOVO",
-            payload=PayloadConversarResultado(faltando=analise.faltando),
+            payload=PayloadConversarResultado(faltando=faltando),
             saidas=[
                 SaidaMensagem(
                     tipo="mensagem",
@@ -744,7 +761,7 @@ class ServicoA1:
                         id_colaborador=tarefa.contexto.id_colaborador,
                     ),
                     nivel_detalhe="individual",
-                    texto=analise.texto_resposta,
+                    texto=texto_resposta,
                     fontes=[],
                     agendar_para=None,
                 )
@@ -818,7 +835,46 @@ class ServicoA1:
             if duplicado_sha is not None:
                 return self._resposta_duplicada(tarefa, duplicado_sha), False
 
-        extraido, decisao = extrair_atestado_via_llm(res_ocr, llm=self.llm, config=self.config)
+        try:
+            extraido, decisao = extrair_atestado_via_llm(res_ocr, llm=self.llm, config=self.config)
+        except Exception as exc:
+            _LOGGER.warning("Fallback HITL em a1.processar_documento: %s", exc)
+            atestado_fb = AtestadoExtraido(legibilidade="ilegivel")
+            quadro_fb = construir_quadro_revisao_atestado(
+                atestado_fb,
+                [],
+                politica_extrair_cid=self.config.politica_extrair_cid,
+            )
+            payload_fb = {
+                "atestado_extraido": _formatar_atestado_payload(atestado_fb),
+                "divergencias": [],
+                "revisao_colaborador": quadro_fb.model_dump(mode="json"),
+            }
+            PayloadProcessarDocumentoResultado.model_validate(payload_fb)
+            resultado_fb = ResultadoA1.a_partir_da_tarefa(
+                tarefa,
+                status="PRECISA_HUMANO",
+                estado_proposto="EM_VALIDACAO_RH",
+                payload=payload_fb,
+                saidas=[
+                    SaidaMensagem(
+                        tipo="mensagem",
+                        texto=(
+                            "Não consegui usar o extrator automático agora (limite temporário do provedor). "
+                            "Encaminhei seu documento para validação manual do RH — se preferir agilizar, "
+                            "preencha também os dados pelo formulário /ausencia."
+                        ),
+                    )
+                ],
+                eventos=[],
+                decisao=DecisaoAgente(
+                    motivo=f"fallback HITL por indisponibilidade LLM: {type(exc).__name__}",
+                    usou_llm=False,
+                    confianca=0.0,
+                    modelo=None,
+                ),
+            )
+            return resultado_fb, False
 
         if extraido.legibilidade == "ilegivel":
             quadro_ilegivel = construir_quadro_revisao_atestado(

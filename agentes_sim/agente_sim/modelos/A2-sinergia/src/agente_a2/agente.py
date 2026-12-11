@@ -18,6 +18,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from threading import Lock
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -99,6 +100,7 @@ class AgenteA2:
         self.rede_beneficios = rede_beneficios
         self.registro = registro
         self._ja_respondidas: OrderedDict[str, Resultado] = OrderedDict()
+        self._trava_idempotencia = Lock()
         self._limite = tamanho_idempotencia
 
     # ------------------------------------------------------------------
@@ -115,8 +117,10 @@ class AgenteA2:
                 tarefa if isinstance(tarefa, dict) else {}, res, {"modo": "erro"}, inicio, origem
             )
 
-        if t.id_mensagem in self._ja_respondidas:
-            return Execucao(self._ja_respondidas[t.id_mensagem], {"modo": "idempotente"}, 0, None, True)
+        with self._trava_idempotencia:
+            existente = self._ja_respondidas.get(t.id_mensagem)
+        if existente is not None:
+            return Execucao(existente, {"modo": "idempotente"}, 0, None, True)
 
         telemetria: dict = {}
         if t.destino != "A2" or t.origem != "A0":
@@ -170,9 +174,10 @@ class AgenteA2:
 
         # Erro reprocessável não fica no cache de idempotência: o A0 pode tentar de novo.
         if not (res.erro and res.erro.reprocessavel):
-            self._ja_respondidas[t.id_mensagem] = res
-            if len(self._ja_respondidas) > self._limite:
-                self._ja_respondidas.popitem(last=False)
+            with self._trava_idempotencia:
+                self._ja_respondidas[t.id_mensagem] = res
+                if len(self._ja_respondidas) > self._limite:
+                    self._ja_respondidas.popitem(last=False)
         return self._registrar(
             t.model_dump(mode="json"),
             res,
@@ -258,7 +263,11 @@ def criar_agente_a2(config: ConfigA2 | None = None, **kwargs) -> AgenteA2:
     llm = kwargs.pop("llm", None)
     if llm is None and config.groq_api_key:
         llm = ClienteGroq(
-            config.groq_api_key, config.groq_modelo, config.llm_temperatura, config.llm_timeout_s
+            config.groq_api_key,
+            config.groq_modelo,
+            config.llm_temperatura,
+            config.llm_timeout_s,
+            config.groq_modelos_fallback,
         )
     if llm is not None and config.rag_reescrita and "llm_planejador" not in kwargs:
         kwargs["llm_planejador"] = llm

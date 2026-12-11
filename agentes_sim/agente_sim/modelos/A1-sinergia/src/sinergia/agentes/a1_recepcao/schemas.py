@@ -40,6 +40,7 @@ EstadoCasoAfastamento = Literal[
     "NOVO",
     "RECEBIDO",
     "VALIDADO",
+    "EM_VALIDACAO_RH",
     "SEM_PENDENCIAS",
     "DIVERGENCIA",
     "ESCALADO",
