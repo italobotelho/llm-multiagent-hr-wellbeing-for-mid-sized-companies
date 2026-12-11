@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "componentes/icones.html" import icone %}
+{% block titulo %}Amostras de teste{% endblock %}
+{% block conteudo %}
+<div class="mx-auto max-w-5xl">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="mb-1 text-sm font-semibold text-primaria">ÁREA DE TESTE</p>
+      <h1 class="titulo">Amostras individuais</h1>
+      <p class="mt-1 text-sm text-slate-500">Documentos fictícios para testar o envio e a leitura de atestados.</p>
+    </div>
+    <a href="/chat" class="btn-secundario">{{ icone("seta_dir", "h-4 w-4 rotate-180") }} Voltar ao chat</a>
+  </header>
+
+  <aside class="mb-6 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800" role="note">
+    <span class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300">{{ icone("alerta", "h-5 w-5") }}</span>
+    <div>
+      <p class="font-semibold">Use somente dados fictícios</p>
+      <p class="mt-1 text-sm leading-relaxed">As amostras usam o cadastro fictício desta conta e são geradas na hora, sem serem gravadas no servidor. Não envie fotos de atestados reais, CPF ou informações de saúde reais.</p>
+    </div>
+  </aside>
+
+  <p class="mb-4 text-sm text-slate-600 dark:text-slate-300">Amostras preparadas para <strong class="text-slate-900 dark:text-white">{{ nome_colaborador }}</strong>.</p>
+
+  <section class="grid gap-4 lg:grid-cols-2" aria-label="Amostras disponíveis">
+    <article class="cartao flex flex-col p-5 sm:p-6">
+      <div class="mb-3 flex items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 font-marca font-bold text-primaria dark:bg-violet-900/40">1</span>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Recomendada · Passo 3</p>
+          <h2 class="subtitulo">Atestado legível</h2>
+        </div>
+      </div>
+      <p class="mb-5 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Use o PDF para manter a grafia e os acentos. O PNG serve para exercitar a leitura visual (OCR) e pode exigir conferência do nome.</p>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <a class="btn-primario w-full sm:w-auto" href="/amostras-teste/legivel/pdf">{{ icone("baixar", "h-4 w-4") }} Baixar PDF</a>
+        <a class="btn-secundario w-full sm:w-auto" href="/amostras-teste/legivel/png">{{ icone("baixar", "h-4 w-4") }} Baixar PNG (OCR)</a>
+      </div>
+    </article>
+
+    <article class="cartao flex flex-col p-5 sm:p-6">
+      <div class="mb-3 flex items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-marca font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-200">2</span>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Opcional</p>
+          <h2 class="subtitulo">Amostra divergente</h2>
+        </div>
+      </div>
+      <p class="mb-5 flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Simula trechos difíceis de ler e divergência no período para testar quando o caso precisa de conferência humana.</p>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <a class="btn-primario w-full sm:w-auto" href="/amostras-teste/divergente/png">{{ icone("baixar", "h-4 w-4") }} Baixar PNG</a>
+        <a class="btn-secundario w-full sm:w-auto" href="/amostras-teste/divergente/pdf">{{ icone("baixar", "h-4 w-4") }} Baixar PDF</a>
+      </div>
+    </article>
+  </section>
+</div>
+{% endblock %}

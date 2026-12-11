@@ -6,12 +6,14 @@ Quem chama: todas as rotas de páginas (web/*.py).
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from sinergia_comum.json_html import json_colorido
 from sinergia_comum.tempo import FUSO
 
@@ -25,6 +27,7 @@ MENU = {
         ("Início", "/", "casa"),
         ("Conversar", "/chat", "chat"),
         ("Registrar ausência", "/ausencia", "arquivo_mais"),
+        ("Gerar atestado de teste", "/amostras-teste", "arquivo_mais"),
         ("Meus atestados", "/atestados", "prancheta"),
         ("Mensagens", "/mensagens", "caixa"),
         ("Meus dados", "/meus-dados", "usuario"),
@@ -140,6 +143,13 @@ def nome_tipo(v) -> str:
     return NOMES_TIPO.get(v or "", (v or "—").replace("_", " ").lower())
 
 
+def chat_texto(v: str | None) -> Markup:
+    """Escapa texto de agentes e transforma apenas marcadores Markdown de negrito."""
+    seguro = str(escape(v or ""))
+    seguro = re.sub(r"\*\*([^\n]+?)\*\*", r"<strong>\1</strong>", seguro)
+    return Markup(seguro)
+
+
 def menu_ativo(menu: list, caminho: str) -> str | None:
     """O item mais específico do menu que corresponde ao caminho (para não destacar 'Início' junto)."""
     candidatos = [h for _, h, _ in menu if caminho == h or (h != "/" and caminho.startswith(h + "/"))]
@@ -153,6 +163,7 @@ templates.env.filters.update(
     hora=hora,
     relativo=relativo,
     json_colorido=json_colorido,
+    chat_texto=chat_texto,
     mascara_cpf=mascara_cpf,
 )
 templates.env.globals.update(PERFIL_NOME=PERFIL_NOME)

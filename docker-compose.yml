@@ -45,6 +45,7 @@ services:
 
   a0:
     image: sinergia2-app
+    build: { context: ., dockerfile: docker/app.Dockerfile }
     <<: *app-env
     ports: ["8000:8000"]
     depends_on:
