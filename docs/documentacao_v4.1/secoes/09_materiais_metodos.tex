@@ -3,7 +3,7 @@
 
 \subsection{Ferramentas da versão final consolidada}
 
-A Tabela~\ref{tab:ferramentas-materiais} consolida a pilha tecnológica em operação no repositório principal integrado, distinguindo o escopo efetivo de dependências específicas de cada serviço.
+Esta seção registra as ferramentas usadas no repositório integrado, separa componentes ativos de extensões opcionais e descreve como a equipe conduziu o desenvolvimento. A Tabela~\ref{tab:ferramentas-materiais} resume a pilha por função.
 
 \begin{table}[htbp]
     \centering
@@ -20,7 +20,7 @@ A Tabela~\ref{tab:ferramentas-materiais} consolida a pilha tecnológica em opera
         \addlinespace
         LLM e Embeddings & Groq Cloud (\texttt{openai/gpt-oss-20b} rápido no A0 e \texttt{openai/gpt-oss-120b} principal no A0/A1/A2, com contingência determinística/extrativa); \texttt{sentence-transformers} (MiniLM-L12-v2, 384d) + BM25 no A2 \\
         \addlinespace
-        Banco de Dados & PostgreSQL~16 (8 schemas, 61 tabelas nas migrações, 11 visões e 7 papéis RBAC; suporte a \texttt{pgvector} e RLS na extensão clínica); SQLite (cache 24~h e telemetria do A2); SQLAlchemy Core e \texttt{psycopg}~3 \\
+        Banco de Dados & PostgreSQL~16 (8 schemas, 62 tabelas, 11 visões e 7 papéis RBAC; suporte a \texttt{pgvector} e RLS na extensão clínica); SQLite (cache 24~h e telemetria do A2); SQLAlchemy Core e \texttt{psycopg}~3 \\
         \addlinespace
         APIs, OCR e Serviços & FastAPI + Uvicorn; \texttt{httpx}; PyMuPDF + RapidOCR (A1); \texttt{pypdf} + ReportLab (A2); API WHO ICD opcional (extensão A1); Mailpit (SMTP) e Adminer \\
         \addlinespace
@@ -34,7 +34,7 @@ A Tabela~\ref{tab:ferramentas-materiais} consolida a pilha tecnológica em opera
 \subsection{Frentes paralelas e estratégia de padronização pós-MVP}
 \label{sec:padronizacao}
 
-O desenvolvimento em frentes paralelas independentes (A0, A1, A2 e base inicial) acelerou a entrega sob o contrato \texttt{sinergia/1}, gerando heterogeneidades pontuais registradas na Tabela~\ref{tab:padronizacao-stack} para convergência pós-MVP.
+As frentes de A0, A1 e A2 foram desenvolvidas em paralelo e integradas pelo contrato \texttt{sinergia/1}. Essa estratégia acelerou a entrega, mas deixou diferenças de empacotamento e configuração. A Tabela~\ref{tab:padronizacao-stack} registra o que se pretende padronizar depois do MVP e o que deve permanecer específico de cada agente.
 
 \begin{table}[htbp]
     \centering
@@ -47,7 +47,7 @@ O desenvolvimento em frentes paralelas independentes (A0, A1, A2 e base inicial)
         \midrule
         Contratos e guardrails de PII / segurança &
         \textbf{Padronizar} (Crítica) &
-        Hoje o mascaramento diverge (A2 mascara CPF/e-mail/tel./CID; A0 mascara CPF/senha; A1 não mascara pré-LLM). Extrair \texttt{sinergia-guardrails} corrige lacunas LGPD de forma uniforme. \\
+        Cada agente aplica controles de mascaramento próprios, com coberturas diferentes. A camada comum \texttt{sinergia-guardrails} deverá tornar as regras coerentes e facilitar sua manutenção. \\
         \addlinespace
         Empacotamento, dependências e linter &
         \textbf{Padronizar} (Alta) &
@@ -70,4 +70,10 @@ O desenvolvimento em frentes paralelas independentes (A0, A1, A2 e base inicial)
 
 \subsection{Metodologia de desenvolvimento}
 
-O ciclo iterativo combinou: (i)~\textbf{pesquisa exploratória e regulatória:} sondagens via Google Forms com colaboradores ($N = 44$, coleta até 09/11/2026; Seção~\ref{sec:contexto}) e profissionais de RH ($n = 3$, 01/12/2026), trianguladas com Dados Abertos do INSS~\cite{inss2025saudemental,datacajuina2026inss}, MPS~\cite{mps2025informe}, SmartLab~\cite{smartlab2025sst}, OMS~\cite{who2022mentalhealth}, literatura peer-reviewed e marco normativo 2026; (ii)~\textbf{ideação via CBL} (\textit{Big Idea} Bem-Estar, personas e evolução para arquitetura estrela centrada no cuidado); (iii)~\textbf{construção incremental do A0 em 9 fases} e integração REST com A1 e A2 sobre \texttt{sinergia/1}; e (iv)~\textbf{validação automatizada em camadas} (Seção~\ref{sec:validacao}).
+O trabalho seguiu quatro etapas:
+\begin{enumerate}
+    \item \textbf{Pesquisa exploratória e regulatória:} sondagens com colaboradores ($N = 44$) e profissionais de RH ($n = 3$), complementadas por fontes públicas e literatura (Seção~\ref{sec:contexto}).
+    \item \textbf{Ideação:} definição do bem-estar como tema central, identificação de personas e escolha de uma arquitetura em estrela.
+    \item \textbf{Construção incremental:} desenvolvimento do A0 em nove fases e integração REST com A1 e A2 pelo protocolo \texttt{sinergia/1}.
+    \item \textbf{Validação técnica:} execução de testes automatizados, verificações dos agentes e benchmarks controlados, descritos na Seção~\ref{sec:validacao}.
+\end{enumerate}

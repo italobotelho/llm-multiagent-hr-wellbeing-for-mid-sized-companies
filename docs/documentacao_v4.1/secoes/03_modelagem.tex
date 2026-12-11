@@ -1,9 +1,9 @@
 \section{Modelagem da Solução}
 \label{sec:modelagem}
 
-\subsection{Business Model Canvas simplificado}
+\subsection{Síntese do modelo de valor}
 
-A Tabela~\ref{tab:bmc-sinergia} consolida o \textit{Business Model Canvas} simplificado do SinergIA, refletindo a arquitetura integrada atual e os achados das sondagens exploratórias ($N = 44$ colaboradores e $n = 3$ profissionais de RH; Seção~\ref{sec:contexto}). O campo \textbf{Impacto} sintetiza o custo de não agir, o campo \textbf{Risco} remete à análise ética e técnica das Seções~\ref{sec:avaliacao-etica} e~\ref{sec:riscos}, e a viabilidade econômica é modelada na Seção~\ref{sec:custo-beneficio}.
+A Tabela~\ref{tab:bmc-sinergia} resume para quem o SinergIA foi pensado, quais problemas procura enfrentar, que impactos busca evitar e quais riscos precisam ser controlados. A síntese combina a arquitetura integrada com os achados das sondagens exploratórias ($N = 44$ colaboradores e $n = 3$ profissionais de RH; Seção~\ref{sec:contexto}). Os riscos são detalhados nas Seções~\ref{sec:avaliacao-etica} e~\ref{sec:riscos}; a viabilidade econômica é discutida na Seção~\ref{sec:custo-beneficio}.
 
 \begin{table}[htbp]
     \centering
@@ -15,22 +15,22 @@ A Tabela~\ref{tab:bmc-sinergia} consolida o \textit{Business Model Canvas} simpl
         \textbf{Elemento} & \textbf{Descrição} \\
         \midrule
         \textbf{Usuário} &
-        \textbf{Principal:} colaboradores em distintos turnos (envio/acompanhamento de atestados A0/A1 e orientações de bem-estar A0/A2).
-        \textbf{Operacionais e governança:} RH/DP, TST, gestores, auditoria e administradores, com RBAC e dashboards agregados ($k \ge 5$).
-        \textbf{Contratante:} organizações que buscam reduzir sobrecarga operacional e atuar preventivamente em saúde e SST. \\
+        \textbf{Usuários principais:} colaboradores de diferentes turnos, que enviam e acompanham atestados e consultam orientações de bem-estar.
+        \textbf{Demais perfis:} RH/DP, TST, gestores, auditoria e administradores, com acesso definido por papel e indicadores agregados ($k \ge 5$).
+        \textbf{Contratante:} organização que busca reduzir tarefas manuais e fortalecer a prevenção em saúde e segurança do trabalho (SST). \\
         \addlinespace
         \textbf{Dor} &
-        \textbf{Colaborador:} pausas esquecidas; subutilização de direitos e benefícios; vencimento de exames e EPIs sem aviso; desconhecimento de canais para comunicar afastamento ($52{,}3\%$ sem clareza plena na sondagem $N = 44$) e falta de acolhimento no retorno.
-        \textbf{Empresa / RH:} normas fragmentadas; conferência manual de atestados prejudicada por baixa legibilidade ($2/3$) e inconsistência de dados ($1/3$), consumindo 15--30~h/semana ($1/3$); e ausência de programa formal de readaptação pós-licença (Seção~\ref{sec:contexto}). \\
+        \textbf{Para o colaborador:} dificuldade para localizar orientações e comunicar afastamentos; pausas, exames e EPIs sem acompanhamento oportuno; direitos e benefícios pouco conhecidos; e retorno ao trabalho sem acolhimento estruturado.
+        \textbf{Para a organização:} informações dispersas e conferência manual de atestados. Na sondagem, dois dos três profissionais de RH citaram baixa legibilidade, um mencionou inconsistências e um estimou de 15 a 30 horas semanais de conferência. Não foi relatado programa formal de readaptação pós-licença (Seção~\ref{sec:contexto}). \\
         \addlinespace
         \textbf{Impacto} &
-        Agravamento de riscos psicossociais e físicos com passivos trabalhistas e atuações do MPT --- mesmo durante a suspensão de multas na ADPF~1316~\cite{mte2024portaria1419,stf2026adpf1316} --- e pressão operacional da escala 5x2~\cite{brasil2026ec141}; subutilização de benefícios; operação com EPI vencido/avariado (NR-06~\cite{mte_nr06}); e atuação reativa não resolvida por ferramentas de \textit{back-office}~\cite{closecare2026,evysaude2026} nem por intervenções digitais genéricas ($g = 0{,}24$)~\cite{cameron2025umbrella}. \\
+        Sem integração e prevenção, riscos ocupacionais podem ser identificados tardiamente, benefícios podem seguir subutilizados e processos de RH permanecem reativos. O contexto regulatório inclui a NR-01~\cite{mte2024portaria1419}, a decisão na ADPF~1316~\cite{stf2026adpf1316} e mudanças de jornada consideradas no projeto~\cite{brasil2026ec141}. Ferramentas de \textit{back-office} e intervenções digitais genéricas tratam apenas partes desse desafio~\cite{closecare2026,evysaude2026,cameron2025umbrella}. \\
         \addlinespace
         \textbf{Risco} &
-        Respostas incorretas ou extrapolações clínicas pelo A2~\cite{cfp2025ia,cfp2025cartilha}; erros de OCR/CID no A1 sem conferência humana~\cite{mahbub2026clinical,akkhawatthanakun2026icd}; falhas de segurança P0 abertas no A1; exposição de dados sensíveis (LGPD, Art.~11~\cite{brasil2018lgpd}); vieses linguísticos/documentais (Seção~\ref{sec:avaliacao-etica}); e percepção de vigilância ou contato indevido em licença médica. \\
+        O sistema pode produzir respostas incorretas, interpretar documentos de forma equivocada ou expor dados sensíveis. Também há riscos de viés e de que mensagens sejam percebidas como vigilância, sobretudo durante uma licença. Por isso, o A2 precisa de limites para respostas clínicas; o A1, de conferência humana; e toda a plataforma, de controles de acesso, privacidade e segurança, conforme detalhado na Seção~\ref{sec:avaliacao-etica}~\cite{cfp2025ia,cfp2025cartilha,mahbub2026clinical,akkhawatthanakun2026icd,brasil2018lgpd}. \\
         \addlinespace
         \textbf{Hipótese} &
-        Orquestração integrada com respeito a turnos e desconexão (A0) e recepção validada de atestados com \textit{human-in-the-loop} (A1), sustentando um agente proativo (A2) fundamentado em bases oficiais (RAG) e preparado para evoluir com acolhimento pós-retorno (A3 real), ampliam o potencial humano ao reduzir burocracia ao colaborador e liberar RH e TST para ações preventivas (Seções~\ref{sec:metricas} e~\ref{sec:validacao}). \\
+        Se A0 coordenar os fluxos respeitando turnos e períodos de desconexão, A1 apoiar a recepção de atestados com conferência humana e A2 oferecer orientações fundamentadas, então o colaborador poderá resolver tarefas com menos burocracia e RH/TST poderão dedicar mais atenção à prevenção. O acolhimento após o retorno é uma evolução futura do A3. Essa hipótese será avaliada por métricas e testes, sem presumir impacto antes da validação (Seções~\ref{sec:metricas} e~\ref{sec:validacao}). \\
         \bottomrule
     \end{tabularx}
 \end{table}

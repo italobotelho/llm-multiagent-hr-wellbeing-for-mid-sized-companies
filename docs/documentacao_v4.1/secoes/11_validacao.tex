@@ -1,11 +1,11 @@
 \section{Validação Técnica e Limitações de Avaliação}
 \label{sec:validacao}
 
-A validação executada nas versões \textbf{v4.1--v4.2.2} combina as suítes integradas em laboratório Docker Compose/PostgreSQL~16 (\texttt{0001}--\texttt{0011}), as baterias offline dos agentes e a validação controlada contra a API Groq real (\texttt{openai/gpt-oss-20b} e \texttt{gpt-oss-120b}) e \texttt{MiniLM-L12-v2} (\path{docs/relatorio_benchmark_a0_groq.md}, \path{relatorio_metricas_a1_groq.md} e \path{relatorio_benchmark_a2_groq.md}), somadas ao levantamento exploratório pré-MVP ($N=44$ colaboradores e $n=3$ RH, Seção~\ref{sec:contexto}). Testes moderados pós-MVP com usuários reais não foram realizados nesta entrega e ficam registrados como limitação conhecida e próximo passo.
+Esta seção reúne evidências das versões da plataforma v4.1 a v4.2.2: suítes offline, testes integrados em laboratório Docker Compose com PostgreSQL~16 e benchmarks controlados com a API Groq e \texttt{MiniLM-L12-v2} (\path{docs/relatorio_benchmark_a0_groq.md}, \path{relatorio_metricas_a1_groq.md} e \path{relatorio_benchmark_a2_groq.md}). Também considera o levantamento exploratório pré-MVP ($N=44$ colaboradores e $n=3$ profissionais de RH; Seção~\ref{sec:contexto}). Essas evidências não equivalem a uma avaliação com usuários em produção: testes moderados pós-MVP ainda não foram realizados e permanecem como limitação e próximo passo.
 
 \subsection{Cenários de teste e evidências executáveis}
 
-A Tabela~\ref{tab:cobertura-testes} consolida a cobertura efetivamente verificada na branch integrada (\texttt{v4.2--v4.2.2}), incluindo as execuções ao vivo sobre PostgreSQL~16, Compose completo e pilha opcional de observabilidade em laboratório isolado (\path{docs/ROTEIRO_DE_TESTE.md}).
+A Tabela~\ref{tab:cobertura-testes} resume as execuções registradas na branch integrada da plataforma v4.2--v4.2.2. A cobertura inclui suítes offline e execuções em laboratório isolado com PostgreSQL~16, Compose completo e a pilha opcional de observabilidade (\path{docs/ROTEIRO_DE_TESTE.md}).
 
 \begin{table}[htbp]
     \centering
@@ -28,11 +28,11 @@ A Tabela~\ref{tab:cobertura-testes} consolida a cobertura efetivamente verificad
         \textbf{120 passed} \newline \textit{(+ benchmark MiniLM/Groq)} &
         Contrato, 190 Q\&As, RAG híbrido, pré-carregamento no \texttt{lifespan}, serialização concorrente por \texttt{id\_mensagem} e \texttt{trava\_exec}, guardrails pré/pós, console web, \texttt{a2.orientar\_epi} e \texttt{a2.acompanhar\_afastamento} (restrita a \texttt{retorno}) em \texttt{/cartao}/\texttt{/tarefas}, DDL SQL alinhado, \texttt{RAG\_EXIGIR\_APROVACAO=1} com homologação via \path{homologar\_bases\_a2.py}, \textit{hold-out} (\path{holdout_rag_28.json}) e contrafactuais PT-BR. \\
         \addlinespace
-        \textbf{Observabilidade} \newline (\texttt{testes/observabilidade/}) &
+        \textbf{Observabilidade} \newline (\path{testes/observabilidade/}) &
         \textbf{3 passed} \newline \textit{(laboratório \texttt{sinergia\_lab\_merge})} &
         Fluxo ponta a ponta com Prometheus (\texttt{4/4} alvos \texttt{UP}), 3 dashboards Grafana (view \texttt{grafana\_indicadores.tarefas} com \texttt{a2.orientar\_epi} e \texttt{a2.acompanhar\_afastamento}, $k \ge 5$) e \textit{traces} distribuídas no Langfuse sem vazamento PII (\texttt{0}). \\
         \addlinespace
-        \textbf{Lint e CI/CD} \newline (\texttt{.github/workflows/ci.yml}) &
+        \textbf{Lint e CI/CD} \newline (\path{.github/workflows/ci.yml}) &
         \textbf{Ruff: 0 erros} \newline \textit{(268 arq. ok)} &
         Pipeline GitHub Actions (\textit{push}/\textit{PR} em \texttt{main}, \texttt{master} e \texttt{feat/**}) validando \texttt{ruff check .}, \texttt{ruff format --check .} e suítes offline (A0 unitários, A1 com \texttt{A1\_MODO\_LLM=mock} e A2 com \texttt{--with tzdata}). \\
         \bottomrule
