@@ -145,3 +145,18 @@ Depois de `make reset`, os agentes precisam ser aprovados de novo (passo 5).
 | Langfuse (opcional) | <http://localhost:3000> | `admin@sinergia2.local` + senha em `observabilidade/.env` |
 | Grafana (opcional) | <http://localhost:3001> | `admin` + senha em `observabilidade/.env` |
 | Prometheus (opcional) | <http://localhost:9090> | — |
+
+## Modo LAN (teste presencial com a turma em roteador dedicado)
+
+Para expor **apenas** o A0 (`:8000`) na rede local, mantenha `RAG_REESCRITA=0` (evita chamadas extras de reescrita e preserva a cota de `8.000 TPM` na Groq), rotacione as senhas privilegiadas e suba com os arquivos `-f ...lan.yml`:
+
+```powershell
+# 1. Rotacionar senhas de admin, rh, tst, auditor e gestor*
+uv run python scripts/trocar_senhas_privilegiadas.py
+
+# 2. Subir núcleo e agentes prendendo portas auxiliares em 127.0.0.1
+docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d
+docker compose -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml up -d
+```
+
+Consulte [CHECKLIST_LAN.md](experimento_turma/CHECKLIST_LAN.md) e [ROTEIRO_TURMA.md](experimento_turma/ROTEIRO_TURMA.md) para o roteiro das 6 interações em sala, geração das amostras sintéticas (`scripts/gerar_atestados_sinteticos_turma.py`) e consolidação de médias + exportação RAGAS offline (`scripts/resumo_experimento_turma.py`).

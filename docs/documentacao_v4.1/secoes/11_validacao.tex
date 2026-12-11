@@ -114,10 +114,36 @@ As Tabelas~\ref{tab:resultados-validacao} e~\ref{tab:resultados-golden} confront
     \end{tabularx}
 \end{table}
 
-\subsection{Avaliação pós-MVP com usuários reais (limitação conhecida)}
+\subsection{Avaliação pós-MVP com usuários reais e preparo do experimento em sala}
 \label{sec:testes-usuarios}
 
-\textbf{Decisão e transparência:} a concepção da plataforma apoiou-se no levantamento exploratório pré-MVP já realizado com colaboradores ($N=44$) e profissionais de RH ($n=3$), detalhado na Seção~\ref{sec:contexto}, e na bateria completa de testes técnicos e empíricos descrita nas Tabelas~\ref{tab:cobertura-testes} e~\ref{tab:resultados-validacao}. \textbf{Não foram realizados testes moderados pós-MVP com usuários reais nesta entrega} (aferição de usabilidade SUS~\cite{brooke1996sus}, carga cognitiva NASA-TLX~\cite{hart1988nasatlx,hart2006nasatlx} ou taxa de satisfação~\cite{yang2025construction}); portanto, nenhum resultado, escore ou feedback de usuário pós-MVP é reportado ou simulado. Essa avaliação permanece registrada de forma transparente como \textbf{limitação conhecida e próximo passo} (Seções~\ref{sec:riscos} e~\ref{sec:proximos-passos}).
+\textbf{Decisão e transparência:} a concepção da plataforma apoiou-se no levantamento exploratório pré-MVP já realizado com colaboradores ($N=44$) e profissionais de RH ($n=3$), detalhado na Seção~\ref{sec:contexto}, e na bateria completa de testes técnicos e empíricos descrita nas Tabelas~\ref{tab:cobertura-testes} e~\ref{tab:resultados-validacao}. Até o fechamento da \texttt{v4.2.2}, \textbf{não haviam sido realizados testes moderados pós-MVP com usuários reais}; portanto, nenhum resultado ou escore de usuário final pós-MVP é reportado ou fabricado neste documento. Para viabilizar a aferição controlada com a turma sem estresse artificial à cota gratuita da Groq, foi preparado um protocolo presencial em 3 ondas cadenciadas com 6 interações pré-definidas (\path{docs/experimento_turma/ROTEIRO_TURMA.md}), amostras sintéticas (\path{scripts/gerar_atestados_sinteticos_turma.py}) e o consolidador somente leitura \path{scripts/resumo_experimento_turma.py}, que extrai latência média/p95, taxa de fallback, citações válidas, custo US\$/R\$, CSAT/SUS e JSONL para avaliação \textbf{RAGAS offline} pós-sessão~\cite{hart1988nasatlx,brooke1996sus,yang2025construction}.
+
+\subsection{Explicabilidade das decisões e ciclo Logs $\rightarrow$ Prompts $\rightarrow$ Hiperparâmetros}
+\label{sec:explicabilidade-llmops}
+
+Em resposta às diretrizes dos guias de 09/12 e 10/12, a Tabela~\ref{tab:explicabilidade-ciclo} sintetiza os mecanismos visíveis de explicabilidade por perfil e as intervenções orientadas por telemetria aplicadas entre a \texttt{v4.2} e o preparo do experimento em rede local.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Explicabilidade em interações reais e ciclo contínuo de logs, prompts e hiperparâmetros.}
+    \label{tab:explicabilidade-ciclo}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y}
+        \toprule
+        \textbf{Eixo / Guia} & \textbf{Mecanismo verificado no código e artefatos} \\
+        \midrule
+        \textbf{Explicabilidade para o colaborador (09-12-2)} &
+        Mensagens compostas (\texttt{A1+A2}) separadas em dois blocos temáticos explícitos; citação literal de títulos e versões em \texttt{fontes} (nunca reescritas por LLM); exibição de motivo e recusa cordial sem vazamento em solicitações fora de escopo ou dados de terceiros. \\
+        \addlinespace
+        \textbf{Explicabilidade e auditoria para RH / Admin (09-12-2)} &
+        Cada resposta grava \texttt{rastro.rota} (palavra-chave ou confiança LLM) e \texttt{rastro.agentes}; \texttt{orquestracao.caso\_transicao} e \texttt{orquestracao.chamada\_llm} são imutáveis (\texttt{somente\_insercao()}); \texttt{a2\_interacao} armazena trechos recuperados, score de fundamentação e motivos de recusa. \\
+        \addlinespace
+        \textbf{Ciclo Logs $\rightarrow$ Prompts $\rightarrow$ Hiperparâmetros (10-12)} &
+        Inspeção de \texttt{chamada\_llm}, \texttt{a2\_interacao} e \textit{hold-out} (\texttt{n=28}) motivou: (1) remoção do parâmetro redundante de reescrita (\texttt{RAG\_REESCRITA=0}), poupando $\sim$1 chamada Groq por consulta sem perda de \texttt{Recall@3}; (2) ajuste do prompt \texttt{classificar\_assunto} com suporte explícito a \texttt{id\_assunto\_secundario} apenas quando há demandas de agentes distintos; (3) higienização de \texttt{<think>...</think>} para compatibilidade com \texttt{qwen/qwen3.8-27b}; (4) calibração de \texttt{max\_retries=0}, orçamentos de 8--15~s por degrau com \textit{cooldown} de 45~s e ampliação do \texttt{PostgresSaver} para \texttt{min=2, max=20}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
 \subsection{Validação da hipótese}
 

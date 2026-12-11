@@ -284,8 +284,12 @@ Diferentemente de software determinístico ou de aprendizado de máquina tradici
         Alertas automáticos externos de drift ou estouro de orçamento \\
         \addlinespace
         \textbf{AIOps e degradação graciosa} &
-        Heartbeat a cada 60~s com janela \texttt{online} de 150~s (\texttt{vw\_agente}); modo falso determinístico no A0 e fallback extrativo no A2 em falha ou ausência de LLM; \texttt{max\_retries=2}; expiração automática de tarefas 202 (job \texttt{assincronas}) e retentativa SMTP &
-        Circuit breaker adaptativo por taxa de erro da Groq \\
+        Heartbeat a cada 60~s com janela \texttt{online} de 150~s (\texttt{vw\_agente}); fallback em cascata (\texttt{gpt-oss-120b} $\leftrightarrow$ \texttt{gpt-oss-20b} $\rightarrow$ \texttt{qwen3.8-27b}) com \texttt{max\_retries=0}, orçamento por etapa (8--15~s) e \textit{cooldown} 45~s em HTTP~429 no A0, A1 e A2, caindo para modo falso/menu (A0), \texttt{PRECISA\_HUMANO} / \texttt{EM\_VALIDACAO\_RH} (A1) ou modo extrativo (A2); expiração automática de tarefas 202 (job \texttt{assincronas}) e retentativa SMTP &
+        Circuit breaker adaptativo por taxa de erro da Groq entre janelas longas \\
+        \addlinespace
+        \textbf{Concorrência, roteamento composto e LAN} &
+        Sessão assíncrona via \texttt{run\_in\_threadpool} (update throttled $>60$~s); \texttt{PostgresSaver} (\texttt{min=2, max=20}); travas finas no A2 liberando HTTP Groq concorrente e \texttt{RAG\_REESCRITA=0}; roteamento composto \texttt{A1+A2} (precedência \texttt{SENSIVEL}, filtro normativo anti-falso-positivo e publicação de A2 antes de \texttt{interrupt()}); override LAN (\path{docker-compose.lan.yml}) prendendo portas auxiliares em \texttt{127.0.0.1} &
+        Escalonamento horizontal multi-worker do A0 (depende de externalizar o \texttt{APScheduler}) \\
         \addlinespace
         \textbf{Homologação, CI/CD e qualidade contínua} &
         Pipeline GitHub Actions (\path{.github/workflows/ci.yml}) executando \texttt{ruff check .}, \texttt{ruff format --check .} e suítes offline A0/A1/A2 em \texttt{main}/\texttt{master}/\texttt{feat/**}; \texttt{RAG\_EXIGIR\_APROVACAO=1} padrão; suíte \textit{hold-out} inédita de 28 perguntas (\path{holdout_rag_28.json}), testes contrafactuais PT-BR e scripts de benchmark Groq reais em \path{scripts/benchmark_a0_groq.py} e \path{scripts/benchmark_a2_groq.py}; auditoria \texttt{somente\_insercao()} &
