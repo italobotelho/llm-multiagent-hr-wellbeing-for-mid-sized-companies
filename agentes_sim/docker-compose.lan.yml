@@ -1,0 +1,16 @@
+# Override de segurança para publicação em LAN (roteador dedicado da turma).
+# Uso: docker compose -f agentes_sim/docker-compose.yml -f agentes_sim/docker-compose.lan.yml up -d
+# Prende os consoles/portas auxiliares dos agentes em 127.0.0.1 para impedir acesso pela LAN.
+
+services:
+  agente-a1:
+    ports: !override
+      - "127.0.0.1:8101:8101"
+
+  agente-a2:
+    ports: !override
+      - "127.0.0.1:8102:8102"
+
+  agente-a3:
+    ports: !override
+      - "127.0.0.1:8103:8103"
