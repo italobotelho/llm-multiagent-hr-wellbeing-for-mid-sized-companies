@@ -25,6 +25,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
+from threading import RLock
 
 from ..config import ConfigA2
 from ..texto import dobrar, tokens
@@ -121,16 +122,16 @@ class Recuperador:
         self.config = config
         self._bm25: IndiceBM25 | None = None
         self._bm25_assinatura: str | None = None
-        # Diagnóstico da última busca (todos os candidatos e por que entraram ou não).
-        # Não altera o comportamento; serve à interface visual e à depuração.
-        self.ultimo_diagnostico: dict = {}
+        # RLock curto protege apenas a etapa local (< 200ms): _indice/_bm25, embed_consulta e store.
+        self._trava_busca = RLock()
 
     def _indice(self, hoje: date) -> IndiceBM25:
-        assinatura = self.store.assinatura(hoje)
-        if self._bm25 is None or assinatura != self._bm25_assinatura:
-            self._bm25 = IndiceBM25(self.store.trechos_vigentes(hoje))
-            self._bm25_assinatura = assinatura
-        return self._bm25
+        with self._trava_busca:
+            assinatura = self.store.assinatura(hoje)
+            if self._bm25 is None or assinatura != self._bm25_assinatura:
+                self._bm25 = IndiceBM25(self.store.trechos_vigentes(hoje))
+                self._bm25_assinatura = assinatura
+            return self._bm25
 
     def buscar(
         self, pergunta: str, hoje: date, intencao: str | None = None, k: int | None = None
@@ -140,17 +141,18 @@ class Recuperador:
         base_int = base_da_intencao(intencao)
         lexico = termos_do_lexico(pergunta)
 
-        indice = self._indice(hoje)
-        bm25 = indice.pontuar(pergunta)
-        por_id: dict[str, tuple[Trecho, float, float]] = {}
-        for t, s in zip(indice.trechos, bm25, strict=False):
-            if s > 0:
-                por_id[t.id_trecho] = (t, 0.0, s)
-        for t, cos in self.store.buscar_vetorial(
-            self.embedder.embed_consulta(pergunta), cfg.candidatos, hoje
-        ):
-            _, _, s = por_id.get(t.id_trecho, (t, 0.0, 0.0))
-            por_id[t.id_trecho] = (t, cos, s)
+        with self._trava_busca:
+            indice = self._indice(hoje)
+            bm25 = indice.pontuar(pergunta)
+            por_id: dict[str, tuple[Trecho, float, float]] = {}
+            for t, s in zip(indice.trechos, bm25, strict=False):
+                if s > 0:
+                    por_id[t.id_trecho] = (t, 0.0, s)
+            for t, cos in self.store.buscar_vetorial(
+                self.embedder.embed_consulta(pergunta), cfg.candidatos, hoje
+            ):
+                _, _, s = por_id.get(t.id_trecho, (t, 0.0, 0.0))
+                por_id[t.id_trecho] = (t, cos, s)
 
         diag = {
             "pergunta": pergunta,
@@ -164,7 +166,6 @@ class Recuperador:
                 "margem_relativa": cfg.margem_relativa,
             },
         }
-        self.ultimo_diagnostico = diag
         if not por_id:
             return ResultadoBusca([], None, [], base_int, lexico, diag)
 
@@ -338,7 +339,6 @@ class Recuperador:
                 "metodo": f"{len(consultas)} consulta(s) · fusão RRF · MMR λ={mmr_lambda}",
             }
         )
-        self.ultimo_diagnostico = diag
         return ResultadoBusca(
             trechos,
             bases[0],

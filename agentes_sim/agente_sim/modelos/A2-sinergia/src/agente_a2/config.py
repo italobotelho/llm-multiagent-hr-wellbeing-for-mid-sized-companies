@@ -60,7 +60,7 @@ class ConfigA2:
     margem_relativa: float = field(default_factory=lambda: _float("RAG_MARGEM_RELATIVA", 0.6))
 
     # RAG completo: reescrita da pergunta pelo LLM (multi-consulta) e complemento de conhecimento geral
-    rag_reescrita: bool = field(default_factory=lambda: _env("RAG_REESCRITA", "1") == "1")
+    rag_reescrita: bool = field(default_factory=lambda: _env("RAG_REESCRITA", "0") == "1")
     rag_complemento: bool = field(default_factory=lambda: _env("RAG_COMPLEMENTO", "1") == "1")
 
     # Em produção/compose exige aprovação explícita das bases (RAG_EXIGIR_APROVACAO=1).

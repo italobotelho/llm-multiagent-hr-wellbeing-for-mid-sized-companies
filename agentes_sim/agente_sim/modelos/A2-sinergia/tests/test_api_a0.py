@@ -360,31 +360,65 @@ def test_reenvio_concorrente_mesmo_id_executa_uma_vez_e_devolve_gravada(tmp_path
     assert estado._travas_msg == {}
 
 
-def test_requisicoes_concorrentes_ids_diferentes_retornam_respostas_proprias(tmp_path):
-    estado = api_a0.Estado(tmp_path / "conc_diff.sqlite3")
+def test_requisicoes_concorrentes_ids_diferentes_executam_io_em_paralelo(
+    tmp_path, store, embedder, config, repositorio
+):
+    import re
+
+    from agente_a2.agente import AgenteA2
+    from agente_a2.interacoes import RegistroInteracoes
+
     ativos = 0
     max_ativos = 0
     chamadas = 0
     trava_cont = threading.Lock()
+    ambos_em_voo = threading.Barrier(2, timeout=2.0)
 
-    class _AgenteConcorrente:
-        def executar(self, dados: dict, origem: str = "a0"):
+    class _LLMLentoParalelo:
+        nome = "falso/lento"
+
+        def gerar(self, mensagens):
             nonlocal ativos, max_ativos, chamadas
             with trava_cont:
                 ativos += 1
                 max_ativos = max(max_ativos, ativos)
                 chamadas += 1
-                atual = chamadas
-            time.sleep(0.05)
+            ambos_em_voo.wait()
+            time.sleep(1.0)
             with trava_cont:
                 ativos -= 1
-            return _resposta_mock(dados["id_mensagem"], atual)
+            prompt_txt = mensagens[-1][1]
+            m = re.search(r"\b([A-Z]{2,3}(?:-[A-Z]{3})?-Q\d{3})\b", prompt_txt)
+            tid = m.group(1) if m else "DB-Q001"
+            return json.dumps(
+                {
+                    "resposta": "Orientação verificada conforme a política vigente.",
+                    "ids_usados": [tid],
+                    "cobertura": "total",
+                    "complemento": None,
+                    "relato_epi": None,
+                    "sensivel": False,
+                }
+            )
 
-    estado.agente = _AgenteConcorrente()
+    registro = RegistroInteracoes(f"sqlite:///{(tmp_path / 'interacoes.db').as_posix()}")
+    agente_real = AgenteA2(
+        llm=_LLMLentoParalelo(),
+        store=store,
+        embedder=embedder,
+        repositorio=repositorio,
+        config=config,
+        registro=registro,
+    )
+    estado = api_a0.Estado(tmp_path / "conc_diff.sqlite3")
+    estado.agente = agente_real
     estado.pronto = True
 
     tarefa_1 = _criar_tarefa_a0()
+    tarefa_1.payload = {"pergunta": "posso dividir minhas férias em períodos?", "intencao": "F2"}
     tarefa_2 = _criar_tarefa_a0()
+    tarefa_2.payload = {"pergunta": "como funcionam as pausas de descanso e alongamento?", "intencao": "F1"}
+
     respostas: dict[str, dict] = {}
     erros: list[BaseException] = []
 
@@ -396,16 +430,18 @@ def test_requisicoes_concorrentes_ids_diferentes_retornam_respostas_proprias(tmp
 
     t1 = threading.Thread(target=chamar, args=(tarefa_1,))
     t2 = threading.Thread(target=chamar, args=(tarefa_2,))
+    inicio = time.perf_counter()
     t1.start()
     t2.start()
-    t1.join(timeout=2)
-    t2.join(timeout=2)
+    t1.join(timeout=5)
+    t2.join(timeout=5)
+    decorrido = time.perf_counter() - inicio
 
     assert not erros
     assert chamadas == 2
-    assert max_ativos == 1
+    assert max_ativos == 2  # I/O de rede LLM rodou em paralelo, sem trava global
+    assert decorrido < 1.8  # ~1.0s em paralelo (vs >= 2.0s se serial)
     assert respostas[str(tarefa_1.id_mensagem)]["em_resposta_a"] == str(tarefa_1.id_mensagem)
     assert respostas[str(tarefa_2.id_mensagem)]["em_resposta_a"] == str(tarefa_2.id_mensagem)
-    assert respostas[str(tarefa_1.id_mensagem)]["payload"]["id_origem"] == str(tarefa_1.id_mensagem)
-    assert respostas[str(tarefa_2.id_mensagem)]["payload"]["id_origem"] == str(tarefa_2.id_mensagem)
+    assert registro.listar()["total"] == 2
     assert estado._travas_msg == {}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
+from threading import Lock
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -25,6 +26,7 @@ class Dependencias:
     repositorio: Repositorio | None = None
     cache: dict[str, Any] = field(default_factory=dict)
     llm_planejador: ClienteLLM | None = None  # reescrita da pergunta (pré-recuperação)
+    trava_cache: Lock = field(default_factory=Lock)
 
 
 @dataclass

@@ -29,6 +29,7 @@ import logging
 import re
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta, timezone
+from threading import RLock
 from typing import Any
 
 from sqlalchemy import (
@@ -179,6 +180,7 @@ class RegistroInteracoes:
         self._sessao = sessionmaker(self.engine, expire_on_commit=False)
         self._sal = sal.encode()
         self.retencao_dias = retencao_dias
+        self._trava_bd = RLock()
         self.expurgar()
 
     @property
@@ -260,7 +262,7 @@ class RegistroInteracoes:
         decisao = res.get("decisao") or {}
         payload_r = res.get("payload") or {}
 
-        with self._sessao.begin() as s:
+        with self._trava_bd, self._sessao.begin() as s:
             reg = Interacao(
                 origem=origem,
                 id_mensagem=str(tarefa.get("id_mensagem")),
@@ -315,7 +317,7 @@ class RegistroInteracoes:
             raise ValueError(f"categoria desconhecida: {categoria}")
         from .guardrails.entrada import neutralizar_contexto
 
-        with self._sessao.begin() as s:
+        with self._trava_bd, self._sessao.begin() as s:
             if s.get(Interacao, id_interacao) is None:
                 raise KeyError(id_interacao)
             fb = Feedback(
@@ -335,7 +337,7 @@ class RegistroInteracoes:
     def atualizar_feedback(self, id_feedback: int, situacao: str) -> dict:
         if situacao not in {"aberto", "resolvido"}:
             raise ValueError("situacao deve ser 'aberto' ou 'resolvido'")
-        with self._sessao.begin() as s:
+        with self._trava_bd, self._sessao.begin() as s:
             fb = s.get(Feedback, id_feedback)
             if fb is None:
                 raise KeyError(id_feedback)
@@ -346,7 +348,7 @@ class RegistroInteracoes:
         if not self.retencao_dias:
             return 0
         limite = _agora() - timedelta(days=self.retencao_dias)
-        with self._sessao.begin() as s:
+        with self._trava_bd, self._sessao.begin() as s:
             n = s.execute(delete(Interacao).where(Interacao.criado_em < limite)).rowcount or 0
         if n:
             log.info("Expurgadas %s interações com mais de %s dias", n, self.retencao_dias)

@@ -257,20 +257,22 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
     perfil = _perfil(tarefa, dep)
     chave = _chave_cache(analise.texto, intencao, perfil, dep, hoje)
     usa_cache = cfg.cache_respostas and not historico and not deteccao
-    if usa_cache and chave in dep.cache:
-        tel["modo"] = "cache"
-        cacheado: Parcial = dep.cache[chave]
-        saidas = [s.model_copy(update={"para": para}, deep=True) for s in cacheado.saidas]
-        decisao = cacheado.decisao.model_copy(
-            update={"motivo": cacheado.decisao.motivo + "; servida do cache"}
-        )
-        return Parcial(
-            status=cacheado.status,
-            payload={**cacheado.payload, "cache": True},
-            saidas=saidas,
-            eventos=[],
-            decisao=decisao,
-        )
+    if usa_cache:
+        with dep.trava_cache:
+            cacheado: Parcial | None = dep.cache.get(chave)
+        if cacheado is not None:
+            tel["modo"] = "cache"
+            saidas = [s.model_copy(update={"para": para}, deep=True) for s in cacheado.saidas]
+            decisao = cacheado.decisao.model_copy(
+                update={"motivo": cacheado.decisao.motivo + "; servida do cache"}
+            )
+            return Parcial(
+                status=cacheado.status,
+                payload={**cacheado.payload, "cache": True},
+                saidas=saidas,
+                eventos=[],
+                decisao=decisao,
+            )
 
     # 6) Geração com validação.
     gerada = _gerar(busca, analise.texto, historico, perfil, dep, tel, entendimento=_entendimento(plano))
@@ -413,7 +415,8 @@ def _executar(tarefa: Tarefa, dep: Dependencias, tel: dict) -> Parcial:
         ),
     )
     if usa_cache and not eventos and not sensivel and r.cobertura == "total" and gerada.modo != "extrativo":
-        dep.cache[chave] = parcial
+        with dep.trava_cache:
+            dep.cache[chave] = parcial
     return parcial
 
 

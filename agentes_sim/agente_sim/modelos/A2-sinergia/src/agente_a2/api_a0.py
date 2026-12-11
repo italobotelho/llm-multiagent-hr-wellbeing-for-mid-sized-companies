@@ -79,7 +79,6 @@ class Estado:
         self.caminho = caminho
         self.trava = Lock()
         self.trava_init = Lock()
-        self.trava_exec = Lock()
         self._trava_msgs = Lock()
         self._travas_msg: dict[str, tuple[Lock, int]] = {}
         self.agente = None
@@ -177,10 +176,8 @@ class Estado:
                 return anterior
 
             agente = self._obter_agente(teste)
-            # AgenteA2 compartilha estado mutável sem trava (_ja_respondidas, dep.cache, _bm25, SQLite),
-            # portanto trava_exec serializa a execução mantendo trava_init isolada para o warm-up.
-            with self.trava_exec:
-                resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
+            # IDs distintos executam o I/O de rede LLM em paralelo; locks finos protegem estado local/SQLite.
+            resultado = agente.executar(dados, origem="a0").model_dump(mode="json")
             for saida in resultado["saidas"]:
                 saida["titulo"] = "Bem-estar e orientação"
                 saida["fontes"] = [f"{fonte['titulo']} ({fonte['versao']})" for fonte in saida["fontes"]]
