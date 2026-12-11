@@ -632,8 +632,8 @@ def iniciar() -> None:
 
     _pool = ConnectionPool(
         conninfo=url_psycopg("a0_orquestrador"),
-        min_size=1,
-        max_size=8,
+        min_size=2,
+        max_size=20,
         open=True,
         kwargs={
             "autocommit": True,

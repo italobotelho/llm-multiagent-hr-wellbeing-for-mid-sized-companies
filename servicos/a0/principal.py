@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sinergia_comum.config import carregar
 from sinergia_comum.logs import configurar
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -70,7 +71,9 @@ class Sessao(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         request.state.usuario = None
         if not request.url.path.startswith(("/static", "/agentes/", "/arquivos/", "/saude")):
-            request.state.usuario = sessao.carregar(request.cookies.get(sessao.COOKIE))
+            request.state.usuario = await run_in_threadpool(
+                sessao.carregar, request.cookies.get(sessao.COOKIE)
+            )
         resposta = await call_next(request)
         resposta.headers.setdefault("X-Frame-Options", "DENY")
         resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
