@@ -70,7 +70,9 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 class Sessao(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         request.state.usuario = None
-        if not request.url.path.startswith(("/static", "/agentes/", "/arquivos/", "/saude")):
+        if not request.url.path.startswith(
+            ("/static", "/agentes/", "/arquivos/", "/saude", "/amostras-teste")
+        ):
             request.state.usuario = await run_in_threadpool(
                 sessao.carregar, request.cookies.get(sessao.COOKIE)
             )
@@ -145,6 +147,46 @@ def saude():
         return {"ok": True, "servico": "a0", "banco": "ok"}
     except Exception as exc:  # noqa: BLE001
         return JSONResponse({"ok": False, "servico": "a0", "banco": str(exc)[:200]}, status_code=503)
+
+
+@app.get("/amostras-teste", response_class=HTMLResponse, tags=["experimento"])
+def amostras_teste():
+    """Página leve somente leitura para download dos atestados sintéticos da turma na LAN."""
+    return HTMLResponse(
+        """<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atestados Sintéticos de Teste — SinergIA 2</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0f172a;background:#f8fafc}
+    .alerta{background:#fef3c7;border:2px solid #d97706;border-radius:10px;padding:1rem;margin-bottom:1.5rem;font-weight:600}
+    .card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:1.25rem;margin-bottom:1rem}
+    .btn{display:inline-block;margin:.35rem .5rem 0 0;padding:.65rem 1rem;background:#0f172a;color:#fff;text-decoration:none;border-radius:8px;font-weight:600}
+    .btn.sec{background:#334155}
+    h1{font-size:1.45rem;margin:0 0 .5rem} h2{font-size:1.1rem;margin:0 0 .35rem} p{margin:.35rem 0;color:#334155}
+  </style>
+</head>
+<body>
+  <h1>SinergIA 2 — Atestados Sintéticos de Teste (Etapa 4)</h1>
+  <div class="alerta">LGPD — TESTE FICTÍCIO: Documentos 100% fictícios para teste — nunca envie fotos de atestados reais, CPF ou doenças reais.</div>
+  <div class="card">
+    <h2>1. Atestado legível (recomendado na Etapa 4)</h2>
+    <p>Documento sintético nítido com CRM fictício válido do ambiente de testes.</p>
+    <a class="btn" href="/static/amostras_turma/atestado_turma_legivel.png" download>Baixar PNG legível</a>
+    <a class="btn sec" href="/static/amostras_turma/atestado_turma_legivel.pdf" download>Baixar PDF legível</a>
+  </div>
+  <div class="card">
+    <h2>2. Atestado parcialmente ilegível / divergente (opcional)</h2>
+    <p>Simula rasura e divergência de dias para validar o encaminhamento à conferência humana.</p>
+    <a class="btn" href="/static/amostras_turma/atestado_turma_ilegivel_divergente.png" download>Baixar PNG divergente</a>
+    <a class="btn sec" href="/static/amostras_turma/atestado_turma_ilegivel_divergente.pdf" download>Baixar PDF divergente</a>
+  </div>
+  <p><a href="/chat">Voltar para o Chat do SinergIA 2</a></p>
+</body>
+</html>"""
+    )
 
 
 app.include_router(api_agentes.rotas)

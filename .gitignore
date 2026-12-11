@@ -28,3 +28,4 @@ __pycache__/
 
 # Compiled delivery artifacts (copied locally, never versioned)
 docs/entrega/
+scratch/
